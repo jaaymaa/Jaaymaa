@@ -1,5 +1,5 @@
 import { eq, and, desc, count, sum, sql, like, or, gte, lt, isNull, inArray, exists, notExists } from "drizzle-orm";
-import { getDb, shops, products, orders, users, platformSettings, adminBroadcasts, orderItems, pushSubscriptions, type AppDb } from "@/db";
+import { getDb, shops, products, orders, users, platformSettings, adminBroadcasts, orderItems, pushSubscriptions, subscriptionPayments, type AppDb } from "@/db";
 import { normalizePhone } from "@/lib/phone";
 import { invalidateShopKvCache } from "@/services/shop.service";
 import { getGoogleAnalyticsDashboard, getGoogleAnalyticsRealtime } from "@/services/google-analytics.service";
@@ -298,7 +298,7 @@ export async function getAdminSubscriptions(
 ) {
   const db = customDb || (await getDb());
   const now = new Date();
-  const [stats, shopsPage] = await Promise.all([
+  const [stats, pendingPaymentsStats, shopsPage] = await Promise.all([
     db
       .select({
         totalShops: count(),
@@ -321,6 +321,11 @@ export async function getAdminSubscriptions(
       })
       .from(shops)
       .get(),
+    db
+      .select({ count: count() })
+      .from(subscriptionPayments)
+      .where(eq(subscriptionPayments.status, "pending"))
+      .get(),
     getAdminShops(params, db),
   ]);
 
@@ -331,6 +336,7 @@ export async function getAdminSubscriptions(
       proPlusShops: stats?.proPlusShops || 0,
       expiredProShops: stats?.expiredProShops || 0,
       expiredProPlusShops: stats?.expiredProPlusShops || 0,
+      pendingPayments: pendingPaymentsStats?.count || 0,
     },
     shops: shopsPage,
   };

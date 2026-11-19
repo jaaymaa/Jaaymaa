@@ -1,17 +1,42 @@
 import { createHash } from "node:crypto";
 import { eq, lt } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { adminMobileLoginAttempts, getDb } from "@/db";
+import { adminMobileLoginAttempts, getDb, type AppDb } from "@/db";
 import { validateSession } from "@/services/auth.service";
 import { isUserAdmin } from "@/services/admin.service";
 
-const LOGIN_WINDOW_MS = 15 * 60 * 1000;
-const LOGIN_ATTEMPT_LIMIT = 8;
+export const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+export const LOGIN_ATTEMPT_LIMIT = 8;
 
 export type NativeAdminIdentity = {
   token: string;
   phone: string;
 };
+
+export function hashClientIp(ip: string): string {
+  return createHash("sha256").update(ip.trim() || "unknown").digest("hex");
+}
+
+export function extractClientIp(request: Request): string {
+  return (
+    request.headers.get("cf-connecting-ip") ||
+    request.headers.get("x-real-ip") ||
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "unknown"
+  );
+}
+
+export async function pruneExpiredLoginAttempts(customDb?: AppDb, maxAgeHours = 24) {
+  try {
+    const db = customDb || (await getDb());
+    const cutoff = new Date(Date.now() - maxAgeHours * 60 * 60 * 1000);
+    await db
+      .delete(adminMobileLoginAttempts)
+      .where(lt(adminMobileLoginAttempts.windowStartedAt, cutoff));
+  } catch (error) {
+    console.error("Failed to prune expired admin login attempts:", error);
+  }
+}
 
 export function nativeAdminJson(data: unknown, status = 200) {
   return NextResponse.json(data, {
@@ -21,11 +46,11 @@ export function nativeAdminJson(data: unknown, status = 200) {
 }
 
 /** Store only a hash of the client IP and cap password attempts over a rolling window. */
-export async function allowNativeAdminLogin(request: Request): Promise<boolean> {
+export async function allowNativeAdminLogin(request: Request, customDb?: AppDb): Promise<boolean> {
   try {
-    const ip = request.headers.get("cf-connecting-ip") || request.headers.get("x-real-ip") || "unknown";
-    const id = createHash("sha256").update(ip).digest("hex");
-    const db = await getDb();
+    const ip = extractClientIp(request);
+    const id = hashClientIp(ip);
+    const db = customDb || (await getDb());
     const now = new Date();
     const cutoff = new Date(now.getTime() - LOGIN_WINDOW_MS);
 
@@ -55,13 +80,7 @@ export async function allowNativeAdminLogin(request: Request): Promise<boolean> 
 
     // Prune expired IP hashes occasionally so this table stays small.
     if (Math.random() < 0.02) {
-      try {
-        await db
-          .delete(adminMobileLoginAttempts)
-          .where(lt(adminMobileLoginAttempts.windowStartedAt, new Date(now.getTime() - 24 * 60 * 60 * 1000)));
-      } catch {
-        // Ignored
-      }
+      pruneExpiredLoginAttempts(db);
     }
 
     return true;

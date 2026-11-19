@@ -10,6 +10,7 @@ export default defineConfig({
     alias: {
       "@": path.resolve(import.meta.dirname, "./src"),
       "@db": path.resolve(import.meta.dirname, "./db"),
+      "server-only": path.resolve(import.meta.dirname, "./src/lib/__mocks__/empty.ts"),
     },
   },
 });

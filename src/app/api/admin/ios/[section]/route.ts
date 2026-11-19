@@ -17,6 +17,11 @@ import {
   setProPlusPrice,
   setProPrice,
 } from "@/services/admin.service";
+import {
+  listAdminSubscriptionPayments,
+  confirmSubscriptionPayment,
+  rejectSubscriptionPayment,
+} from "@/services/subscription.service";
 import { sendAdminPushAnnouncement } from "@/services/notification.service";
 
 type RouteContext = { params: Promise<{ section: string }> };
@@ -86,6 +91,11 @@ export async function GET(request: Request, { params }: RouteContext) {
             },
           });
         }
+      case "subscription-payments":
+      case "payments": {
+        const paymentStatus = boundedEnum(url.searchParams.get("status"), ["pending", "paid", "failed", "expired"]);
+        return nativeAdminJson(await listAdminSubscriptionPayments({ q, status: paymentStatus, page }));
+      }
       case "analytics": {
         const requestedDays = Number(url.searchParams.get("days"));
         const days = ([7, 28, 90, 365].includes(requestedDays) ? requestedDays : 28) as 7 | 28 | 90 | 365;
@@ -132,7 +142,34 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 
   const { section } = await params;
   try {
-    if (section === "shops" || section === "subscriptions") {
+    if (
+      section === "shops" ||
+      section === "subscriptions" ||
+      section === "subscription-payments" ||
+      section === "payments"
+    ) {
+      if (typeof body.paymentId === "string" && body.paymentId.trim()) {
+        const paymentId = body.paymentId.trim().slice(0, 64);
+        const action = typeof body.action === "string" ? body.action : typeof body.status === "string" ? body.status : "";
+        const durationDays = typeof body.durationDays === "number" && Number.isSafeInteger(body.durationDays) && body.durationDays > 0
+          ? body.durationDays
+          : 30;
+
+        if (action === "confirm" || action === "paid") {
+          const result = await confirmSubscriptionPayment(paymentId, durationDays);
+          revalidatePath("/admin/abonnements");
+          revalidatePath("/espace/abonnement");
+          return nativeAdminJson(result);
+        }
+        if (action === "reject" || action === "failed") {
+          const result = await rejectSubscriptionPayment(paymentId);
+          revalidatePath("/admin/abonnements");
+          revalidatePath("/espace/abonnement");
+          return nativeAdminJson(result);
+        }
+        return nativeAdminJson({ error: "Action de paiement invalide." }, 400);
+      }
+
       const shopId = typeof body.shopId === "string" ? body.shopId.slice(0, 64) : "";
       if (!shopId) return nativeAdminJson({ error: "Boutique invalide." }, 400);
 
@@ -140,11 +177,14 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         if (body.plan !== "free" && body.plan !== "pro" && body.plan !== "pro_plus") {
           return nativeAdminJson({ error: "Formule invalide." }, 400);
         }
-        await adminUpdateShopPlan(shopId, body.plan, body.plan === "free" ? 0 : 30);
+        const durationDays = typeof body.durationDays === "number" && Number.isSafeInteger(body.durationDays) && body.durationDays > 0
+          ? body.durationDays
+          : 30;
+        await adminUpdateShopPlan(shopId, body.plan, body.plan === "free" ? 0 : durationDays);
         revalidatePath("/admin/boutiques");
         revalidatePath("/admin/abonnements");
         revalidatePath("/espace/abonnement");
-        return nativeAdminJson({ success: true });
+        return nativeAdminJson({ success: true, durationDays: body.plan === "free" ? 0 : durationDays });
       }
 
       if (section === "shops" && (body.status === "ACTIVE" || body.status === "DRAFT" || body.status === "SUSPENDED")) {

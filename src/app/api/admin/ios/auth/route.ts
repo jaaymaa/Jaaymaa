@@ -1,10 +1,20 @@
 import { getDb } from "@/db";
 import { normalizePhone } from "@/lib/phone";
-import { allowNativeAdminLogin, nativeAdminJson } from "@/lib/native-admin-api";
+import { allowNativeAdminLogin, nativeAdminJson, requireNativeAdmin } from "@/lib/native-admin-api";
 import { loginUser, revokeSession } from "@/services/auth.service";
 import { isUserAdmin } from "@/services/admin.service";
 
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
+
+export async function GET(request: Request) {
+  const auth = await requireNativeAdmin(request);
+  if (!auth.ok) return auth.response;
+
+  return nativeAdminJson({
+    ok: true,
+    admin: { phone: auth.identity.phone },
+  });
+}
 
 export async function POST(request: Request) {
   let body: { phone?: unknown; password?: unknown };
