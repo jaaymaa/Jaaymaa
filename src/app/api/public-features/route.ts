@@ -8,15 +8,20 @@ export async function GET() {
     const features = await getPublicFeatures();
     return NextResponse.json(features, {
       headers: {
-        "Cache-Control": "no-store, max-age=0",
-        "CDN-Cache-Control": "no-store",
-        "Cloudflare-CDN-Cache-Control": "no-store",
+        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120",
+        "CDN-Cache-Control": "public, s-maxage=60, stale-while-revalidate=120",
+        "Cloudflare-CDN-Cache-Control": "public, max-age=60, stale-while-revalidate=120",
       },
     });
   } catch {
     return NextResponse.json(
       { explorerEnabled: true, maintenanceEnabled: false },
-      { headers: { "Cache-Control": "no-store, max-age=0" } }
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
+          "Cloudflare-CDN-Cache-Control": "public, max-age=30, stale-while-revalidate=60",
+        },
+      }
     );
   }
 }

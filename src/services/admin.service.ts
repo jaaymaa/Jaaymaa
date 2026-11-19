@@ -4,6 +4,7 @@ import { normalizePhone } from "@/lib/phone";
 import { invalidateShopKvCache } from "@/services/shop.service";
 import { getGoogleAnalyticsDashboard, getGoogleAnalyticsRealtime } from "@/services/google-analytics.service";
 import { isPushConfigured } from "@/services/notification.service";
+import { platformSettingsCache } from "@/lib/settings-cache";
 
 export function isUserAdmin(phone?: string | null): boolean {
   if (!phone) return false;
@@ -70,6 +71,16 @@ export async function getPublicFeatures(customDb?: AppDb): Promise<{
   explorerEnabled: boolean;
   maintenanceEnabled: boolean;
 }> {
+  if (!customDb) {
+    const cached = platformSettingsCache.getFeatures();
+    if (cached) {
+      return {
+        explorerEnabled: cached.explorerEnabled,
+        maintenanceEnabled: cached.maintenanceEnabled,
+      };
+    }
+  }
+
   try {
     const db = customDb || (await getDb());
     const settings = await db
@@ -81,10 +92,16 @@ export async function getPublicFeatures(customDb?: AppDb): Promise<{
       .where(eq(platformSettings.id, "global"))
       .get();
 
-    return {
+    const result = {
       explorerEnabled: settings ? Boolean(settings.explorerEnabled) : true,
       maintenanceEnabled: settings ? Boolean(settings.maintenanceEnabled) : false,
     };
+
+    if (!customDb) {
+      platformSettingsCache.setFeatures(result);
+    }
+
+    return result;
   } catch {
     return { explorerEnabled: true, maintenanceEnabled: false };
   }
@@ -561,6 +578,7 @@ export async function setExplorerEnabled(enabled: boolean, customDb?: AppDb) {
       target: platformSettings.id,
       set: { explorerEnabled: enabled, updatedAt: new Date() },
     });
+  platformSettingsCache.invalidateFeatures();
   return { explorerEnabled: enabled };
 }
 
@@ -577,6 +595,7 @@ export async function setMaintenanceEnabled(enabled: boolean, customDb?: AppDb) 
       target: platformSettings.id,
       set: { maintenanceEnabled: enabled, updatedAt: new Date() },
     });
+  platformSettingsCache.invalidateFeatures();
   return { maintenanceEnabled: enabled };
 }
 
@@ -594,6 +613,7 @@ export async function setProPrice(amount: number, customDb?: AppDb) {
       target: platformSettings.id,
       set: { proPriceXof: clean, updatedAt: new Date() },
     });
+  platformSettingsCache.invalidatePrices();
   return { proPriceXof: clean };
 }
 
@@ -611,6 +631,7 @@ export async function setProPlusPrice(amount: number, customDb?: AppDb) {
       target: platformSettings.id,
       set: { proPlusPriceXof: clean, updatedAt: new Date() },
     });
+  platformSettingsCache.invalidatePrices();
   return { proPlusPriceXof: clean };
 }
 

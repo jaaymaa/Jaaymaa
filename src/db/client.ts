@@ -6,6 +6,9 @@ import * as schema from "./schema";
 
 export type AppDb = DrizzleD1Database<typeof schema>;
 
+let cachedAppDb: AppDb | null = null;
+let cachedD1Instance: unknown = null;
+
 export async function getDb(customD1?: D1Database): Promise<AppDb> {
   if (customD1) {
     return drizzle(customD1, { schema });
@@ -13,8 +16,14 @@ export async function getDb(customD1?: D1Database): Promise<AppDb> {
 
   try {
     const { env } = await getCloudflareContext({ async: true });
-    if (env && (env as { DB?: D1Database }).DB) {
-      return drizzle((env as { DB: D1Database }).DB, { schema });
+    const d1 = (env as { DB?: D1Database }).DB;
+    if (d1) {
+      if (cachedAppDb && cachedD1Instance === d1) {
+        return cachedAppDb;
+      }
+      cachedAppDb = drizzle(d1, { schema });
+      cachedD1Instance = d1;
+      return cachedAppDb;
     }
   } catch {
     // Context may not be initialized if accessed outside Cloudflare request pipeline

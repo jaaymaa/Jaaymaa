@@ -11,8 +11,10 @@ export async function GET(req: NextRequest) {
     const result = await exploreShops({ q, category, page, limit: 12 });
     return NextResponse.json(result, {
       headers: {
-        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=180",
-        "Cloudflare-CDN-Cache-Control": "public, max-age=60, stale-while-revalidate=180",
+        "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300",
+        "CDN-Cache-Control": "public, s-maxage=120, stale-while-revalidate=300",
+        "Cloudflare-CDN-Cache-Control": "public, max-age=120, stale-while-revalidate=300",
+        "Vary": "Accept-Encoding",
       },
     });
   } catch (error) {

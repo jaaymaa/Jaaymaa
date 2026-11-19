@@ -3,11 +3,22 @@ import { randomBytes } from "node:crypto";
 import { eq, and, desc, count, sql, like, or, inArray } from "drizzle-orm";
 import { getDb, subscriptionPayments, platformSettings, shops, users, type AppDb } from "@/db";
 import { adminUpdateShopPlan } from "./admin.service";
+import { platformSettingsCache } from "@/lib/settings-cache";
 
 export async function getSubscriptionPrices(customDb?: AppDb): Promise<{
   proPriceXof: number;
   proPlusPriceXof: number;
 }> {
+  if (!customDb) {
+    const cached = platformSettingsCache.getPrices();
+    if (cached) {
+      return {
+        proPriceXof: cached.proPriceXof,
+        proPlusPriceXof: cached.proPlusPriceXof,
+      };
+    }
+  }
+
   const db = customDb || (await getDb());
   const settings = await db
     .select({
@@ -18,10 +29,16 @@ export async function getSubscriptionPrices(customDb?: AppDb): Promise<{
     .where(eq(platformSettings.id, "global"))
     .get();
 
-  return {
+  const prices = {
     proPriceXof: settings?.proPriceXof ?? 1000,
     proPlusPriceXof: settings?.proPlusPriceXof ?? 10000,
   };
+
+  if (!customDb) {
+    platformSettingsCache.setPrices(prices);
+  }
+
+  return prices;
 }
 
 export async function createSubscriptionPaymentIntent(

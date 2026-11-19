@@ -6,19 +6,23 @@ export async function GET(req: NextRequest) {
   const q = searchParams.get("q")?.trim() || "";
   const cat = searchParams.get("cat") || "";
   const page = parseInt(searchParams.get("page") || "1", 10) || 1;
+  const rawLimit = parseInt(searchParams.get("limit") || "16", 10);
+  const limit = Math.max(1, Math.min(30, Number.isFinite(rawLimit) ? rawLimit : 16));
 
   try {
     const res = await exploreProducts({
       q,
       category: cat === "Tous" ? "" : cat,
       page,
-      limit: 20,
+      limit,
     });
 
     return NextResponse.json(res, {
       headers: {
-        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=180",
-        "Cloudflare-CDN-Cache-Control": "public, max-age=60, stale-while-revalidate=180",
+        "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300",
+        "CDN-Cache-Control": "public, s-maxage=120, stale-while-revalidate=300",
+        "Cloudflare-CDN-Cache-Control": "public, max-age=120, stale-while-revalidate=300",
+        "Vary": "Accept-Encoding",
       },
     });
   } catch (error) {
