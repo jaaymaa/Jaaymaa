@@ -100,13 +100,20 @@ export async function middleware(request: NextRequest) {
 
   const response = NextResponse.next();
 
-  // En-têtes de sécurité de base pour toutes les réponses frontend
+  // En-têtes de sécurité renforcés pour toutes les réponses frontend
   response.headers.set("X-Content-Type-Options", "nosniff");
-  response.headers.set("X-Frame-Options", "SAMEORIGIN");
+  response.headers.set(
+    "X-Frame-Options",
+    pathname.startsWith("/admin") || pathname.startsWith("/espace") ? "DENY" : "SAMEORIGIN"
+  );
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  response.headers.set("X-DNS-Prefetch-Control", "on");
+  response.headers.set(
+    "Permissions-Policy",
+    "camera=(), microphone=(), geolocation=(), browsing-topics=()"
+  );
   if (process.env.NODE_ENV === "production") {
-    response.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    response.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload");
   }
 
   const firstSegment = pathname.split("/").filter(Boolean)[0] || "";
