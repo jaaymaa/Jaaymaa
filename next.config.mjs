@@ -18,6 +18,7 @@ const nextConfig = {
     unoptimized: true,
   },
   experimental: {
+    agentUpgrade: "security",
     staleTimes: {
       dynamic: 0,
       static: 300,
