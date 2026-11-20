@@ -80,7 +80,7 @@ export default async function OrderTrackingLivePage({
   const items = order.items ?? [];
 
   return (
-    <div className="min-h-screen bg-[#0A1530] overflow-x-hidden flex flex-col">
+    <div className="min-h-screen bg-[#070D1F] flex flex-col items-center justify-start overflow-x-hidden selection:bg-[#FFC83D] selection:text-[#0F1E3D]">
       {/* ─── Auto-actualisation en direct (20s) ─── */}
       <AutoRefresh
         intervalMs={20000}
@@ -103,31 +103,34 @@ export default async function OrderTrackingLivePage({
         }}
       />
 
-      {/* ─── Écran 07 : Carte stylisée Dark Navy Map ─── */}
-      <header className="w-full">
-        <TrackingMap
-          status={currentStatus}
-          orderReference={orderReference}
-          shopSlug={shopSlug}
-          shopName={shop.name}
-          customerAddress={order.customerAddress}
-          customerArea={order.deliveryZone || shop.area}
-          backHref={`/${shopSlug}/commande/${publicToken}`}
-        />
-      </header>
+      {/* ─── Châssis mobile ultra-fidèle (Écran 07 de la maquette) ─── */}
+      <div className="w-full max-w-[420px] mx-auto min-h-screen flex flex-col bg-[#0A1530] relative shadow-2xl">
+        {/* Carte stylisée Dark Navy Map (Haut de l'écran) */}
+        <header className="w-full shrink-0">
+          <TrackingMap
+            status={currentStatus}
+            orderReference={orderReference}
+            shopSlug={shopSlug}
+            shopName={shop.name}
+            customerAddress={order.customerAddress}
+            customerArea={order.deliveryZone || shop.area}
+            backHref={`/${shopSlug}/commande/${publicToken}`}
+          />
+        </header>
 
-      {/* ─── Écran 07 : Bottom Sheet & Contenu de suivi ─── */}
-      <main className="w-full flex-1 bg-[#FFFBF2]">
-        <TrackingSheet
-          order={order}
-          shop={shop}
-          shopSlug={shopSlug}
-          orderReference={orderReference}
-          currentStatus={currentStatus}
-          events={events}
-          trackingLink={trackingLink}
-        />
-      </main>
+        {/* Bottom Sheet Jaayma fidèle à l'Écran 07 */}
+        <main className="w-full flex-1 flex flex-col justify-end bg-transparent">
+          <TrackingSheet
+            order={order}
+            shop={shop}
+            shopSlug={shopSlug}
+            orderReference={orderReference}
+            currentStatus={currentStatus}
+            events={events}
+            trackingLink={trackingLink}
+          />
+        </main>
+      </div>
     </div>
   );
 }

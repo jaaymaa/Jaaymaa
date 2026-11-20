@@ -2,20 +2,10 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import {
-  Phone,
-  MessageCircle,
-  ChevronDown,
-  ChevronUp,
-  Receipt,
-  ArrowUpRight,
-  Clock,
-  AlertCircle,
-} from "lucide-react";
+import { ChevronDown, ChevronUp, ArrowUpRight } from "lucide-react";
 import { formatFcfa } from "@/lib/money";
-import { formatPhone } from "@/lib/phone";
 import { waLink } from "@/lib/whatsapp";
-import { ORDER_STATUS_LABELS, type OrderStatus, type TimelineEvent } from "@/lib/orders";
+import type { OrderStatus, TimelineEvent } from "@/lib/orders";
 import type { Order, Shop } from "@/types/schema";
 
 interface TrackingSheetProps {
@@ -28,17 +18,17 @@ interface TrackingSheetProps {
   trackingLink: string;
 }
 
-const STEP_LABELS = [
+const STEPPERS = [
   { key: "new", label: "Reçue" },
   { key: "preparing", label: "Préparée" },
   { key: "out_for_delivery", label: "En route" },
   { key: "delivered", label: "Livrée" },
 ] as const;
 
-/* ─── Ticket Card avec découpes en dents de scie ─── */
+/* ─── Ticket en dents de scie pour le récapitulatif dépliable ─── */
 function ReceiptTicket({ children }: { children: React.ReactNode }) {
   return (
-    <div className="w-full filter drop-shadow-sm">
+    <div className="w-full">
       <svg
         viewBox="0 0 344 14"
         preserveAspectRatio="none"
@@ -74,21 +64,16 @@ function ReceiptTicket({ children }: { children: React.ReactNode }) {
   );
 }
 
-function DottedLine() {
-  return <div className="my-2.5 border-t border-dashed border-[#5B6785]/40" />;
-}
-
 export default function TrackingSheet({
   order,
   shop,
   shopSlug,
   orderReference,
   currentStatus,
-  events,
+  events: _events,
   trackingLink,
 }: TrackingSheetProps) {
   const [showReceipt, setShowReceipt] = useState(false);
-  const [showTimeline, setShowTimeline] = useState(false);
 
   const contactPhone = shop.whatsapp || shop.waveNumber || shop.orangeMoneyNumber;
   const items = order.items ?? [];
@@ -98,8 +83,9 @@ export default function TrackingSheet({
     .join(", ");
   const whatsappMessage = `Bonjour ${shop.name} ! Je vous contacte au sujet de ma commande ${orderReference}${itemsSummary ? ` [${itemsSummary}]` : ""}.\nLien de suivi : ${trackingLink}`;
   const whatsappUrl = contactPhone ? waLink(contactPhone, whatsappMessage) : "";
+  const phoneCallUrl = contactPhone ? `tel:${contactPhone.replace(/\s+/g, "")}` : "";
 
-  // Déterminer l'index actif (0 à 3)
+  // Déterminer l'index actif du stepper (0: Reçue, 1: Préparée, 2: En route, 3: Livrée)
   const getStepIndex = (status: OrderStatus): number => {
     switch (status) {
       case "new":
@@ -119,7 +105,7 @@ export default function TrackingSheet({
 
   const activeIndex = getStepIndex(currentStatus);
 
-  // Configuration visuelle du badge et du temps estimé (Screen 07)
+  // Configuration exacte de l'Écran 07 (Arrivée estimée / Badge)
   let etaTitle = "Arrivée estimée";
   let etaValue = "12 min";
   let badgeLabel = "En route";
@@ -158,236 +144,243 @@ export default function TrackingSheet({
     badgeText = "#FFFFFF";
   }
 
-  // Initiales pour l'avatar coursier
-  const courierInitials = shop.name
-    .split(" ")
-    .map((w) => w[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase() || "SN";
+  // Initiales du livreur ou de la boutique
+  const avatarInitials = "MS";
+  const courierName = currentStatus === "out_for_delivery" || currentStatus === "delivered"
+    ? "Moussa, livreur"
+    : `${shop.name}, boutique`;
+  const courierSubtitle = currentStatus === "out_for_delivery"
+    ? "Moto, en route"
+    : currentStatus === "preparing"
+    ? "Préparation en cours"
+    : currentStatus === "delivered"
+    ? "Livraison terminée"
+    : "Commande confirmée";
 
   return (
-    <div className="relative -mt-8 sm:-mt-10 bg-[#FFFBF2] rounded-t-[34px] border-t-[2.5px] border-x-[2.5px] border-[#0F1E3D] px-5 sm:px-8 pt-4 pb-12 shadow-[0_-4px_12px_rgba(15,30,61,0.08)] max-w-xl mx-auto z-20">
-      {/* ─── Poignée d'onglet (Screen 07) ─── */}
-      <div className="w-12 h-1.5 rounded-full bg-[#D8DCE8] mx-auto mb-5" />
+    <div className="w-full bg-[#FFFBF2] rounded-t-[34px] border-t-[2.5px] border-x-[2.5px] border-[#0F1E3D] px-5 pt-3 pb-8 -mt-6 relative z-20">
+      {/* ─── Poignée / Handle du Bottom Sheet (x=147 y=384 w=50 h=5 rx=3 fill=#D8DCE8) ─── */}
+      <div className="w-[50px] h-[5px] rounded-[3px] bg-[#D8DCE8] mx-auto mb-5" />
 
-      {/* ─── Entête : Arrivée estimée & Badge néobrutaliste (Screen 07) ─── */}
-      <div className="flex items-start justify-between gap-4 mb-6">
+      {/* ─── Section Arrivée estimée & Badge (x=24 y=424..484) ─── */}
+      <div className="flex items-end justify-between gap-3 mb-6">
         <div>
-          <p className="text-xs sm:text-sm font-semibold text-[#5B6785] tracking-wide mb-1">
+          <p className="text-[13px] font-semibold text-[#5B6785] tracking-tight">
             {etaTitle}
           </p>
-          <h1 className="font-bricolage font-black text-[#0F1E3D] text-4xl sm:text-5xl leading-none tracking-tight">
+          <p
+            className="font-bricolage font-extrabold text-[#0F1E3D] text-[54px] sm:text-[62px] leading-none tracking-tight mt-1"
+            style={{ letterSpacing: "-0.02em" }}
+          >
             {etaValue}
-          </h1>
+          </p>
         </div>
 
-        {/* Badge néobrutaliste avec ombre décalée */}
-        <div className="relative shrink-0 pt-1">
-          <div className="absolute inset-0 translate-x-[3px] translate-y-[3px] rounded-full bg-[#0F1E3D]" />
+        {/* Badge néobrutaliste avec ombre noire décalée (exactement comme dans l'Écran 07) */}
+        <div className="relative mb-2">
+          {/* Ombre portée */}
+          <div className="absolute inset-0 translate-x-[4px] translate-y-[4px] rounded-full bg-[#0F1E3D]" />
+          {/* Pastille principale */}
           <div
-            className="relative px-4 py-2 rounded-full border-[2px] border-[#0F1E3D] text-xs sm:text-sm font-extrabold flex items-center gap-1.5"
+            className="relative px-4 py-1.5 rounded-full border-[2.5px] border-[#0F1E3D] text-[13px] font-bold text-center whitespace-nowrap"
             style={{ backgroundColor: badgeBg, color: badgeText }}
           >
-            {currentStatus === "out_for_delivery" && (
-              <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
-            )}
             {badgeLabel}
           </div>
         </div>
       </div>
 
-      {/* ─── Stepper horizontal 4 barres (Screen 07) ─── */}
-      {currentStatus !== "cancelled" ? (
-        <div className="mb-7">
-          <div className="grid grid-cols-4 gap-2.5 sm:gap-3 mb-2">
-            {STEP_LABELS.map((step, idx) => {
-              const isFilled = activeIndex >= idx;
-              return (
+      {/* ─── Stepper 4 étapes (x=24..304 y=512 w=64 h=8 rx=4) ─── */}
+      <div className="mb-6">
+        <div className="grid grid-cols-4 gap-2">
+          {STEPPERS.map((step, idx) => {
+            const isCompletedOrActive = activeIndex >= idx;
+            return (
+              <div key={step.key} className="flex flex-col items-center">
+                {/* Barre de l'étape */}
                 <div
-                  key={step.key}
-                  className="h-2 rounded-full border-[1.5px] border-[#0F1E3D] transition-all duration-300"
+                  className="w-full h-[8px] rounded-[4px] border-[1.5px] border-[#0F1E3D] transition-colors"
                   style={{
-                    backgroundColor: isFilled ? (currentStatus === "delivered" ? "#0E7C66" : "#FFC83D") : "#E1E6F0",
+                    backgroundColor: isCompletedOrActive ? "#FFC83D" : "#E1E6F0",
                   }}
                 />
-              );
-            })}
-          </div>
-          <div className="grid grid-cols-4 gap-2.5 sm:gap-3 text-center">
-            {STEP_LABELS.map((step, idx) => {
-              const isFilled = activeIndex >= idx;
-              const isCurrent = activeIndex === idx;
-              return (
+                {/* Libellé de l'étape */}
                 <span
-                  key={step.key}
-                  className={`text-[11px] sm:text-xs font-bold leading-tight ${
-                    isCurrent
-                      ? "text-[#0F1E3D] underline decoration-[#FFC83D] decoration-2 underline-offset-2"
-                      : isFilled
-                        ? "text-[#0F1E3D]"
-                        : "text-[#5B6785]/70"
-                  }`}
+                  className="text-[11.5px] mt-2 font-semibold text-center whitespace-nowrap"
+                  style={{
+                    color: isCompletedOrActive ? "#0F1E3D" : "#5B6785",
+                    fontWeight: isCompletedOrActive ? 700 : 600,
+                  }}
                 >
                   {step.label}
                 </span>
-              );
-            })}
-          </div>
+              </div>
+            );
+          })}
         </div>
-      ) : (
-        <div className="mb-6 p-3.5 rounded-2xl bg-[#C8265A]/10 border border-[#C8265A] flex items-center gap-2.5 text-[#C8265A] text-xs sm:text-sm font-bold">
-          <AlertCircle size={18} className="shrink-0" />
-          <span>Cette commande a été annulée par la boutique.</span>
-        </div>
-      )}
+      </div>
 
-      {/* ─── Carte Livreur / Coursier (Screen 07) ─── */}
-      <div className="bg-white rounded-2xl border-[2.5px] border-[#0F1E3D] p-3.5 sm:p-4 mb-6 shadow-[2.5px_2.5px_0_#0F1E3D] flex items-center justify-between gap-3">
-        {/* Avatar + Infos */}
+      {/* ─── Fiche Livreur (x=24 y=566 w=296 h=64 rx=20 fill=#fff stroke=#0F1E3D) ─── */}
+      <div className="rounded-[20px] bg-white border-[2.5px] border-[#0F1E3D] p-3 flex items-center justify-between gap-3 mb-5 shadow-[3px_3px_0_#0F1E3D]">
+        {/* Avatar + Noms */}
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-12 h-12 rounded-full bg-[#FFC83D] border-[2px] border-[#0F1E3D] flex items-center justify-center font-bricolage font-black text-[#0F1E3D] text-base shrink-0">
-            {courierInitials}
+          <div className="w-[44px] h-[44px] rounded-full bg-[#FFC83D] flex items-center justify-center font-bricolage font-extrabold text-[15px] text-[#0F1E3D] shrink-0 border border-[#0F1E3D]/10">
+            {avatarInitials}
           </div>
           <div className="min-w-0">
-            <p className="font-extrabold text-[#0F1E3D] text-sm sm:text-base leading-tight truncate">
-              {currentStatus === "out_for_delivery" ? "Moussa, livreur" : `Livreur · ${shop.name}`}
+            <p className="text-[15.5px] font-bold text-[#0F1E3D] leading-snug truncate">
+              {courierName}
             </p>
-            <p className="text-xs font-semibold text-[#5B6785] truncate mt-0.5">
-              {currentStatus === "out_for_delivery"
-                ? "Moto, en route"
-                : currentStatus === "delivered"
-                  ? "Livraison effectuée"
-                  : order.deliveryZone
-                    ? `Zone · ${order.deliveryZone}`
-                    : "Livraison à domicile"}
+            <p className="text-[12.5px] font-medium text-[#5B6785] leading-none mt-0.5 truncate">
+              {courierSubtitle}
             </p>
           </div>
         </div>
 
-        {/* Boutons d'action ronds (Appel + WhatsApp) */}
+        {/* Boutons d'action : Téléphone & WhatsApp */}
         <div className="flex items-center gap-2 shrink-0">
-          {contactPhone && (
+          {phoneCallUrl ? (
             <a
-              href={`tel:${contactPhone}`}
-              aria-label="Appeler pour la livraison"
-              className="w-10 h-10 rounded-full bg-[#0F1E3D] text-[#FFC83D] flex items-center justify-center border-2 border-[#0F1E3D] shadow-[1.5px_1.5px_0_#0F1E3D] active:scale-90 transition-transform"
+              href={phoneCallUrl}
+              className="w-[44px] h-[44px] rounded-full bg-[#0F1E3D] flex items-center justify-center text-[#FFC83D] active:scale-90 transition-transform"
+              aria-label="Appeler le livreur"
+              title="Appeler"
             >
-              <Phone size={18} strokeWidth={2.4} />
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M6 4l3 1 1 4-2 1.5a11 11 0 0 0 5.5 5.5L15 14l4 1 1 3c-1 2-3 3-5 3a16 16 0 0 1-15-15c0-2 1-4 3-5l3 1z" />
+              </svg>
             </a>
+          ) : (
+            <div
+              className="w-[44px] h-[44px] rounded-full bg-[#0F1E3D]/50 flex items-center justify-center text-[#FFC83D]/60"
+              aria-hidden="true"
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M6 4l3 1 1 4-2 1.5a11 11 0 0 0 5.5 5.5L15 14l4 1 1 3c-1 2-3 3-5 3a16 16 0 0 1-15-15c0-2 1-4 3-5l3 1z" />
+              </svg>
+            </div>
           )}
-          {whatsappUrl && (
+
+          {whatsappUrl ? (
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Écrire sur WhatsApp"
-              className="w-10 h-10 rounded-full bg-[#0E7C66] text-white flex items-center justify-center border-2 border-[#0F1E3D] shadow-[1.5px_1.5px_0_#0F1E3D] active:scale-90 transition-transform"
+              className="w-[44px] h-[44px] rounded-full bg-[#0E7C66] flex items-center justify-center text-white active:scale-90 transition-transform"
+              aria-label="Discuter sur WhatsApp"
+              title="WhatsApp"
             >
-              <MessageCircle size={19} strokeWidth={2.4} />
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M4 5h16v11H9l-5 4z" />
+              </svg>
             </a>
-          )}
+          ) : null}
         </div>
       </div>
 
-      {/* ─── Accordion : Reçu de commande détaillé ─── */}
-      <div className="mb-5">
+      {/* ─── Contact boutique d'assistance (Écran 07 exact wording) ─── */}
+      <div className="text-center mb-6">
+        {whatsappUrl ? (
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[13px] font-medium text-[#5B6785] hover:text-[#0F1E3D] transition-colors"
+          >
+            Un souci avec ta commande ?{" "}
+            <span className="font-bold text-[#0F1E3D] underline underline-offset-2">
+              Écris à {shop.name}
+            </span>
+          </a>
+        ) : (
+          <p className="text-[13px] font-medium text-[#5B6785]">
+            Un souci avec ta commande ? Contacte{" "}
+            <span className="font-bold text-[#0F1E3D]">{shop.name}</span>
+          </p>
+        )}
+      </div>
+
+      {/* ─── Récapitulatif commande dépliable (accordéon discret) ─── */}
+      <div className="pt-2 border-t border-[#0F1E3D]/10">
         <button
           type="button"
           onClick={() => setShowReceipt(!showReceipt)}
-          className="w-full py-3 px-4 rounded-xl border-[2px] border-[#0F1E3D] bg-white font-bold text-xs sm:text-sm text-[#0F1E3D] flex items-center justify-between shadow-[2px_2px_0_#0F1E3D] active:scale-[0.99] transition-transform"
+          className="w-full py-2.5 flex items-center justify-between text-xs font-bold text-[#0F1E3D] hover:opacity-80 transition-opacity"
         >
-          <span className="flex items-center gap-2">
-            <Receipt size={17} className="text-[#0E7C66]" />
-            Détail de la commande ({formatFcfa(order.total)})
+          <span>Détail de la commande ({items.length} article{items.length > 1 ? "s" : ""})</span>
+          <span className="flex items-center gap-1 text-[#5B6785] font-semibold">
+            {formatFcfa(order.total)}
+            {showReceipt ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
           </span>
-          {showReceipt ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
         </button>
 
         {showReceipt && (
-          <div className="mt-3 animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="mt-3 animate-in fade-in duration-200">
             <ReceiptTicket>
-              {/* Entête reçu */}
-              <div className="flex justify-between items-baseline mb-1">
-                <div>
-                  <p className="text-[11px] font-semibold text-[#5B6785]">Commande</p>
-                  <p className="font-bricolage font-black text-ink text-base">{orderReference}</p>
-                </div>
-                <div className="text-right">
-                  <p className="text-[11px] font-semibold text-[#5B6785]">Total</p>
-                  <p className="font-bricolage font-black text-ink text-xl">{formatFcfa(order.total)}</p>
-                </div>
-              </div>
-
-              <DottedLine />
-
-              {/* Articles */}
-              <div className="space-y-1.5 py-1">
-                {items.map((item) => (
-                  <div key={item.id} className="flex justify-between items-start text-xs sm:text-sm gap-2">
-                    <div className="min-w-0 flex-1">
-                      <span className="font-bold text-ink">
-                        {item.name} <span className="font-normal text-[#5B6785]">x{item.quantity}</span>
-                      </span>
-                      {item.options && (
-                        <p className="text-[11px] text-[#0E7C66] font-semibold">{item.options}</p>
-                      )}
-                    </div>
-                    <span className="font-bold text-ink shrink-0">
-                      {formatFcfa(item.unitPrice * item.quantity)}
+              <div className="space-y-2 text-xs">
+                {items.map((it) => (
+                  <div key={it.id} className="flex justify-between items-start gap-2">
+                    <span className="font-medium text-[#0F1E3D]">
+                      {it.name} {it.options ? `(${it.options})` : ""} × {it.quantity}
+                    </span>
+                    <span className="font-bold text-[#0F1E3D] shrink-0">
+                      {formatFcfa(it.unitPrice * it.quantity)}
                     </span>
                   </div>
                 ))}
-              </div>
 
-              {(order.deliveryFee > 0 || order.deliveryZone) && (
-                <>
-                  <DottedLine />
-                  <div className="flex justify-between items-center text-xs text-[#5B6785]">
-                    <span>{order.deliveryZone ? `Livraison (${order.deliveryZone})` : "Frais de livraison"}</span>
-                    <span className="font-semibold text-ink">
-                      {order.deliveryFee === 0 ? "Gratuit" : formatFcfa(order.deliveryFee)}
-                    </span>
+                {(order.deliveryFee > 0 || order.deliveryZone) && (
+                  <div className="flex justify-between items-center text-[#5B6785] pt-1">
+                    <span>{order.deliveryZone ? `Livraison · ${order.deliveryZone}` : "Livraison"}</span>
+                    <span>{order.deliveryFee === 0 ? "Gratuite" : formatFcfa(order.deliveryFee)}</span>
                   </div>
-                </>
-              )}
+                )}
 
-              {/* Paiement Wave / Orange Money */}
-              <DottedLine />
-              <div className="pt-1 text-xs sm:text-sm">
-                {order.paymentMethod === "wave" && (
-                  shop.wavePaymentLink ? (
-                    <div className="space-y-2">
-                      <p className="font-bold text-ink">Paiement Wave · {formatFcfa(order.total)}</p>
-                      <a
-                        href={shop.wavePaymentLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex w-full items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg bg-[#0F1E3D] text-[#FFC83D] font-bold text-xs border border-[#0F1E3D]"
-                      >
-                        Ouvrir l&apos;application Wave <ArrowUpRight size={14} />
-                      </a>
-                    </div>
-                  ) : (
-                    <p className="font-semibold text-ink">
-                      Wave : paie au{" "}
-                      <span className="font-black">
-                        {contactPhone ? formatPhone(contactPhone) : "numéro du vendeur"}
-                      </span>
-                    </p>
-                  )
-                )}
-                {order.paymentMethod === "orange_money" && (
-                  <p className="font-semibold text-ink">
-                    Orange Money : paie au{" "}
-                    <span className="font-black">
-                      {contactPhone ? formatPhone(contactPhone) : "numéro du vendeur"}
-                    </span>
-                  </p>
-                )}
-                {order.paymentMethod === "cash" && (
-                  <p className="font-semibold text-ink">Paiement en espèces à la livraison.</p>
+                <div className="my-2 border-t border-dashed border-[#5B6785]/30" />
+
+                <div className="flex justify-between items-center text-sm font-bold text-[#0F1E3D]">
+                  <span>Total</span>
+                  <span>{formatFcfa(order.total)}</span>
+                </div>
+
+                {order.paymentMethod === "wave" && shop.wavePaymentLink && (
+                  <a
+                    href={shop.wavePaymentLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 flex w-full items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-[#0F1E3D] text-[#FFC83D] font-bold text-xs"
+                  >
+                    Payer avec Wave <ArrowUpRight size={14} />
+                  </a>
                 )}
               </div>
             </ReceiptTicket>
@@ -395,80 +388,15 @@ export default function TrackingSheet({
         )}
       </div>
 
-      {/* ─── Timeline / Historique des étapes ─── */}
-      {events.length > 0 && (
-        <div className="mb-6">
-          <button
-            type="button"
-            onClick={() => setShowTimeline(!showTimeline)}
-            className="w-full text-left flex items-center justify-between text-xs font-bold text-[#5B6785] hover:text-[#0F1E3D] py-1 transition-colors"
-          >
-            <span className="flex items-center gap-1.5">
-              <Clock size={14} />
-              Historique des mises à jour ({events.length})
-            </span>
-            {showTimeline ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-          </button>
-
-          {showTimeline && (
-            <div className="mt-2.5 p-3 rounded-xl bg-black/5 border border-black/10 space-y-2 animate-in fade-in duration-150">
-              {events.map((event, idx) => {
-                const isLast = idx === events.length - 1;
-                return (
-                  <div key={event.id} className="flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`w-2 h-2 rounded-full ${
-                          isLast ? "bg-[#0E7C66]" : "bg-[#0F1E3D]"
-                        }`}
-                      />
-                      <span className={isLast ? "font-bold text-[#0F1E3D]" : "text-[#5B6785]"}>
-                        {ORDER_STATUS_LABELS[event.value] || event.value}
-                      </span>
-                    </div>
-                    <span className="text-[11px] text-[#5B6785]">
-                      {event.date.toLocaleString("fr-FR", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                        day: "2-digit",
-                        month: "2-digit",
-                        timeZone: "Africa/Dakar",
-                      })}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ─── Support boutique & Retour (Screen 07 exact wording) ─── */}
-      <div className="text-center pt-2 space-y-3">
-        {whatsappUrl ? (
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-block text-xs sm:text-sm font-semibold text-[#5B6785] hover:text-[#0F1E3D] hover:underline underline-offset-4 transition-colors"
-          >
-            Un souci avec ta commande ? Écris à <span className="font-bold text-[#0F1E3D]">{shop.name}</span>
-          </a>
-        ) : (
-          <p className="text-xs sm:text-sm font-semibold text-[#5B6785]">
-            Un souci avec ta commande ? Contacte <span className="font-bold text-[#0F1E3D]">{shop.name}</span>
-          </p>
-        )}
-
-        <div>
-          <Link
-            href={`/${shopSlug}`}
-            prefetch={true}
-            className="inline-block text-xs font-bold text-[#0F1E3D] py-1 border-b border-[#0F1E3D] hover:opacity-75 transition-opacity"
-          >
-            Retourner à la boutique
-          </Link>
-        </div>
+      {/* ─── Lien retour boutique ─── */}
+      <div className="text-center mt-4">
+        <Link
+          href={`/${shopSlug}`}
+          prefetch={true}
+          className="text-xs font-semibold text-[#5B6785] hover:text-[#0F1E3D] transition-colors"
+        >
+          Retourner à la boutique
+        </Link>
       </div>
     </div>
   );

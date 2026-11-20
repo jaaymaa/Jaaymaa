@@ -1,6 +1,5 @@
 import React from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import type { OrderStatus } from "@/lib/orders";
 
 interface TrackingMapProps {
@@ -22,22 +21,40 @@ export default function TrackingMap({
   customerArea,
   backHref,
 }: TrackingMapProps) {
-  // Déterminer la position du coursier selon le statut
-  let courierCoords = { x: 62, y: 310, rotation: -45 }; // Près de la boutique
-  if (status === "preparing") {
-    courierCoords = { x: 62, y: 275, rotation: 0 };
+  // Déterminer la position du coursier selon le statut de la commande
+  // Coordonnées exactes selon la maquette Screen 07 :
+  // Boutique : (62, 330)
+  // Coursier en route : (124, 250)
+  // Client destination : (190, 140)
+  let courierX = 124;
+  let courierY = 250;
+  let courierRotation = 0;
+
+  if (status === "new" || status === "preparing") {
+    courierX = 62;
+    courierY = 310;
+    courierRotation = -90; // orienté vers le haut du trajet
   } else if (status === "out_for_delivery") {
-    courierCoords = { x: 124, y: 250, rotation: 45 }; // En plein trajet
+    courierX = 124;
+    courierY = 250;
+    courierRotation = 0; // orienté selon la maquette (flèche en haut-droite)
   } else if (status === "delivered") {
-    courierCoords = { x: 190, y: 155, rotation: 0 }; // Arrivé chez le client
+    courierX = 190;
+    courierY = 140;
+    courierRotation = 0;
   }
 
-  const isDelivered = status === "delivered";
   const isCancelled = status === "cancelled";
+  const isDelivered = status === "delivered";
+
+  // Référence formatée comme la maquette (ex: JY-4821)
+  const displayRef = orderReference
+    ? (orderReference.startsWith("#") ? orderReference : `#${orderReference}`)
+    : "#JY-0000";
 
   return (
-    <div className="relative w-full h-[320px] sm:h-[380px] bg-[#0A1530] overflow-hidden select-none">
-      {/* ─── Carte stylisée Jaayma (Dark Navy Map) ─── */}
+    <div className="relative w-full h-[360px] sm:h-[400px] bg-[#0A1530] overflow-hidden select-none">
+      {/* ─── Carte stylisée fidèle à l'Écran 07 de la maquette ─── */}
       <svg
         viewBox="0 0 344 380"
         preserveAspectRatio="xMidYMid slice"
@@ -46,40 +63,27 @@ export default function TrackingMap({
       >
         <defs>
           <radialGradient id="pulse-gradient" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#FFC83D" stopOpacity="0.4" />
+            <stop offset="0%" stopColor="#FFC83D" stopOpacity="0.45" />
             <stop offset="100%" stopColor="#FFC83D" stopOpacity="0" />
           </radialGradient>
-          <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-            <feGaussianBlur stdDeviation="6" result="blur" />
-            <feComposite in="SourceGraphic" in2="blur" operator="over" />
-          </filter>
         </defs>
 
-        {/* Fond map */}
-        <rect width="344" height="380" fill="#0A1530" />
+        {/* Fond map Dark Navy */}
+        <rect x="0" y="0" width="344" height="380" fill="#0A1530" />
 
-        {/* Lignes de trame urbaine / grille discrète */}
-        <path
-          d="M0 60H344 M0 140H344 M0 220H344 M0 300H344 M80 0V380 M180 0V380 M280 0V380"
-          stroke="#101D3F"
-          strokeWidth="1.5"
-          strokeDasharray="4 6"
-        />
+        {/* ─── Blocs urbains stylisés (exacts de l'Écran 07) ─── */}
+        <rect x="20" y="80" width="90" height="110" rx="12" fill="#122349" />
+        <rect x="130" y="80" width="60" height="110" rx="12" fill="#122349" />
+        <rect x="210" y="80" width="114" height="110" rx="12" fill="#122349" />
+        <rect x="20" y="210" width="90" height="80" rx="12" fill="#122349" />
+        <rect x="130" y="310" width="90" height="50" rx="12" fill="#122349" />
+        <rect x="240" y="210" width="84" height="140" rx="12" fill="#122349" />
+        <rect x="20" y="310" width="90" height="50" rx="12" fill="#122349" />
 
-        {/* ─── Blocs urbains / Bâtiments stylisés (écran 07) ─── */}
-        <rect x="20" y="50" width="85" height="110" rx="10" fill="#122349" />
-        <rect x="125" y="50" width="60" height="90" rx="10" fill="#122349" />
-        <rect x="205" y="40" width="115" height="85" rx="10" fill="#122349" />
-        <rect x="20" y="180" width="85" height="70" rx="10" fill="#122349" />
-        <rect x="135" y="270" width="80" height="70" rx="10" fill="#122349" />
-        <rect x="235" y="145" width="85" height="135" rx="10" fill="#122349" />
-        <rect x="20" y="270" width="85" height="80" rx="10" fill="#122349" />
-        <rect x="235" y="300" width="85" height="60" rx="10" fill="#122349" />
-
-        {/* ─── Trajet de livraison (Jaune Jaayma vibrant #FFC83D) ─── */}
+        {/* ─── Trajet de livraison jaune (#FFC83D) ─── */}
         {!isCancelled && (
-          <>
-            {/* Halo lumineux */}
+          <g>
+            {/* Halo lumineux large */}
             <path
               d="M62 330V250H190V140"
               fill="none"
@@ -87,9 +91,9 @@ export default function TrackingMap({
               strokeWidth="16"
               strokeLinecap="round"
               strokeLinejoin="round"
-              opacity="0.2"
+              opacity="0.22"
             />
-            {/* Trajet principal */}
+            {/* Ligne principale du trajet */}
             <path
               d="M62 330V250H190V140"
               fill="none"
@@ -98,95 +102,92 @@ export default function TrackingMap({
               strokeLinecap="round"
               strokeLinejoin="round"
             />
-          </>
+          </g>
         )}
 
         {/* ─── Point de départ : Boutique ─── */}
         <g>
-          <circle cx="62" cy="330" r="14" fill="#FFC83D" opacity="0.2" />
-          <circle cx="62" cy="330" r="10" fill="#FFFBF2" stroke="#FFC83D" strokeWidth="4" />
+          <circle cx="62" cy="330" r="11" fill="#FFFFFF" stroke="#FFC83D" strokeWidth="4" />
           <circle cx="62" cy="330" r="3.5" fill="#0F1E3D" />
-          <rect x="20" y="348" width="84" height="18" rx="9" fill="#0F1E3D" opacity="0.9" />
-          <text
-            x="62"
-            y="360"
-            fontSize="9"
-            fontWeight="700"
-            fill="#FFC83D"
-            textAnchor="middle"
-            fontFamily="sans-serif"
-          >
-            {shopName.length > 12 ? `${shopName.slice(0, 10)}…` : shopName}
-          </text>
         </g>
 
         {/* ─── Point d'arrivée : Destination Client (#C8265A) ─── */}
         <g>
-          <title>{customerAddress ? `Adresse : ${customerAddress}` : customerArea || "Destination"}</title>
-          <circle cx="190" cy="140" r="22" fill="#C8265A" opacity="0.18" />
-          <circle cx="190" cy="140" r="16" fill="#C8265A" stroke="#FFFFFF" strokeWidth="3.5" />
-          <circle cx="190" cy="140" r="4.5" fill="#FFFFFF" />
-          <rect x="145" y="105" width="90" height="20" rx="10" fill="#0F1E3D" stroke="#C8265A" strokeWidth="1.5" />
-          <text
-            x="190"
-            y="118"
-            fontSize="9.5"
-            fontWeight="700"
-            fill="#FFFFFF"
-            textAnchor="middle"
-            fontFamily="sans-serif"
-          >
-            {customerArea || "Destination"}
-          </text>
+          <title>{customerAddress ? `Adresse : ${customerAddress}` : customerArea || "Destination client"}</title>
+          <circle cx="190" cy="140" r="17" fill="#C8265A" stroke="#FFFFFF" strokeWidth="4" />
+          <circle cx="190" cy="140" r="5" fill="#FFFFFF" />
         </g>
 
-        {/* ─── Coursier en transit (Pastille animée) ─── */}
+        {/* ─── Coursier en transit (pastille jaune avec flèche naviguant) ─── */}
         {!isCancelled && (
-          <g transform={`translate(${courierCoords.x}, ${courierCoords.y})`}>
-            {/* Onde radar pulsée */}
+          <g transform={`translate(${courierX - 124}, ${courierY - 250})`}>
+            {/* Onde de pulsation radar si en cours de livraison */}
             {status === "out_for_delivery" && (
-              <circle cx="0" cy="0" r="36" fill="url(#pulse-gradient)" className="animate-ping" style={{ transformOrigin: "center", animationDuration: "2.5s" }} />
+              <circle
+                cx="124"
+                cy="250"
+                r="40"
+                fill="url(#pulse-gradient)"
+                className="animate-ping"
+                style={{ transformOrigin: "124px 250px", animationDuration: "2s" }}
+              />
             )}
-            <circle cx="0" cy="0" r="28" fill="#FFC83D" opacity="0.25" />
-            <circle cx="0" cy="0" r="18" fill="#FFC83D" stroke="#0A1530" strokeWidth="3.5" />
+            <circle cx="124" cy="250" r="40" fill="#FFC83D" opacity="0.2" />
+            <circle cx="124" cy="250" r="24" fill="#FFC83D" stroke="#0A1530" strokeWidth="4" />
 
-            {/* Icône du coursier : flèche d'orientation ou checkmark */}
+            {/* Curseur de navigation du livreur */}
             {isDelivered ? (
               <path
-                d="M-5 0 L-1 4 L6 -4"
+                d="M118 250 L122 254 L131 245"
                 fill="none"
                 stroke="#0F1E3D"
-                strokeWidth="2.5"
+                strokeWidth="3"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
             ) : (
-              <g transform={`rotate(${courierCoords.rotation})`}>
-                <path d="M0 -10 L6 8 L0 4 L-6 8 Z" fill="#0F1E3D" />
+              <g transform={courierRotation !== 0 ? `rotate(${courierRotation} 124 250)` : undefined}>
+                <path d="M124 238l8 20-8-4-8 4z" fill="#0F1E3D" />
               </g>
             )}
           </g>
         )}
       </svg>
 
-      {/* ─── Bouton retour & Référence commande flottants ─── */}
-      <div className="absolute top-4 left-4 z-10 flex items-center gap-2">
+      {/* ─── Pilule retour avec référence commande (Écran 07 exact : x=16 y=58 w=98 h=36 rx=18) ─── */}
+      <div className="absolute top-5 left-4 z-10">
         <Link
           href={backHref || `/${shopSlug}`}
           prefetch={true}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white text-[#0F1E3D] font-black text-xs border-[2px] border-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] active:scale-95 transition-transform"
-          aria-label={backHref ? "Retour à la confirmation" : `Retour à la boutique ${shopName}`}
+          className="inline-flex items-center gap-2 h-9 px-3.5 rounded-full bg-white text-[#0F1E3D] font-bold text-[13px] border-[2px] border-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] active:scale-95 transition-all hover:bg-[#FFFBF2]"
+          aria-label={backHref ? "Retour à la commande" : `Retour à la boutique ${shopName}`}
         >
-          <ArrowLeft size={14} strokeWidth={2.8} />
-          <span>{orderReference || "Boutique"}</span>
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#0F1E3D"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+          <span className="tracking-tight">{displayRef}</span>
         </Link>
       </div>
 
-      {/* ─── Badge statut discret en haut à droite ─── */}
-      <div className="absolute top-4 right-4 z-10">
-        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#122349]/90 text-[#9AA6C6] border border-[#2B3A63] backdrop-blur-sm">
-          {status === "out_for_delivery" ? "En direct 🟢" : "Suivi Jaaymaa"}
-        </span>
+      {/* ─── Bouton boutique flottant à droite pour faciliter la navigation ─── */}
+      <div className="absolute top-5 right-4 z-10">
+        <Link
+          href={`/${shopSlug}`}
+          prefetch={true}
+          className="inline-flex items-center px-3 py-1.5 rounded-full bg-[#122349]/90 text-white font-semibold text-xs border border-[#2B3A63] backdrop-blur-sm hover:bg-[#122349] transition-colors"
+        >
+          {shopName}
+        </Link>
       </div>
     </div>
   );
