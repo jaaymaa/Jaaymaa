@@ -117,7 +117,7 @@ self.addEventListener("push", (event) => {
   const title = payload.title || "Nouvelle commande";
   const options = {
     body: payload.body || "Une nouvelle commande vient d’arriver sur votre boutique.",
-    icon: "/icons/icon-192.png",
+    icon: payload.icon || "/icons/icon-192.png",
     badge: "/icons/icon-192.png",
     tag: payload.tag || "jaay-new-order",
     renotify: true,
@@ -127,7 +127,7 @@ self.addEventListener("push", (event) => {
       orderId: payload.orderId,
     },
     actions: [
-      { action: "open_order", title: "Voir la commande" },
+      { action: "open_order", title: "Consulter la commande", icon: "/icons/icon-192.png" },
     ],
   };
 

@@ -18,6 +18,7 @@ type PushPayload = {
   url: string;
   tag?: string;
   orderId?: string;
+  icon?: string;
 };
 
 type PushConfig = {
@@ -359,16 +360,16 @@ export async function sendOrderPushNotification(
       }
     }
 
-    // Formatage professionnel et ultra-détaillé
+    // Formatage sobre, clair et professionnel (style Stripe / Shopify)
     const ref = order?.reference ? `#${order.reference}` : "";
     const totalFormatted = typeof order?.total === "number" ? formatFcfa(order.total) : "";
 
-    // Titre de notification clair et percutant
+    // Titre de notification sobre et direct
     const title = ref && totalFormatted
-      ? `🛍️ Commande ${ref} · ${totalFormatted}`
+      ? `Commande ${ref} · ${totalFormatted}`
       : totalFormatted
-      ? `🛍️ Nouvelle commande · ${totalFormatted}`
-      : "🛍️ Nouvelle commande reçue !";
+      ? `Nouvelle commande · ${totalFormatted}`
+      : "Nouvelle commande";
 
     // Mode de paiement lisible
     const paymentLabel = order?.paymentMethod === "wave"
@@ -390,18 +391,19 @@ export async function sendOrderPushNotification(
       .filter(Boolean);
 
     const itemsSummary = itemsList.length > 0 ? itemsList.join(", ") : "1 commande";
-    const customer = order?.customerName ? `👤 ${order.customerName}` : "";
-    const payment = paymentLabel ? `💳 ${paymentLabel}` : "";
-    const zone = order?.deliveryZone || (order as any)?.customerAddress || (order as any)?.deliveryAddress;
-    const location = zone ? `📍 ${zone}` : "";
+    const customer = order?.customerName ? order.customerName : "Client";
+    const payment = paymentLabel || "";
+    const zone = order?.deliveryZone || (order as any)?.customerAddress || (order as any)?.deliveryAddress || "";
 
-    // Ligne 1 : Client & Paiement (ex: "👤 Amina Sow · 💳 Wave")
+    // Ligne 1 : Client · Paiement (ex: "Amina Sow · Wave")
     const line1 = [customer, payment].filter(Boolean).join(" · ");
-    // Ligne 2 : Articles & Lieu (ex: "📦 Robe Soie x1, Sac x2 · 📍 Almadies")
-    const line2 = [itemsSummary ? `📦 ${itemsSummary}` : "", location].filter(Boolean).join(" · ");
+    // Ligne 2 : Articles · Lieu (ex: "Robe Soie x1, Sac x2 · Almadies")
+    const line2 = [itemsSummary, zone].filter(Boolean).join(" · ");
 
     const body = [line1, line2].filter(Boolean).join("\n")
-      || "Nouvelle commande reçue. Touche pour voir les détails complets.";
+      || "Nouvelle commande enregistrée. Cliquez pour afficher les détails.";
+
+    const shopLogo = order?.shop?.logoUrl || undefined;
 
     await sendForSubscriptions(subscriptions, {
       title,
@@ -409,6 +411,7 @@ export async function sendOrderPushNotification(
       url: `/espace/commandes/${encodeURIComponent(orderId)}`,
       tag: `jaay-order-${orderId}`,
       orderId,
+      icon: shopLogo,
     }, db);
   } catch {
     // Une panne push ne doit jamais annuler ni faire échouer une commande déjà créée.
