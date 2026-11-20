@@ -1,5 +1,5 @@
 // Jaay minimal service worker
-const CACHE_NAME = "jaay-cache-v4";
+const CACHE_NAME = "jaay-cache-v5";
 const IMAGE_CACHE_NAME = "jaay-images-v2";
 const MAX_CACHED_IMAGES = 120;
 const OFFLINE_URL = "/offline.html";
@@ -120,8 +120,15 @@ self.addEventListener("push", (event) => {
     icon: "/icons/icon-192.png",
     badge: "/icons/icon-192.png",
     tag: payload.tag || "jaay-new-order",
-    renotify: Boolean(payload.tag),
-    data: { url: payload.url || "/espace/commandes" },
+    renotify: true,
+    vibrate: [200, 100, 200, 100, 200],
+    data: {
+      url: payload.url || "/espace/commandes",
+      orderId: payload.orderId,
+    },
+    actions: [
+      { action: "open_order", title: "Voir la commande" },
+    ],
   };
 
   event.waitUntil(self.registration.showNotification(title, options));
@@ -129,9 +136,15 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+
+  let targetUrl = "/espace/commandes";
+  if (event.notification.data && event.notification.data.url) {
+    targetUrl = event.notification.data.url;
+  }
+
   let target;
   try {
-    target = new URL(event.notification.data?.url || "/espace/commandes", self.location.origin);
+    target = new URL(targetUrl, self.location.origin);
   } catch {
     target = new URL("/espace/commandes", self.location.origin);
   }
@@ -139,21 +152,41 @@ self.addEventListener("notificationclick", (event) => {
     target = new URL("/espace/commandes", self.location.origin);
   }
 
+  const destination = target.href;
+
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    const sameOriginWindows = windows.filter((client) => new URL(client.url).origin === self.location.origin);
-    const appWindow = sameOriginWindows.find((client) => new URL(client.url).pathname.startsWith("/espace"))
-      || sameOriginWindows[0];
+    const sameOriginWindows = windows.filter((client) => {
+      try {
+        return new URL(client.url).origin === self.location.origin;
+      } catch {
+        return false;
+      }
+    });
+
+    const appWindow = sameOriginWindows.find((client) => {
+      try {
+        return new URL(client.url).pathname.startsWith("/espace");
+      } catch {
+        return false;
+      }
+    }) || sameOriginWindows[0];
 
     if (appWindow) {
       try {
-        const navigatedWindow = await appWindow.navigate(target.href);
-        return (navigatedWindow || appWindow).focus();
-      } catch {
-        // If iOS cannot navigate the existing PWA window, open the order in a new one.
+        await appWindow.focus();
+        appWindow.postMessage({ type: "JAAYMA_NAVIGATE", url: destination });
+        if ("navigate" in appWindow) {
+          await appWindow.navigate(destination);
+        }
+        return;
+      } catch (err) {
+        console.warn("[SW] Navigate existing window error:", err);
       }
     }
 
-    return self.clients.openWindow(target.href);
+    if (self.clients.openWindow) {
+      return self.clients.openWindow(destination);
+    }
   })());
 });

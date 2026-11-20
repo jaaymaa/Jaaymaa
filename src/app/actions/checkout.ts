@@ -66,7 +66,7 @@ export async function createOrder(data: CheckoutData) {
     });
 
     if (order.shop?.ownerId) {
-      await sendOrderPushNotification(order.shop.ownerId, order.id);
+      await sendOrderPushNotification(order.shop.ownerId, order.id, order);
     }
 
     return {

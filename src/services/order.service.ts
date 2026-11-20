@@ -303,7 +303,7 @@ export async function getOrderById(
     })
     .from(orders)
     .innerJoin(shops, eq(orders.shopId, shops.id))
-    .where(and(eq(orders.id, orderId), eq(shops.ownerId, sellerId)))
+    .where(and(or(eq(orders.id, orderId), eq(orders.reference, orderId)), eq(shops.ownerId, sellerId)))
     .get();
 
   if (!result) return null;

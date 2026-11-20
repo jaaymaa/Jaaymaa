@@ -14,7 +14,7 @@ interface TrackingSheetProps {
   shopSlug: string;
   orderReference: string;
   currentStatus: OrderStatus;
-  events: TimelineEvent[];
+  events?: TimelineEvent[];
   trackingLink: string;
 }
 
@@ -70,7 +70,6 @@ export default function TrackingSheet({
   shopSlug,
   orderReference,
   currentStatus,
-  events: _events,
   trackingLink,
 }: TrackingSheetProps) {
   const [showReceipt, setShowReceipt] = useState(false);
@@ -152,10 +151,10 @@ export default function TrackingSheet({
   const courierSubtitle = currentStatus === "out_for_delivery"
     ? "Moto, en route"
     : currentStatus === "preparing"
-    ? "Préparation en cours"
-    : currentStatus === "delivered"
-    ? "Livraison terminée"
-    : "Commande confirmée";
+      ? "Préparation en cours"
+      : currentStatus === "delivered"
+        ? "Livraison terminée"
+        : "Commande confirmée";
 
   return (
     <div className="w-full bg-[#FFFBF2] rounded-t-[34px] border-t-[2.5px] border-x-[2.5px] border-[#0F1E3D] px-5 pt-3 pb-8 -mt-6 relative z-20">

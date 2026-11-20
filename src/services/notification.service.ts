@@ -2,7 +2,9 @@ import "server-only";
 
 import { ulid } from "ulid";
 import { and, eq } from "drizzle-orm";
-import { getDb, adminBroadcasts, pushSubscriptions, type AppDb } from "@/db";
+import { getDb, adminBroadcasts, pushSubscriptions, orders, orderItems, products, type AppDb } from "@/db";
+import { formatFcfa } from "@/lib/money";
+import type { Order } from "@/types/schema";
 
 type PushSubscription = {
   endpoint: string;
@@ -15,6 +17,7 @@ type PushPayload = {
   body: string;
   url: string;
   tag?: string;
+  orderId?: string;
 };
 
 type PushConfig = {
@@ -307,7 +310,11 @@ async function sendForSubscriptions(
   return { deliveredCount, failedCount };
 }
 
-export async function sendOrderPushNotification(sellerId: string, orderId: string): Promise<void> {
+export async function sendOrderPushNotification(
+  sellerId: string,
+  orderId: string,
+  orderInput?: Partial<Order> | null
+): Promise<void> {
   if (!isPushConfigured()) return;
 
   try {
@@ -319,11 +326,89 @@ export async function sendOrderPushNotification(sellerId: string, orderId: strin
       .all();
     if (subscriptions.length === 0) return;
 
+    let order = orderInput;
+
+    // Si les détails complets ne sont pas fournis, on les charge depuis la DB
+    if (!order || !order.customerName || typeof order.total !== "number") {
+      const orderRecord = await db
+        .select()
+        .from(orders)
+        .where(eq(orders.id, orderId))
+        .get();
+
+      if (orderRecord) {
+        const itemsRecords = await db
+          .select({
+            quantity: orderItems.quantity,
+            options: orderItems.options,
+            productName: products.name,
+          })
+          .from(orderItems)
+          .leftJoin(products, eq(orderItems.productId, products.id))
+          .where(eq(orderItems.orderId, orderId))
+          .all();
+
+        order = {
+          ...orderRecord,
+          items: itemsRecords.map((i) => ({
+            quantity: i.quantity,
+            options: i.options,
+            name: i.productName || "Article",
+          })),
+        } as unknown as Order;
+      }
+    }
+
+    // Formatage professionnel et ultra-détaillé
+    const ref = order?.reference ? `#${order.reference}` : "";
+    const totalFormatted = typeof order?.total === "number" ? formatFcfa(order.total) : "";
+
+    // Titre de notification clair et percutant
+    const title = ref && totalFormatted
+      ? `🛍️ Commande ${ref} · ${totalFormatted}`
+      : totalFormatted
+      ? `🛍️ Nouvelle commande · ${totalFormatted}`
+      : "🛍️ Nouvelle commande reçue !";
+
+    // Mode de paiement lisible
+    const paymentLabel = order?.paymentMethod === "wave"
+      ? "Wave"
+      : order?.paymentMethod === "orange_money"
+      ? "Orange Money"
+      : order?.paymentMethod === "cash"
+      ? "Espèces"
+      : "";
+
+    // Résumé des articles commandés
+    const itemsList = (order?.items || [])
+      .map((i: any) => {
+        const qty = i.quantity ? `x${i.quantity}` : "";
+        const name = i.name || "Article";
+        const opts = i.options ? ` (${i.options})` : "";
+        return `${name}${opts} ${qty}`.trim();
+      })
+      .filter(Boolean);
+
+    const itemsSummary = itemsList.length > 0 ? itemsList.join(", ") : "1 commande";
+    const customer = order?.customerName ? `👤 ${order.customerName}` : "";
+    const payment = paymentLabel ? `💳 ${paymentLabel}` : "";
+    const zone = order?.deliveryZone || (order as any)?.customerAddress || (order as any)?.deliveryAddress;
+    const location = zone ? `📍 ${zone}` : "";
+
+    // Ligne 1 : Client & Paiement (ex: "👤 Amina Sow · 💳 Wave")
+    const line1 = [customer, payment].filter(Boolean).join(" · ");
+    // Ligne 2 : Articles & Lieu (ex: "📦 Robe Soie x1, Sac x2 · 📍 Almadies")
+    const line2 = [itemsSummary ? `📦 ${itemsSummary}` : "", location].filter(Boolean).join(" · ");
+
+    const body = [line1, line2].filter(Boolean).join("\n")
+      || "Nouvelle commande reçue. Touche pour voir les détails complets.";
+
     await sendForSubscriptions(subscriptions, {
-      title: "Nouvelle commande",
-      body: "Une commande vient d’arriver dans votre boutique. Ouvrez Jaaymaa pour la consulter.",
+      title,
+      body,
       url: `/espace/commandes/${encodeURIComponent(orderId)}`,
       tag: `jaay-order-${orderId}`,
+      orderId,
     }, db);
   } catch {
     // Une panne push ne doit jamais annuler ni faire échouer une commande déjà créée.
