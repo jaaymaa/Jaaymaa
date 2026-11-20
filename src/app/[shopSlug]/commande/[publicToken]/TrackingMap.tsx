@@ -10,6 +10,7 @@ interface TrackingMapProps {
   shopName: string;
   customerAddress?: string;
   customerArea?: string | null;
+  backHref?: string;
 }
 
 export default function TrackingMap({
@@ -19,6 +20,7 @@ export default function TrackingMap({
   shopName,
   customerAddress,
   customerArea,
+  backHref,
 }: TrackingMapProps) {
   // Déterminer la position du coursier selon le statut
   let courierCoords = { x: 62, y: 310, rotation: -45 }; // Près de la boutique
@@ -170,10 +172,10 @@ export default function TrackingMap({
       {/* ─── Bouton retour & Référence commande flottants ─── */}
       <div className="absolute top-4 left-4 z-10 flex items-center gap-2">
         <Link
-          href={`/${shopSlug}`}
+          href={backHref || `/${shopSlug}`}
           prefetch={true}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white text-[#0F1E3D] font-black text-xs border-[2px] border-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] active:scale-95 transition-transform"
-          aria-label={`Retour à la boutique ${shopName}`}
+          aria-label={backHref ? "Retour à la confirmation" : `Retour à la boutique ${shopName}`}
         >
           <ArrowLeft size={14} strokeWidth={2.8} />
           <span>{orderReference || "Boutique"}</span>
