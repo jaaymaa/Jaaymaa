@@ -20,8 +20,8 @@ export default async function ProduitsPage() {
   if (!shop) {
     return (
       <div className="p-5 text-center mt-12">
-        <p className="text-white text-lg font-bold mb-4">Boutique non configurée</p>
-        <Link href="/espace/boutique" className="px-6 py-3 rounded-full font-bold border-[2.5px] border-ink bg-sun text-ink shadow-[4px_4px_0_#0F1E3D] inline-block">
+        <p className="text-white md:text-[#0F1E3D] text-lg font-bold mb-4">Boutique non configurée</p>
+        <Link href="/espace/boutique" className="px-6 py-3 rounded-full font-bold border-[2.5px] border-ink bg-sun text-ink shadow-[4px_4px_0_#0F1E3D] inline-block md:rounded-xl md:border md:border-ink/10 md:shadow-sm">
           Configurer ma boutique
         </Link>
       </div>
@@ -43,47 +43,46 @@ export default async function ProduitsPage() {
   const isLimitReached = activeCount >= limit;
 
   return (
-    <div className="mx-auto max-w-xl p-5 md:max-w-5xl md:px-8 xl:max-w-[1400px]">
+    <div className="mx-auto max-w-xl p-5 md:max-w-6xl md:px-8 md:py-7 xl:max-w-[1400px]">
       {/*  HEADER  */}
       <div className="flex items-end justify-between mb-6">
         <div>
-          <p className="text-sm font-medium mb-1" style={{ color: "#C3CCE6" }}>Ma boutique</p>
-          <h1 className="font-bricolage font-black text-white leading-none" style={{ fontSize: "clamp(2rem, 8vw, 2.5rem)", letterSpacing: "-0.02em" }}>
+          <p className="text-sm font-medium mb-1 text-[#C3CCE6] md:text-[#64748B]">Ma boutique</p>
+          <h1 className="font-bricolage font-black text-white leading-none md:text-[#0F1E3D]" style={{ fontSize: "clamp(2rem, 8vw, 2.5rem)", letterSpacing: "-0.02em" }}>
             Produits
           </h1>
         </div>
         <Link
           href="/espace/produits/nouveau"
           prefetch={true}
-          className="flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm font-black border-[2.5px] border-ink transition-transform active:scale-95 shadow-[3px_3px_0_#0F1E3D]"
-          style={{ backgroundColor: "#FFC83D", color: "#0F1E3D" }}
+          className="flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm font-black border-[2.5px] border-ink bg-[#FFC83D] text-[#0F1E3D] transition-all active:scale-95 shadow-[3px_3px_0_#0F1E3D] md:rounded-xl md:border md:border-ink/10 md:px-5 md:shadow-sm md:hover:bg-[#ffd25d]"
         >
           <Plus size={16} strokeWidth={3} />
-          <span>Ajouter</span>
+          <span>Ajouter un produit</span>
         </Link>
       </div>
 
       {/*  BARRE DE PROGRESSION  */}
-      <div className="p-4 rounded-[16px] mb-6" style={{ backgroundColor: "#16264D" }}>
+      <div className="p-4 rounded-[16px] mb-6 bg-[#16264D] md:rounded-2xl md:border md:border-[#E2E8F0] md:bg-white md:p-5 md:shadow-sm">
         <div className="flex items-center justify-between mb-3 text-[13px] font-semibold">
-          <span className="text-white">
+          <span className="text-white md:text-[#0F1E3D]">
             {activeCount} produits sur {limit}, {effectivePlan === "pro_plus" ? "plan Pro+" : effectivePlan === "pro" ? "plan Pro" : "plan gratuit"}
           </span>
           {effectivePlan === "free" && (
-            <Link href="/espace/abonnement" prefetch={true} className="font-black" style={{ color: "#FFC83D" }}>
+            <Link href="/espace/abonnement" prefetch={true} className="font-black text-[#FFC83D] md:text-[#0E7C66]">
               Passer Pro
             </Link>
           )}
           {effectivePlan === "pro" && isLimitReached && (
-            <Link href="/espace/abonnement" prefetch={true} className="font-black" style={{ color: "#FFC83D" }}>
+            <Link href="/espace/abonnement" prefetch={true} className="font-black text-[#FFC83D] md:text-[#0E7C66]">
               Passer Pro+
             </Link>
           )}
           {effectivePlan === "pro_plus" && isLimitReached && (
-            <span className="font-black text-[#F6C3D2]">Limite Pro+ atteinte</span>
+            <span className="font-black text-[#F6C3D2] md:text-[#C8265A]">Limite Pro+ atteinte</span>
           )}
         </div>
-        <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: "#2A3B66" }}>
+        <div className="h-1.5 rounded-full overflow-hidden bg-[#2A3B66] md:bg-[#E2E8F0]">
           <div
             className="h-full rounded-full transition-all"
             style={{
@@ -96,45 +95,44 @@ export default async function ProduitsPage() {
 
       {/*  LISTE DES PRODUITS  */}
       {shopProducts.length === 0 ? (
-        <div className="py-12 px-6 text-center rounded-3xl bg-[#0F1E3D]/80 border border-white/10 relative overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.4)]">
+        <div className="py-12 px-6 text-center rounded-3xl bg-[#0F1E3D]/80 border border-white/10 relative overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.4)] md:rounded-2xl md:border-[#E2E8F0] md:bg-white md:shadow-sm">
           {/* Halo d'ambiance */}
-          <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-48 h-48 bg-sun/15 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-48 h-48 bg-sun/15 rounded-full blur-3xl pointer-events-none md:hidden" />
 
           {/* Icône stylisée */}
-          <div className="relative w-20 h-20 rounded-3xl bg-gradient-to-br from-sun/20 to-[#FFAA00]/10 border border-sun/30 flex items-center justify-center mx-auto mb-5 shadow-lg">
-            <Package size={36} className="text-[#FFC83D]" strokeWidth={2} />
+          <div className="relative w-20 h-20 rounded-3xl bg-gradient-to-br from-sun/20 to-[#FFAA00]/10 border border-sun/30 flex items-center justify-center mx-auto mb-5 shadow-lg md:shadow-sm">
+            <Package size={36} className="text-[#FFC83D] md:text-[#0F1E3D]" strokeWidth={2} />
           </div>
 
-          <h3 className="font-bricolage font-black text-white text-xl mb-2">
+          <h3 className="font-bricolage font-black text-white md:text-[#0F1E3D] text-xl mb-2">
             Votre catalogue est encore vide
           </h3>
-          <p className="text-sm font-medium mb-6 max-w-sm mx-auto" style={{ color: "#C3CCE6" }}>
+          <p className="text-sm font-medium mb-6 max-w-sm mx-auto text-[#C3CCE6] md:text-[#475569]">
             Ajoutez vos premiers articles avec photos, prix et variantes pour commencer à vendre et partager votre lien.
           </p>
 
           <Link
             href="/espace/produits/nouveau"
             prefetch={true}
-            className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-sm font-black text-[#0F1E3D] bg-gradient-to-r from-[#FFC83D] to-[#FFAA00] shadow-[0_8px_24px_rgba(255,200,61,0.35)] active:scale-95 transition-transform"
+            className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-sm font-black text-[#0F1E3D] bg-gradient-to-r from-[#FFC83D] to-[#FFAA00] shadow-[0_8px_24px_rgba(255,200,61,0.35)] active:scale-95 transition-transform md:rounded-xl md:shadow-sm"
           >
             <Plus size={18} strokeWidth={3} />
             <span>Ajouter mon premier article</span>
           </Link>
 
-          <div className="mt-8 pt-6 border-t border-white/10 flex items-center justify-center gap-2 text-xs font-semibold text-white/60">
+          <div className="mt-8 pt-6 border-t border-white/10 md:border-[#E2E8F0] flex items-center justify-center gap-2 text-xs font-semibold text-white/60 md:text-[#64748B]">
             <Lightbulb size={14} className="text-[#FFC83D] shrink-0" />
             <span>Astuce : Les boutiques avec au moins 3 photos par produit enregistrent 2x plus de commandes.</span>
           </div>
         </div>
       ) : (
-        <div className="space-y-3.5 md:grid md:grid-cols-2 md:items-stretch md:gap-4 md:space-y-0 xl:grid-cols-3">
+        <div className="space-y-3.5 md:grid md:grid-cols-1 md:items-stretch md:gap-4 md:space-y-0 xl:grid-cols-2">
           {shopProducts.map((product) => {
             const hasImage = Boolean(imageUrls[product.id]);
             return (
               <div
                 key={product.id}
-                className="flex items-center p-3 rounded-[20px] border-[2.5px] border-ink transition-transform shadow-[3px_3px_0_#0F1E3D] hover:-translate-y-0.5"
-                style={{ backgroundColor: "#FFFBF2" }}
+                className="flex items-center p-3 rounded-[20px] border-[2.5px] border-ink bg-[#FFFBF2] transition-all shadow-[3px_3px_0_#0F1E3D] hover:-translate-y-0.5 md:min-w-0 md:rounded-2xl md:border md:border-[#E2E8F0] md:bg-white md:p-4 md:shadow-sm md:hover:border-[#CBD5E1] md:hover:shadow-md"
               >
                 <Link
                   href={`/espace/produits/${product.id}`}
@@ -143,7 +141,7 @@ export default async function ProduitsPage() {
                 >
                   {/* Miniature / Placeholder moderne */}
                   {hasImage ? (
-                    <div className="w-14 h-14 rounded-2xl shrink-0 border-[2px] border-ink mr-3.5 overflow-hidden bg-white shadow-[2px_2px_0_#0F1E3D] flex items-center justify-center p-0.5">
+                    <div className="w-14 h-14 rounded-2xl shrink-0 border-[2px] border-ink mr-3.5 overflow-hidden bg-white shadow-[2px_2px_0_#0F1E3D] flex items-center justify-center p-0.5 md:h-16 md:w-16 md:rounded-xl md:border-[#E2E8F0] md:shadow-none">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={imageUrls[product.id]}
@@ -167,7 +165,7 @@ export default async function ProduitsPage() {
 
                       return (
                         <div
-                          className="w-14 h-14 rounded-2xl shrink-0 border-[2px] border-ink mr-3.5 overflow-hidden shadow-[2px_2px_0_#0F1E3D] flex flex-col items-center justify-center relative select-none"
+                          className="w-14 h-14 rounded-2xl shrink-0 border-[2px] border-ink mr-3.5 overflow-hidden shadow-[2px_2px_0_#0F1E3D] flex flex-col items-center justify-center relative select-none md:h-16 md:w-16 md:rounded-xl md:border md:border-[#E2E8F0] md:shadow-none"
                           style={{ backgroundColor: color.bg }}
                           title="Aucune photo pour cet article"
                         >
@@ -188,8 +186,8 @@ export default async function ProduitsPage() {
                   )}
 
                   <div className="flex-1 min-w-0 pr-2">
-                    <div className="flex items-center gap-2">
-                      <p className="line-clamp-2 font-bold text-ink text-[15px] leading-snug">{product.name}</p>
+                    <div className="flex items-center gap-2 md:items-start">
+                      <p className="line-clamp-2 min-w-0 font-bold text-ink text-[15px] leading-snug md:line-clamp-2">{product.name}</p>
                       {!hasImage && (
                         <span className="text-[10px] font-black px-1.5 py-0.5 rounded border border-ink/25 text-[#3F4B69] bg-[#0F1E3D]/5 shrink-0">
                           Sans photo
@@ -201,7 +199,7 @@ export default async function ProduitsPage() {
                         {formatFcfa(product.price)}
                       </p>
                       <span
-                        className="text-[10px] font-black px-2 py-0.5 rounded-full border border-ink/20"
+                        className="text-[10px] font-black px-2 py-0.5 rounded-full border border-ink/20 md:border-transparent"
                         style={{
                           backgroundColor: (product.stock ?? 0) > 0 ? "rgba(14,124,102,0.12)" : "rgba(200,38,90,0.12)",
                           color: (product.stock ?? 0) > 0 ? "#0E7C66" : "#C8265A",
@@ -214,7 +212,7 @@ export default async function ProduitsPage() {
                 </Link>
 
                 {/* Actions: Pill Status + Bouton Supprimer */}
-                <div className="shrink-0 pl-3 border-l-2 border-ink/10 flex items-center gap-2">
+                <div className="shrink-0 pl-3 border-l-2 border-ink/10 md:border-l md:border-[#E2E8F0] flex items-center gap-2">
                   <Link
                     href={`/espace/produits/${product.id}`}
                     prefetch={true}
@@ -239,8 +237,8 @@ export default async function ProduitsPage() {
       {archivedProducts.length > 0 && (
         <section className="mt-8">
           <div className="mb-3">
-            <h2 className="font-bricolage font-black text-white text-lg">Produits archivés</h2>
-            <p className="mt-1 text-xs font-medium" style={{ color: "#C3CCE6" }}>
+            <h2 className="font-bricolage font-black text-white md:text-[#0F1E3D] text-lg">Produits archivés</h2>
+            <p className="mt-1 text-xs font-medium text-[#C3CCE6] md:text-[#64748B]">
               Retirés de la vitrine, ils restent associés aux commandes déjà passées.
             </p>
           </div>
@@ -249,11 +247,10 @@ export default async function ProduitsPage() {
               <Link
                 key={product.id}
                 href={`/espace/produits/${product.id}`}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 px-4 py-3 text-white"
-                style={{ backgroundColor: "#16264D" }}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#16264D] px-4 py-3 text-white md:border-[#E2E8F0] md:bg-white md:text-[#0F1E3D] md:shadow-sm md:hover:bg-[#F8FAFC]"
               >
                 <span className="min-w-0 truncate text-sm font-bold">{product.name}</span>
-                <span className="shrink-0 text-xs font-bold" style={{ color: "#FFC83D" }}>
+                <span className="shrink-0 text-xs font-bold text-[#FFC83D] md:text-[#0E7C66]">
                   Voir / restaurer
                 </span>
               </Link>

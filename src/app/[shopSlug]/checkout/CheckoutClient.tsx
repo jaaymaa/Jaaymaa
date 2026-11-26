@@ -12,14 +12,15 @@ import ConfirmModal from "@/components/ConfirmModal";
 import { trackAnalyticsEvent } from "@/lib/analytics";
 import type { DeliveryZone } from "@/types/schema";
 
-/* ─── Ticket shape (haut du reçu) ─── */
+/* ─── Ticket shape (haut du reçu sur mobile, carte propre sur desktop) ─── */
 function TicketShape({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative">
+    <div className="relative md:overflow-hidden md:rounded-2xl md:border md:border-[#0F1E3D] md:bg-[#FFFBF2] md:shadow-[5px_5px_0_#0F1E3D]">
       {/* Dents de scie en haut (inversées) */}
       <svg
         viewBox="0 0 344 18"
         preserveAspectRatio="none"
+        className="md:hidden"
         style={{ width: "100%", height: 18, display: "block" }}
       >
         <path
@@ -31,11 +32,12 @@ function TicketShape({ children }: { children: React.ReactNode }) {
           vectorEffect="non-scaling-stroke"
         />
       </svg>
-      <div style={{ backgroundColor: "#FFFBF2" }}>{children}</div>
+      <div className="bg-[#FFFBF2] md:bg-[#FFFBF2] md:p-2">{children}</div>
       {/* Dents de scie en bas */}
       <svg
         viewBox="0 0 344 18"
         preserveAspectRatio="none"
+        className="md:hidden"
         style={{ width: "100%", height: 18, display: "block" }}
       >
         <path
@@ -185,29 +187,30 @@ export default function CheckoutPage({
   }
 
   return (
-    <div className="min-h-screen pb-10" style={{ backgroundColor: "#0A1530" }}>
+    <div className="relative isolate min-h-screen overflow-hidden bg-[#0A1530] pb-10 md:pb-16">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden circle-grid-light opacity-70 md:block" />
       {/* ─── HEADER ─── */}
-      <div className="px-5 pt-5 max-w-xl mx-auto">
+      <div className="relative z-10 mx-auto max-w-xl px-5 pt-5 md:max-w-6xl md:px-8 md:pt-8">
         {/* Retour */}
-        <Link href={`/${shopSlug}`} className="inline-flex items-center gap-1.5 text-sm font-medium mb-6" style={{ color: "#C3CCE6" }}>
+        <Link href={`/${shopSlug}`} className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-[#C3CCE6] transition-colors md:mb-4 md:hover:text-white">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
             <path d="M15 5l-7 7 7 7" />
           </svg>
-          Retour
+          Retour à {shop.name}
         </Link>
 
-        <h1 className="font-bricolage font-black text-white mb-1" style={{ fontSize: "clamp(1.8rem, 7vw, 2.5rem)", letterSpacing: "-0.02em" }}>
+        <h1 className="mb-1 font-bricolage font-black text-white" style={{ fontSize: "clamp(1.8rem, 7vw, 2.5rem)", letterSpacing: "-0.02em" }}>
           Ta commande
         </h1>
-        <p className="text-sm mb-6" style={{ color: "#C3CCE6" }}>Vérifie tout avant de confirmer.</p>
+        <p className="mb-6 text-sm text-[#C3CCE6] md:mb-8">Vérifie tout avant de confirmer.</p>
       </div>
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} className="relative z-10 md:mx-auto md:max-w-6xl md:px-8 lg:grid lg:grid-cols-[minmax(340px,0.9fr)_minmax(0,1.1fr)] lg:items-start lg:gap-8">
         {/* Honeypot */}
         <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
 
-        {/* ─── TICKET RÉCAPITULATIF ─── */}
-        <div className="px-4 max-w-xl mx-auto mb-5">
+        {/* ─── TICKET RÉCAPITULATIF (colonne droite sticky sur desktop) ─── */}
+        <div className="mx-auto mb-5 max-w-xl px-4 md:max-w-none md:px-0 lg:order-1 lg:sticky lg:top-8 lg:mb-0">
           <TicketShape>
             <div className="px-5 py-4">
               {/* Logo boutique */}
@@ -221,10 +224,10 @@ export default function CheckoutPage({
                     </svg>
                   </div>
                   <span className="font-bricolage font-black text-ink text-sm">
-                    {shopSlug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}
+                    {shop.name}
                   </span>
                 </div>
-                <span className="text-xs font-semibold" style={{ color: "#3F4B69" }}>#JY-{Math.floor(Math.random() * 9000 + 1000)}</span>
+                <span className="text-xs font-semibold" style={{ color: "#3F4B69" }}>Récapitulatif</span>
               </div>
 
               <DottedDivider />
@@ -259,7 +262,7 @@ export default function CheckoutPage({
                           type="button"
                           onClick={() => removeItem(item.product.id, item.optionsString)}
                           aria-label={`Retirer ${item.product.name} du panier`}
-                          className="w-9 h-9 rounded-full flex items-center justify-center border border-[#C8265A]/30 text-[#C8265A]"
+                          className="w-9 h-9 rounded-full flex items-center justify-center border border-[#C8265A]/30 text-[#C8265A] hover:bg-[#C8265A]/10 transition-colors"
                         >
                           <Trash2 size={16} aria-hidden="true" />
                         </button>
@@ -292,23 +295,23 @@ export default function CheckoutPage({
           </TicketShape>
         </div>
 
+        <div className="space-y-4 md:space-y-5 lg:order-2">
         {/* ─── INFOS LIVRAISON ─── */}
-        <div className="px-4 max-w-xl mx-auto mb-4">
-          <div className="rounded-2xl border-[2px] border-ink p-5" style={{ backgroundColor: "rgba(255,255,255,0.05)" }}>
-            <h2 className="font-bold text-white text-sm mb-4">Infos de livraison</h2>
+        <div className="px-4 max-w-xl mx-auto mb-4 md:max-w-none md:px-0 md:mb-0">
+          <div className="rounded-2xl border-[2px] border-ink bg-white/5 p-5 md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none">
+            <h2 className="font-bold text-white text-sm mb-4 md:font-bricolage md:text-lg md:font-black md:text-white">Infos de livraison</h2>
 
-            <div className="space-y-3">
+            <div className="space-y-3 md:space-y-4">
               {shop.deliveryZones.length > 0 && (
                 <div>
-                  <label htmlFor="deliveryZoneId" className="block text-xs font-semibold mb-1.5" style={{ color: "#C3CCE6" }}>Zone de livraison *</label>
+                  <label htmlFor="deliveryZoneId" className="block text-xs font-semibold mb-1.5 text-[#C3CCE6] md:text-white/80">Zone de livraison *</label>
                   <select
                     required
                     id="deliveryZoneId"
                     name="deliveryZoneId"
                     value={selectedDeliveryZoneId}
                     onChange={(event) => setSelectedDeliveryZoneId(event.target.value)}
-                    className="w-full rounded-xl border-[2.5px] border-ink px-4 py-3 text-sm font-semibold outline-none focus:border-sun"
-                    style={{ backgroundColor: "#FFFBF2", color: "#0F1E3D" }}
+                    className="w-full rounded-xl border-[2.5px] border-ink bg-[#FFFBF2] px-4 py-3 text-sm font-semibold text-[#0F1E3D] outline-none focus:border-sun md:border md:border-[#CBD5E1] md:bg-white md:focus:border-[#0F1E3D] md:focus:ring-2 md:focus:ring-[#0F1E3D]/10"
                   >
                     {shop.deliveryZones.map((zone) => (
                       <option key={zone.id} value={zone.id}>{zone.name} · {zone.fee === 0 ? "Gratuit" : formatFcfa(zone.fee)}</option>
@@ -316,39 +319,38 @@ export default function CheckoutPage({
                   </select>
                 </div>
               )}
+              <div className="md:grid md:grid-cols-2 md:gap-4 space-y-3 md:space-y-0">
               <div>
-                <label className="block text-xs font-semibold mb-1.5" style={{ color: "#C3CCE6" }}>Téléphone *</label>
+                <label className="block text-xs font-semibold mb-1.5 text-[#C3CCE6] md:text-white/80">Téléphone *</label>
                 <input
                   required
                   name="phone"
                   type="tel"
                   placeholder="77 123 45 67"
-                  className="w-full px-4 py-3 rounded-xl text-sm font-medium outline-none border-[2.5px] border-ink focus:border-sun"
-                  style={{ backgroundColor: "#FFFBF2", color: "#0F1E3D" }}
+                  className="w-full px-4 py-3 rounded-xl text-sm font-medium outline-none border-[2.5px] border-ink bg-[#FFFBF2] text-[#0F1E3D] focus:border-sun md:border md:border-[#CBD5E1] md:bg-white md:focus:border-[#0F1E3D] md:focus:ring-2 md:focus:ring-[#0F1E3D]/10"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold mb-1.5" style={{ color: "#C3CCE6" }}>Nom complet *</label>
+                <label className="block text-xs font-semibold mb-1.5 text-[#C3CCE6] md:text-white/80">Nom complet *</label>
                 <input
                   required
                   name="name"
                   type="text"
                   placeholder="Prénom Nom"
-                  className="w-full px-4 py-3 rounded-xl text-sm font-medium outline-none border-[2.5px] border-ink focus:border-sun"
-                  style={{ backgroundColor: "#FFFBF2", color: "#0F1E3D" }}
+                  className="w-full px-4 py-3 rounded-xl text-sm font-medium outline-none border-[2.5px] border-ink bg-[#FFFBF2] text-[#0F1E3D] focus:border-sun md:border md:border-[#CBD5E1] md:bg-white md:focus:border-[#0F1E3D] md:focus:ring-2 md:focus:ring-[#0F1E3D]/10"
                 />
+              </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold mb-1.5" style={{ color: "#C3CCE6" }}>Quartier et point de repère *</label>
+                <label className="block text-xs font-semibold mb-1.5 text-[#C3CCE6] md:text-white/80">Quartier et point de repère *</label>
                 <textarea
                   required
                   name="address"
                   rows={2}
                   placeholder="Quartier, rue, près de…"
-                  className="w-full px-4 py-3 rounded-xl text-sm font-medium outline-none border-[2.5px] border-ink focus:border-sun resize-none"
-                  style={{ backgroundColor: "#FFFBF2", color: "#0F1E3D" }}
+                  className="w-full px-4 py-3 rounded-xl text-sm font-medium outline-none border-[2.5px] border-ink bg-[#FFFBF2] text-[#0F1E3D] focus:border-sun resize-none md:border md:border-[#CBD5E1] md:bg-white md:focus:border-[#0F1E3D] md:focus:ring-2 md:focus:ring-[#0F1E3D]/10"
                 />
               </div>
             </div>
@@ -356,45 +358,46 @@ export default function CheckoutPage({
         </div>
 
         {/* ─── MODE DE PAIEMENT ─── */}
-        <div className="px-4 max-w-xl mx-auto mb-4">
-          <div className="rounded-2xl border-[2px] border-ink p-5" style={{ backgroundColor: "rgba(255,255,255,0.05)" }}>
-            <h2 className="font-bold text-white text-sm mb-3">Paiement</h2>
-            <div className="flex flex-wrap gap-2">
-              {PAYMENT_METHODS.map((pm) => (
+        <div className="px-4 max-w-xl mx-auto mb-4 md:max-w-none md:px-0 md:mb-0">
+          <div className="rounded-2xl border-[2px] border-ink bg-white/5 p-5 md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none">
+            <h2 className="font-bold text-white text-sm mb-3 md:font-bricolage md:text-lg md:font-black md:text-white">Paiement</h2>
+            <div className="flex flex-wrap gap-2 md:grid md:grid-cols-3 md:gap-3">
+              {PAYMENT_METHODS.map((pm) => {
+                const selected = paymentMethod === pm.value;
+                return (
                 <button
                   key={pm.value}
                   type="button"
                   onClick={() => setPaymentMethod(pm.value)}
-                  className="px-4 py-2 rounded-full text-xs font-bold border-[2px] border-ink transition-all"
-                  style={{
-                    backgroundColor: paymentMethod === pm.value ? "#FFC83D" : "transparent",
-                    color: paymentMethod === pm.value ? "#0F1E3D" : "#fff",
-                    boxShadow: paymentMethod === pm.value ? "2px 2px 0 #0F1E3D" : "none",
-                  }}
+                  className={`px-4 py-2 rounded-full text-xs font-bold border-[2px] border-ink transition-all md:rounded-xl md:py-3 md:text-sm ${
+                    selected
+                      ? "bg-[#FFC83D] text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] md:border-[#0F1E3D] md:shadow-sm"
+                      : "bg-transparent text-white md:border-white/30 md:bg-white/5 md:text-white md:hover:border-white/70 md:hover:bg-white/10"
+                  }`}
                 >
                   {pm.label}
                 </button>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
 
         {/* ─── Erreur ─── */}
         {error && (
-          <div className="px-4 max-w-xl mx-auto mb-4">
-            <div className="px-4 py-3 rounded-xl border-[2px] text-sm font-medium" style={{ backgroundColor: "rgba(200,38,90,0.15)", borderColor: "#C8265A", color: "#FFE3EC" }}>
+          <div className="px-4 max-w-xl mx-auto mb-4 md:max-w-none md:px-0">
+            <div className="px-4 py-3 rounded-xl border-[2px] md:border text-sm font-medium bg-[#C8265A]/15 border-[#C8265A] text-[#FFE3EC] md:bg-[#FFF1F3] md:text-[#C8265A]">
               {error}
             </div>
           </div>
         )}
 
         {/* ─── CTA ─── */}
-        <div className="px-4 max-w-xl mx-auto">
+        <div className="px-4 max-w-xl mx-auto md:max-w-none md:px-0">
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full py-4 rounded-full font-bold text-base border-[2.5px] border-ink flex items-center justify-center gap-2 transition-transform active:scale-95 disabled:opacity-60"
-            style={{ backgroundColor: "#FFC83D", color: "#0F1E3D", boxShadow: "4px 4px 0 #FFC83D" }}
+            className="flex w-full items-center justify-center gap-2 rounded-full border-[2.5px] border-ink bg-[#FFC83D] py-4 text-base font-bold text-[#0F1E3D] shadow-[4px_4px_0_#FFC83D] transition-all active:scale-95 disabled:opacity-60 md:rounded-xl md:border-[#0F1E3D] md:shadow-[4px_4px_0_#0F1E3D] md:hover:bg-[#FFD55F]"
           >
             {isSubmitting ? (
               <>
@@ -402,9 +405,10 @@ export default function CheckoutPage({
                 <span>Envoi de la commande…</span>
               </>
             ) : (
-              "Confirmer la commande"
+              `Confirmer la commande · ${formatFcfa(subtotal + deliveryFee)}`
             )}
           </button>
+        </div>
         </div>
       </form>
 

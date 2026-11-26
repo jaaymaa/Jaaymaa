@@ -10,7 +10,9 @@ import ConfirmModal from "@/components/ConfirmModal";
 import FormattedDescription from "@/components/FormattedDescription";
 import { trackAnalyticsEvent } from "@/lib/analytics";
 import { getImageUrl } from "@/lib/images";
-import { Video, Play } from "lucide-react";
+import { Video, Play, ShoppingBag } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
 
 /* ─── VideoThumb : capture la 1ère frame via canvas avec fallback video ─── */
 function VideoThumb({ src, className }: { src: string; className?: string }) {
@@ -295,9 +297,9 @@ function ProductModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center"
+      className="fixed inset-0 z-50 flex items-end justify-center md:items-center md:p-6 md:backdrop-blur-[2px]"
       style={{
-        backgroundColor: "rgba(0,0,0,0.55)",
+        backgroundColor: "rgba(10,21,48,0.62)",
         opacity: isClosing ? 0 : isOpening ? 0 : Math.max(0.15, 1 - dragOffsetY / 250),
         transition: isDragging ? "none" : "opacity 240ms ease-out",
       }}
@@ -305,11 +307,8 @@ function ProductModal({
     >
       <div
         ref={sheetRef}
-        className="w-full max-w-xl max-h-[92dvh] overflow-y-auto overscroll-y-contain"
+              className="relative w-full max-w-xl max-h-[92dvh] overflow-y-auto overscroll-y-contain rounded-t-[34px] border-[2.5px] border-ink bg-[#FFFBF2] md:h-[min(86dvh,820px)] md:max-h-[86dvh] md:w-[min(1120px,calc(100vw-3rem))] md:max-w-none md:rounded-[28px] md:border-[2.5px] md:border-ink md:bg-[#FFFBF2] md:shadow-[6px_6px_0_#0F1E3D] md:overflow-hidden"
         style={{
-          backgroundColor: "#FFFBF2",
-          borderRadius: "34px 34px 0 0",
-          border: "2.5px solid #0F1E3D",
           touchAction: "pan-y",
           transform: isClosing ? "translate3d(0, 100%, 0)" : `translate3d(0, ${isOpening ? "100%" : `${dragOffsetY}px`}, 0)`,
           transition: isDragging
@@ -322,219 +321,237 @@ function ProductModal({
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Drag handle */}
+        {/* Drag handle mobile */}
         <div
-          className="flex flex-col items-center pt-2.5 pb-1 select-none"
+          className="flex flex-col items-center pt-2.5 pb-1 select-none md:hidden"
           aria-hidden="true"
         >
           <div className="w-12 h-1.5 rounded-full" style={{ backgroundColor: "#D8DCE8" }} />
         </div>
 
-        {/* Image / Média produit */}
-        <div
-          className="mx-4 rounded-2xl border-[2px] border-ink overflow-hidden relative shadow-[3px_3px_0_#0F1E3D]"
-          style={{ height: 260 }}
+        {/* Bouton fermer desktop */}
+        <button
+          type="button"
+          onClick={requestClose}
+          aria-label="Fermer la fiche produit"
+          className="hidden md:flex absolute top-4 right-4 z-20 h-9 w-9 items-center justify-center rounded-full border-2 border-ink bg-[#FFC83D] text-xl font-medium leading-none text-ink shadow-[2px_2px_0_#0F1E3D] transition-transform hover:-translate-y-0.5"
         >
-          {mediaItems[activeMediaIndex]?.type === "video" ? (
-            <div className="w-full h-full bg-black flex items-center justify-center">
-              <video
-                src={mediaItems[activeMediaIndex].url.includes("#") ? mediaItems[activeMediaIndex].url : `${mediaItems[activeMediaIndex].url}#t=0.001`}
-                controls
-                playsInline
-                preload="metadata"
-                className="w-full h-full object-contain"
-              />
-            </div>
-          ) : (
-            <ProductImageFrame
-              imageUrl={mediaItems[activeMediaIndex]?.url}
-              alt={`${product.name}, média ${activeMediaIndex + 1}`}
-              wax={wax}
-              height={260}
-              loading="eager"
-            />
-          )}
-          {/* Badge Nouveau */}
-          <span
-            className="absolute top-3 left-3 text-xs font-bold px-3 py-1.5 rounded-full border-[2px] border-ink z-10"
-            style={{ backgroundColor: themeColor, color: themeForeground }}
-          >
-            Nouveau
-          </span>
-          {/* Bouton direct "Voir la vidéo" si activeMedia n'est pas la vidéo */}
-          {videoIndex !== -1 && activeMediaIndex !== videoIndex && (
-            <button
-              type="button"
-              onClick={() => setActiveMediaIndex(videoIndex)}
-              className="absolute top-3 right-3 text-xs font-black px-3 py-1.5 rounded-full border-[2px] border-ink bg-[#0F1E3D] text-[#FFC83D] flex items-center gap-1.5 shadow-[2px_2px_0_#0F1E3D] z-10 hover:scale-105 active:scale-95 transition-transform"
+          ×
+        </button>
+
+        <div className="md:grid md:h-full md:min-h-0 md:grid-rows-[minmax(0,1fr)] md:grid-cols-[minmax(0,1.1fr)_minmax(340px,0.9fr)]">
+          {/* Colonne gauche média */}
+          <div className="md:min-h-0 md:p-6 md:border-r-2 md:border-ink md:flex md:flex-col md:justify-center md:circle-grid-light" style={{ backgroundColor: themeColor }}>
+            {/* Image / Média produit */}
+            <div
+              className="mx-4 h-[260px] rounded-2xl border-[2px] border-ink overflow-hidden relative shadow-[3px_3px_0_#0F1E3D] md:mx-0 md:h-[min(50dvh,420px)] md:border-[2.5px] md:border-ink md:bg-[#FFFBF2] md:shadow-[4px_4px_0_#0F1E3D]"
             >
-              <Video className="w-3.5 h-3.5 text-[#FFC83D]" />
-              <span>Voir la vidéo</span>
-            </button>
-          )}
-          {mediaItems.length > 1 && (
-            <>
-              <button
-                type="button"
-                aria-label="Média précédent"
-                onClick={() => setActiveMediaIndex((index) => (index - 1 + mediaItems.length) % mediaItems.length)}
-                className="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full border-2 border-ink bg-white/95 flex items-center justify-center font-black text-ink shadow z-10"
-              >
-                ‹
-              </button>
-              <button
-                type="button"
-                aria-label="Média suivant"
-                onClick={() => setActiveMediaIndex((index) => (index + 1) % mediaItems.length)}
-                className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full border-2 border-ink bg-white/95 flex items-center justify-center font-black text-ink shadow z-10"
-              >
-                ›
-              </button>
-              <span className="absolute bottom-3 right-3 rounded-full border border-white/60 bg-ink/85 px-2.5 py-1 text-xs font-bold text-white z-10">
-                {activeMediaIndex + 1} / {mediaItems.length}
-              </span>
-            </>
-          )}
-        </div>
-        {mediaItems.length > 1 && (
-          <div className="mx-4 mt-2 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Médias du produit">
-            {mediaItems.map((item, index) => {
-              const isSelected = activeMediaIndex === index;
-              if (item.type === "video") {
-                return (
-                  <button
-                    key={`video-${index}`}
-                    type="button"
-                    aria-label="Afficher la vidéo"
-                    aria-pressed={isSelected}
-                    onClick={() => setActiveMediaIndex(index)}
-                    className={`h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 relative transition-all ${
-                      isSelected ? "border-[#FFC83D] ring-2 ring-[#FFC83D]/40" : "border-ink/30 opacity-80"
-                    }`}
-                  >
-                    <VideoThumb
-                      src={item.url}
-                      className="w-full h-full object-cover"
-                    />
-                    {/* Play overlay */}
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-                      <div className="w-5 h-5 rounded-full bg-white/90 flex items-center justify-center">
-                        <Play className="w-2.5 h-2.5 text-ink fill-ink ml-0.5" />
-                      </div>
-                    </div>
-                  </button>
-                );
-              }
-              return (
-                <button
-                  key={`${item.url}-${index}`}
-                  type="button"
-                  aria-label={`Afficher la photo ${index + 1}`}
-                  aria-pressed={isSelected}
-                  onClick={() => setActiveMediaIndex(index)}
-                  className={`h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 ${
-                    isSelected ? "border-[#C8265A]" : "border-ink/30"
-                  }`}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={item.url} alt="" loading="lazy" className="h-full w-full bg-white object-contain p-0.5" />
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Contenu */}
-        <div className="px-5 pt-4 pb-6">
-          <h2 className="font-bricolage font-black text-2xl text-ink mb-1" style={{ letterSpacing: "-0.02em" }}>
-            {product.name}
-          </h2>
-          <PriceDisplay amount={product.price} className="mb-2 text-[25px] leading-tight text-[#C8265A]" />
-          {product.description && (
-            <section className="mb-5 mt-5 border-t border-ink/10 pt-4" aria-label="Description du produit">
-              <div className="mb-2.5 flex items-center gap-2">
-                <span aria-hidden="true" className="h-4 w-1 rounded-full bg-[#C8265A]" />
-                <h3 className="font-bricolage text-[13px] font-black tracking-[-0.01em] text-ink">À propos de cet article</h3>
-              </div>
-              <FormattedDescription text={product.description} className="space-y-2 text-[14px] leading-[1.8] text-[#46536F]" />
-            </section>
-          )}
-
-          {/* Options & Variantes dynamiques (Taille, Couleur, Pointure...) */}
-          {productOptions.length > 0 && (
-            <div className="space-y-4 mb-5 pt-1">
-              {productOptions.map((opt) => (
-                <div key={opt.name}>
-                  <div className="flex items-center justify-between mb-2">
-                    <p className="text-xs font-bold text-ink uppercase tracking-wider">
-                      {opt.name}
-                    </p>
-                    <span className="text-xs font-bold" style={{ color: themeColor }}>
-                      {selectedOptions[opt.name] || "Sélectionne"}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {opt.values.map((val) => {
-                      const isSelected = selectedOptions[opt.name] === val;
-                      return (
-                        <button
-                          key={val}
-                          type="button"
-                          onClick={() =>
-                            setSelectedOptions((prev) => ({
-                              ...prev,
-                              [opt.name]: val,
-                            }))
-                          }
-                          className="px-3.5 py-2 rounded-xl text-xs font-bold border-[2px] transition-all active:scale-95"
-                          style={{
-                            backgroundColor: isSelected ? themeColor : "#FFFBF2",
-                            borderColor: "#0F1E3D",
-                            color: isSelected ? themeForeground : "#0F1E3D",
-                            boxShadow: isSelected ? "2px 2px 0 #0F1E3D" : "none",
-                            transform: isSelected ? "scale(1.02)" : "scale(1)",
-                          }}
-                        >
-                          {val}
-                        </button>
-                      );
-                    })}
-                  </div>
+              {mediaItems[activeMediaIndex]?.type === "video" ? (
+                <div className="w-full h-full bg-black flex items-center justify-center">
+                  <video
+                    src={mediaItems[activeMediaIndex].url.includes("#") ? mediaItems[activeMediaIndex].url : `${mediaItems[activeMediaIndex].url}#t=0.001`}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    className="w-full h-full object-contain"
+                  />
                 </div>
-              ))}
-            </div>
-          )}
-
-          {/* Quantité + Ajouter */}
-          <div className="flex items-center gap-3">
-            {/* Qty selector */}
-            <div className="flex items-center border-[2.5px] border-ink rounded-full overflow-hidden">
-              <button
-                onClick={() => setQty((q) => Math.max(1, q - 1))}
-                className="w-11 h-12 flex items-center justify-center text-xl font-bold text-ink"
+              ) : (
+                <ProductImageFrame
+                  imageUrl={mediaItems[activeMediaIndex]?.url}
+                  alt={`${product.name}, média ${activeMediaIndex + 1}`}
+                  wax={wax}
+                  height={260}
+                  loading="eager"
+                  desktopClean
+                  fillContainer
+                />
+              )}
+              {/* Badge Nouveau */}
+              <span
+                className="absolute top-3 left-3 text-xs font-bold px-3 py-1.5 rounded-full border-[2px] border-ink z-10 md:border md:border-ink/10"
+                style={{ backgroundColor: themeColor, color: themeForeground }}
               >
-                −
-              </button>
-              <span className="w-8 text-center text-base font-black font-bricolage text-ink">{qty}</span>
-              <button
-                onClick={() => setQty((q) => q + 1)}
-                className="w-11 h-12 flex items-center justify-center text-xl font-bold text-ink"
-              >
-                +
-              </button>
+                Nouveau
+              </span>
+              {/* Bouton direct "Voir la vidéo" si activeMedia n'est pas la vidéo */}
+              {videoIndex !== -1 && activeMediaIndex !== videoIndex && (
+                <button
+                  type="button"
+                  onClick={() => setActiveMediaIndex(videoIndex)}
+                  className="absolute top-3 right-3 text-xs font-black px-3 py-1.5 rounded-full border-[2px] border-ink bg-[#0F1E3D] text-[#FFC83D] flex items-center gap-1.5 shadow-[2px_2px_0_#0F1E3D] z-10 hover:scale-105 active:scale-95 transition-transform md:border-0 md:shadow-md"
+                >
+                  <Video className="w-3.5 h-3.5 text-[#FFC83D]" />
+                  <span>Voir la vidéo</span>
+                </button>
+              )}
+              {mediaItems.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Média précédent"
+                    onClick={() => setActiveMediaIndex((index) => (index - 1 + mediaItems.length) % mediaItems.length)}
+                    className="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full border-2 border-ink bg-white/95 flex items-center justify-center font-black text-ink shadow z-10 md:border-[#E2E8F0]"
+                  >
+                    ‹
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Média suivant"
+                    onClick={() => setActiveMediaIndex((index) => (index + 1) % mediaItems.length)}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full border-2 border-ink bg-white/95 flex items-center justify-center font-black text-ink shadow z-10 md:border-[#E2E8F0]"
+                  >
+                    ›
+                  </button>
+                  <span className="absolute bottom-3 right-3 rounded-full border border-white/60 bg-ink/85 px-2.5 py-1 text-xs font-bold text-white z-10">
+                    {activeMediaIndex + 1} / {mediaItems.length}
+                  </span>
+                </>
+              )}
+            </div>
+            {mediaItems.length > 1 && (
+              <div className="mx-4 mt-2 flex gap-2 overflow-x-auto pb-1 md:mx-0 md:mt-3" role="group" aria-label="Médias du produit">
+                {mediaItems.map((item, index) => {
+                  const isSelected = activeMediaIndex === index;
+                  if (item.type === "video") {
+                    return (
+                      <button
+                        key={`video-${index}`}
+                        type="button"
+                        aria-label="Afficher la vidéo"
+                        aria-pressed={isSelected}
+                        onClick={() => setActiveMediaIndex(index)}
+                        className={`h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 relative transition-all ${
+                          isSelected ? "border-[#FFC83D] ring-2 ring-[#FFC83D]/40" : "border-ink/30 opacity-80"
+                        }`}
+                      >
+                        <VideoThumb
+                          src={item.url}
+                          className="w-full h-full object-cover"
+                        />
+                        {/* Play overlay */}
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                          <div className="w-5 h-5 rounded-full bg-white/90 flex items-center justify-center">
+                            <Play className="w-2.5 h-2.5 text-ink fill-ink ml-0.5" />
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  }
+                  return (
+                    <button
+                      key={`${item.url}-${index}`}
+                      type="button"
+                      aria-label={`Afficher la photo ${index + 1}`}
+                      aria-pressed={isSelected}
+                      onClick={() => setActiveMediaIndex(index)}
+                      className={`h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 ${
+                        isSelected ? "border-[#C8265A]" : "border-ink/30"
+                      }`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={item.url} alt="" loading="lazy" className="h-full w-full bg-white object-contain p-0.5" />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Contenu colonne droite */}
+          <div className="px-5 pt-4 pb-6 md:flex md:min-h-0 md:flex-col md:overflow-hidden md:bg-[#FFFBF2] md:p-7 lg:p-8">
+            <div className="md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain md:pr-3 md:-mr-3">
+            <h2 className="font-bricolage font-black text-2xl text-ink mb-1 md:pr-10 md:text-[clamp(1.5rem,2.2vw,2rem)] md:leading-tight" style={{ letterSpacing: "-0.02em" }}>
+              {product.name}
+            </h2>
+            <PriceDisplay amount={product.price} className="mb-2 text-[25px] leading-tight text-[#C8265A]" />
+            {product.description && (
+              <section className="mb-5 mt-5 border-t border-ink/10 pt-4" aria-label="Description du produit">
+                <div className="mb-2.5 flex items-center gap-2">
+                  <span aria-hidden="true" className="h-4 w-1 rounded-full bg-[#C8265A]" />
+                  <h3 className="font-bricolage text-[13px] font-black tracking-[-0.01em] text-ink">À propos de cet article</h3>
+                </div>
+                <FormattedDescription text={product.description} className="space-y-2 text-[14px] leading-[1.8] text-[#46536F]" />
+              </section>
+            )}
+
+            {/* Options & Variantes dynamiques (Taille, Couleur, Pointure...) */}
+            {productOptions.length > 0 && (
+              <div className="space-y-4 mb-5 pt-1">
+                {productOptions.map((opt) => (
+                  <div key={opt.name}>
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="text-xs font-bold text-ink uppercase tracking-wider">
+                        {opt.name}
+                      </p>
+                      <span className="text-xs font-bold" style={{ color: themeColor }}>
+                        {selectedOptions[opt.name] || "Sélectionne"}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {opt.values.map((val) => {
+                        const isSelected = selectedOptions[opt.name] === val;
+                        return (
+                          <button
+                            key={val}
+                            type="button"
+                            onClick={() =>
+                              setSelectedOptions((prev) => ({
+                                ...prev,
+                                [opt.name]: val,
+                              }))
+                            }
+                            className="px-3.5 py-2 rounded-xl text-xs font-bold border-[2px] transition-all active:scale-95 md:border"
+                            style={{
+                              backgroundColor: isSelected ? themeColor : "#FFFBF2",
+                              borderColor: isSelected ? "#0F1E3D" : "#CBD5E1",
+                              color: isSelected ? themeForeground : "#0F1E3D",
+                              boxShadow: isSelected ? "2px 2px 0 #0F1E3D" : "none",
+                              transform: isSelected ? "scale(1.02)" : "scale(1)",
+                            }}
+                          >
+                            {val}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
             </div>
 
-            {/* CTA */}
-            <button
-              onClick={() => {
-                onAdd(product, selectedOptions, qty);
-                onClose();
-              }}
-              className="flex-1 py-3.5 rounded-full font-bold text-sm border-[2.5px] border-ink transition-transform active:scale-95"
-              style={{ backgroundColor: themeColor, color: themeForeground, boxShadow: "4px 4px 0 #0F1E3D" }}
-            >
-              Ajouter {formatFcfa(product.price * qty)}
-            </button>
+            {/* Quantité + Ajouter */}
+            <div className="flex shrink-0 items-center gap-3 md:mt-3 md:pt-4 md:border-t md:border-[#E2E8F0] md:bg-[#FFFBF2]">
+              {/* Qty selector */}
+              <div className="flex items-center border-[2.5px] border-ink rounded-full overflow-hidden md:rounded-xl md:border md:border-[#CBD5E1]">
+                <button
+                  onClick={() => setQty((q) => Math.max(1, q - 1))}
+                  className="w-11 h-12 flex items-center justify-center text-xl font-bold text-ink hover:bg-[#F8FAFC]"
+                >
+                  −
+                </button>
+                <span className="w-8 text-center text-base font-black font-bricolage text-ink">{qty}</span>
+                <button
+                  onClick={() => setQty((q) => q + 1)}
+                  className="w-11 h-12 flex items-center justify-center text-xl font-bold text-ink hover:bg-[#F8FAFC]"
+                >
+                  +
+                </button>
+              </div>
+
+              {/* CTA */}
+              <button
+                onClick={() => {
+                  onAdd(product, selectedOptions, qty);
+                  onClose();
+                }}
+                className="flex-1 py-3.5 rounded-full font-bold text-sm border-[2.5px] border-ink shadow-[4px_4px_0_#0F1E3D] transition-all active:scale-95 md:rounded-xl md:border md:border-ink/10 md:shadow-sm md:hover:opacity-95"
+                style={{ backgroundColor: themeColor, color: themeForeground }}
+              >
+                Ajouter {formatFcfa(product.price * qty)}
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -548,11 +565,13 @@ export default function ProductList({
   shopId,
   shopSlug,
   themeColor,
+  lowestDeliveryFee,
 }: {
   products: ProductCard[];
   shopId: string;
   shopSlug: string;
   themeColor: string;
+  lowestDeliveryFee: string;
 }) {
   const { addItem, items, shopId: cartShopId, clearCart } = useCartStore();
   const [modalProduct, setModalProduct] = useState<ProductCard | null>(null);
@@ -692,49 +711,253 @@ export default function ProductList({
 
   return (
     <>
-      <section id="catalogue-top" aria-label="Catalogue de la boutique" className="mb-5">
-        <div className="mb-4 flex items-end justify-between gap-3">
+      <section id="catalogue-top" aria-label="Catalogue de la boutique" className="mb-6">
+        <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="font-bricolage text-2xl font-black leading-tight text-ink">Les produits</h2>
-            <p className="mt-1 text-xs font-medium text-[#3F4B69]">
-              {filteredProducts.length} {filteredProducts.length > 1 ? "articles" : "article"}{searchQuery.trim() ? " trouvé(s)" : ""}
+            <h2 className="font-bricolage text-2xl md:text-3xl font-black leading-tight" style={{ color: themeForeground }}>
+              Les produits
+            </h2>
+            <p className="mt-1 text-sm font-semibold opacity-85" style={{ color: themeForeground }}>
+              {filteredProducts.length} article{filteredProducts.length > 1 ? "s" : ""}{searchQuery.trim() ? " trouvé(s)" : ""}
             </p>
           </div>
-          <span className="shrink-0 rounded-full border border-ink/20 bg-[#FFC83D]/40 px-3 py-1.5 text-[10px] font-bold text-ink">{products.length} {products.length > 1 ? "références" : "référence"}</span>
+
+          {products.length > 0 && (
+            <label className="flex items-center gap-3 rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] px-5 py-2.5 shadow-[3.5px_3.5px_0_#0F1E3D] focus-within:ring-2 focus-within:ring-[#FFC83D] w-full sm:w-80 lg:w-96">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#0F1E3D" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+                <circle cx="11" cy="11" r="6.5" />
+                <path d="m16 16 5 5" />
+              </svg>
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(event) => {
+                  setSearchQuery(event.target.value);
+                  setPage(1);
+                }}
+                placeholder="Rechercher un produit..."
+                aria-label="Rechercher un produit dans la boutique"
+                className="min-w-0 flex-1 bg-transparent text-sm font-bold text-[#0F1E3D] outline-none placeholder:font-medium placeholder:text-[#5B6785]"
+              />
+              {searchQuery && (
+                <button type="button" onClick={() => { setSearchQuery(""); setPage(1); }} className="rounded-full px-2 py-0.5 text-xs font-black text-[#C8265A] hover:underline" aria-label="Effacer la recherche">
+                  Effacer
+                </button>
+              )}
+            </label>
+          )}
         </div>
 
-        {products.length > 0 && (
-          <label className="mb-4 flex items-center gap-3 rounded-2xl border-[2px] border-ink bg-white px-4 py-3 shadow-[3px_3px_0_#0F1E3D] focus-within:ring-2 focus-within:ring-[#FFC83D]">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#0F1E3D" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="6.5" />
-              <path d="m16 16 5 5" />
-            </svg>
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(event) => {
-                setSearchQuery(event.target.value);
-                setPage(1);
-              }}
-              placeholder="Rechercher un produit"
-              aria-label="Rechercher un produit dans la boutique"
-              className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-ink outline-none placeholder:font-normal placeholder:text-[#78819A]"
-            />
-            {searchQuery && (
-              <button type="button" onClick={() => { setSearchQuery(""); setPage(1); }} className="rounded-full px-2 py-1 text-xs font-bold text-[#C8265A]" aria-label="Effacer la recherche">
-                Effacer
-              </button>
-            )}
-          </label>
-        )}
-
         {visibleProducts.length === 0 ? (
-          <div className="rounded-2xl border-[2.5px] border-ink bg-white px-5 py-10 text-center shadow-[3px_3px_0_#0F1E3D]">
+          <div className="rounded-2xl border-[2.5px] border-ink bg-white px-5 py-10 text-center shadow-[3px_3px_0_#0F1E3D] md:border md:border-[#E2E8F0] md:shadow-sm">
             <p className="font-bricolage text-lg font-black text-ink">Aucun produit trouvé</p>
             <p className="mt-1 text-sm text-[#3F4B69]">Essaie un autre nom ou efface ta recherche.</p>
           </div>
         ) : (
-      <div className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 md:grid-cols-3 md:gap-4 xl:grid-cols-4 2xl:grid-cols-5">
+          <>
+            {/* ─── DESKTOP VIEW (Produits identiques au mobile + Panier latéral propre) ─── */}
+            <div className="hidden md:grid md:grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px] gap-8 items-start">
+              {/* Colonne gauche : Produits desktop */}
+              <div className="min-w-0">
+                <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                  {visibleProducts.map((product, i) => {
+                    const wax = WAX_PATTERNS[i % WAX_PATTERNS.length];
+                    const qty = items
+                      .filter((it) => it.product.id === product.id)
+                      .reduce((sum, it) => sum + it.quantity, 0);
+
+                    let optionCount = 0;
+                    try {
+                      if (product.optionsJson) {
+                        const parsed = JSON.parse(product.optionsJson);
+                        if (Array.isArray(parsed)) optionCount = parsed.length;
+                      }
+                    } catch {}
+
+                    return (
+                      <div
+                        key={`desktop-${product.id}`}
+                        id={`product-desktop-${product.id}`}
+                        className="group rounded-2xl border-[2.5px] border-ink bg-[#FFFBF2] shadow-[4px_4px_0_#0F1E3D] overflow-hidden cursor-pointer active:scale-95 transition-all hover:-translate-y-1 hover:shadow-[6px_6px_0_#0F1E3D] flex flex-col justify-between"
+                        onClick={() => handleTap(product)}
+                      >
+                        {/* Image Frame identique au mobile */}
+                        <div className="relative">
+                          <ProductImageFrame imageUrl={product.imageUrl} alt={product.name} wax={wax} height={190} desktopClean desktopCover />
+                          {/* Dot favori */}
+                          <span
+                            className="absolute top-2 right-2 w-3 h-3 rounded-full border-[2px] border-ink"
+                            style={{ backgroundColor: "#C8265A" }}
+                          />
+                          {(product.videoUrl || product.videoKey) ? (
+                            <span className="absolute top-2 left-2 rounded-full border border-ink bg-[#0F1E3D] px-2.5 py-0.5 text-[10px] font-black text-[#FFC83D] flex items-center gap-1 shadow-sm">
+                              <Video className="w-3 h-3" />
+                              <span>{product.imageUrls && product.imageUrls.length > 0 ? `${product.imageUrls.length} photos · Vidéo` : "Vidéo"}</span>
+                            </span>
+                          ) : product.imageUrls && product.imageUrls.length > 1 ? (
+                            <span className="absolute top-2 left-2 rounded-full border border-ink bg-white/95 px-2 py-1 text-[10px] font-bold text-ink">
+                              {product.imageUrls.length} photos
+                            </span>
+                          ) : null}
+                          {optionCount > 0 && (
+                            <span className="absolute bottom-2 left-2 rounded-full border border-ink px-2 py-0.5 text-[10px] font-bold shadow-sm" style={{ backgroundColor: themeColor, color: themeForeground }}>
+                              Variantes
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Infos identiques au mobile */}
+                        <div className="px-3.5 pt-2.5 pb-3.5 flex items-end justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-bold text-ink truncate leading-tight">{product.name}</p>
+                            <PriceDisplay amount={product.price} className="text-xl font-black leading-tight text-ink mt-1" />
+                          </div>
+                          {/* Plus button identique au mobile */}
+                          <button
+                            type="button"
+                            onClick={(e) => handleCardAdd(e, product)}
+                            className="w-9 h-9 rounded-full border-[2px] border-ink flex items-center justify-center shrink-0 active:scale-90 transition-transform shadow-[2px_2px_0_#0F1E3D] hover:scale-105"
+                            style={{ backgroundColor: qty > 0 ? "#0E7C66" : themeColor, color: qty > 0 ? "#FFFFFF" : themeForeground }}
+                            aria-label={optionCount > 0 ? `Choisir les options pour ${product.name}` : `Ajouter ${product.name} au panier`}
+                          >
+                            {qty > 0 ? (
+                              <span className="text-white text-xs font-black">{qty}</span>
+                            ) : (
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={themeForeground} strokeWidth="2.8" strokeLinecap="round">
+                                <path d="M12 5v14M5 12h14" />
+                              </svg>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {pageCount > 1 && (
+                  <nav className="mt-8 flex flex-wrap items-center justify-center gap-2" aria-label="Pages de produits desktop">
+                    <button
+                      type="button"
+                      onClick={() => { setPage(Math.max(1, currentPage - 1)); }}
+                      disabled={currentPage === 1}
+                      className="h-10 rounded-full border-[2px] border-[#0F1E3D] bg-[#FFFBF2] px-4 text-sm font-bold text-[#0F1E3D] transition-transform active:scale-95 disabled:opacity-40"
+                    >
+                      Précédent
+                    </button>
+                    {visiblePageNumbers.map((pageNumber) => (
+                      <button
+                        key={pageNumber}
+                        type="button"
+                        aria-current={pageNumber === currentPage ? "page" : undefined}
+                        className="h-10 min-w-10 rounded-full border-[2px] border-[#0F1E3D] px-3 text-sm font-black transition-transform active:scale-95"
+                        onClick={() => { setPage(pageNumber); }}
+                        style={{
+                          backgroundColor: pageNumber === currentPage ? "#FFC83D" : "#FFFBF2",
+                          color: "#0F1E3D",
+                          boxShadow: pageNumber === currentPage ? "2px 2px 0 #0F1E3D" : "none",
+                        }}
+                      >
+                        {pageNumber}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => { setPage(Math.min(pageCount, currentPage + 1)); }}
+                      disabled={currentPage === pageCount}
+                      className="h-10 rounded-full border-[2px] border-[#0F1E3D] bg-[#FFFBF2] px-4 text-sm font-bold text-[#0F1E3D] transition-transform active:scale-95 disabled:opacity-40"
+                    >
+                      Suivant
+                    </button>
+                  </nav>
+                )}
+              </div>
+
+              {/* Colonne droite : Panier Desktop (fixe, propre, sans dents de scie) */}
+              <div className="w-full lg:w-[340px] xl:w-[380px] shrink-0 sticky top-8">
+                <div className="rounded-[26px] border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-6 shadow-[5px_5px_0_#0F1E3D]">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="font-bricolage text-[24px] font-black text-[#0F1E3D]">Ton panier</h3>
+                    <span className="rounded-full border border-[#0F1E3D]/20 bg-[#FFC83D]/40 px-3 py-1 text-xs font-bold text-[#0F1E3D]">
+                      {cartShopId === shopId ? `${items.reduce((sum, it) => sum + it.quantity, 0)} article${items.reduce((sum, it) => sum + it.quantity, 0) > 1 ? "s" : ""}` : "0 article"}
+                    </span>
+                  </div>
+
+                  {cartShopId !== shopId || items.length === 0 ? (
+                    <div className="py-12 text-center text-[#5B6785]">
+                      <div className="w-12 h-12 rounded-full border-2 border-[#0F1E3D] bg-[#FFC83D]/30 flex items-center justify-center mx-auto mb-2 text-[#0F1E3D]">
+                        <ShoppingBag size={22} />
+                      </div>
+                      <p className="font-bricolage font-bold text-base text-[#0F1E3D]">Panier vide</p>
+                      <p className="text-xs mt-1">Ajoute un article avec le bouton +</p>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1 mb-4">
+                        {items.map((item, idx) => {
+                          const thumb = item.product.imageUrl ?? item.product.images?.[0]?.url;
+                          return (
+                            <div key={`${item.product.id}-${idx}`} className="flex items-center gap-3">
+                              <div className="relative h-12 w-12 shrink-0 rounded-xl border-[2px] border-[#0F1E3D] overflow-hidden bg-white">
+                                {thumb ? (
+                                  <Image src={getImageUrl(thumb)!} alt="" fill className="object-cover" unoptimized />
+                                ) : (
+                                  <div className="w-full h-full wax-losange" />
+                                )}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="text-sm font-bold text-[#0F1E3D] truncate leading-tight">{item.product.name}</p>
+                                <p className="text-[12px] text-[#5B6785] mt-0.5">
+                                  {item.selectedOptions ? Object.values(item.selectedOptions).join(", ") + " · " : ""}x{item.quantity}
+                                </p>
+                              </div>
+                              <p className="text-sm font-black text-[#0F1E3D] shrink-0">
+                                {formatFcfa(item.product.price * item.quantity)}
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <div className="border-t-2 border-dashed border-[#0F1E3D]/15 my-4" />
+
+                      <div className="flex items-center justify-between text-sm mb-2">
+                        <span className="font-medium text-[#5B6785]">Livraison</span>
+                        <span className="font-bold text-[#0F1E3D]">{lowestDeliveryFee}</span>
+                      </div>
+
+                      <div className="flex items-baseline justify-between mb-4">
+                        <span className="font-bold text-[#0F1E3D]">Total</span>
+                        <span className="font-bricolage text-[28px] font-black text-[#0F1E3D]">
+                          {formatFcfa(items.reduce((sum, it) => sum + it.product.price * it.quantity, 0))}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2 mb-5">
+                        <span className="rounded-full border-[2px] border-[#0F1E3D] bg-[#FFC83D] px-3 py-0.5 text-[11px] font-bold text-[#0F1E3D]">
+                          Wave
+                        </span>
+                        <span className="rounded-full border-[2px] border-[#0F1E3D] bg-[#FFFBF2] px-3 py-0.5 text-[11px] font-bold text-[#0F1E3D]">
+                          Orange Money
+                        </span>
+                        <span className="rounded-full border-[2px] border-[#0F1E3D] bg-[#FFFBF2] px-3 py-0.5 text-[11px] font-bold text-[#0F1E3D]">
+                          Espèces
+                        </span>
+                      </div>
+
+                      <Link
+                        href={`/${shopSlug}/checkout`}
+                        className="flex items-center justify-center w-full py-3.5 rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFC83D] text-[#0F1E3D] font-bricolage font-black text-base shadow-[3.5px_3.5px_0_#0F1E3D] hover:-translate-y-0.5 active:translate-y-0 transition-all text-center"
+                      >
+                        Commander {formatFcfa(items.reduce((sum, it) => sum + it.product.price * it.quantity, 0))}
+                      </Link>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+
+      {/* ─── MOBILE VIEW (Inchangé) ─── */}
+      <div className="md:hidden grid grid-cols-1 gap-3 min-[390px]:grid-cols-2">
         {visibleProducts.map((product, i) => {
           const wax = WAX_PATTERNS[i % WAX_PATTERNS.length];
           const qty = items
@@ -753,45 +976,44 @@ export default function ProductList({
             <div
               key={product.id}
               id={`product-${product.id}`}
-              className="rounded-2xl border-[2.5px] border-ink overflow-hidden cursor-pointer active:scale-95 transition-transform"
-              style={{ backgroundColor: "#FFFBF2", boxShadow: "4px 4px 0 #0F1E3D" }}
+              className="group rounded-2xl border-[2.5px] border-ink bg-[#FFFBF2] shadow-[4px_4px_0_#0F1E3D] overflow-hidden cursor-pointer active:scale-95 transition-all md:border md:border-[#E2E8F0] md:bg-white md:shadow-sm md:hover:-translate-y-1 md:hover:shadow-lg"
               onClick={() => handleTap(product)}
             >
-              {/* Wax pattern */}
+              {/* Wax pattern (mobile) / Galerie épurée (desktop) */}
               <div className="relative">
-                <ProductImageFrame imageUrl={product.imageUrl} alt={product.name} wax={wax} height={190} />
+                <ProductImageFrame imageUrl={product.imageUrl} alt={product.name} wax={wax} height={190} desktopClean />
                 {/* Dot favori */}
                 <span
-                  className="absolute top-2 right-2 w-3 h-3 rounded-full border-[2px] border-ink"
+                  className="absolute top-2 right-2 w-3 h-3 rounded-full border-[2px] border-ink md:hidden"
                   style={{ backgroundColor: "#C8265A" }}
                 />
                 {(product.videoUrl || product.videoKey) ? (
-                  <span className="absolute top-2 left-2 rounded-full border border-ink bg-[#0F1E3D] px-2.5 py-0.5 text-[10px] font-black text-[#FFC83D] flex items-center gap-1 shadow-sm">
+                  <span className="absolute top-2 left-2 rounded-full border border-ink bg-[#0F1E3D] px-2.5 py-0.5 text-[10px] font-black text-[#FFC83D] flex items-center gap-1 shadow-sm md:border-0">
                     <Video className="w-3 h-3" />
                     <span>{product.imageUrls && product.imageUrls.length > 0 ? `${product.imageUrls.length} photos · Vidéo` : "Vidéo"}</span>
                   </span>
                 ) : product.imageUrls && product.imageUrls.length > 1 ? (
-                  <span className="absolute top-2 left-2 rounded-full border border-ink bg-white/95 px-2 py-1 text-[10px] font-bold text-ink">
+                  <span className="absolute top-2 left-2 rounded-full border border-ink bg-white/95 px-2 py-1 text-[10px] font-bold text-ink md:border-[#E2E8F0] md:shadow-sm">
                     {product.imageUrls.length} photos
                   </span>
                 ) : null}
                 {optionCount > 0 && (
-                  <span className="absolute bottom-2 left-2 rounded-full border border-ink px-2 py-0.5 text-[10px] font-bold shadow-sm" style={{ backgroundColor: themeColor, color: themeForeground }}>
+                  <span className="absolute bottom-2 left-2 rounded-full border border-ink px-2 py-0.5 text-[10px] font-bold shadow-sm md:border-ink/10" style={{ backgroundColor: themeColor, color: themeForeground }}>
                     Variantes
                   </span>
                 )}
               </div>
 
               {/* Infos */}
-              <div className="px-2.5 pt-2 pb-3 flex items-end justify-between gap-1">
+              <div className="px-2.5 pt-2 pb-3 flex items-end justify-between gap-1 md:px-4 md:py-3.5 md:gap-3">
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-ink truncate leading-tight">{product.name}</p>
-                  <PriceDisplay amount={product.price} className="text-[clamp(1.125rem,6vw,1.5625rem)] leading-tight text-ink" />
+                  <p className="text-xs font-semibold text-ink truncate leading-tight md:text-sm md:font-semibold">{product.name}</p>
+                  <PriceDisplay amount={product.price} className="text-[clamp(1.125rem,6vw,1.5625rem)] leading-tight text-ink md:mt-1 md:text-lg" />
                 </div>
                 {/* Plus button */}
                 <button
                   onClick={(e) => handleCardAdd(e, product)}
-                  className="w-8 h-8 rounded-full border-[2px] border-ink flex items-center justify-center shrink-0 active:scale-90 transition-transform"
+                  className="w-8 h-8 rounded-full border-[2px] border-ink flex items-center justify-center shrink-0 active:scale-90 transition-transform md:h-9 md:w-9 md:border md:border-ink/15 md:shadow-sm md:hover:scale-105"
                   style={{ backgroundColor: qty > 0 ? "#0E7C66" : themeColor, color: qty > 0 ? "#FFFFFF" : themeForeground }}
                   aria-label={optionCount > 0 ? `Choisir les options pour ${product.name}` : `Ajouter ${product.name} au panier`}
                 >
@@ -808,6 +1030,7 @@ export default function ProductList({
           );
         })}
       </div>
+          </>
         )}
 
         {pageCount > 1 && (

@@ -59,7 +59,7 @@ export default function ProductVideoUploader({
   return (
     <div>
       <div className="flex items-center justify-between mb-3">
-        <p className="text-xs font-bold" style={{ color: "#C3CCE6" }}>
+        <p className="text-xs font-bold text-[#C3CCE6] md:text-[#334155]">
           Vidéo du produit{" "}
           <span
             className="ml-1 px-1.5 py-0.5 rounded text-[9px] font-black border"
@@ -68,7 +68,7 @@ export default function ProductVideoUploader({
             PRO+
           </span>
         </p>
-        <span className="text-[11px] font-semibold text-[#8991A4]">
+        <span className="text-[11px] font-semibold text-[#8991A4] md:text-[#64748B]">
           {videoKey ? "1 vidéo · max 60 Mo" : "MP4 · WebM · MOV · max 60 Mo"}
         </span>
       </div>
@@ -135,11 +135,11 @@ export default function ProductVideoUploader({
         {/* Changer la vidéo (si déjà une vidéo) */}
         {videoSrc && !isUploading && (
           <label
-            className="relative w-20 h-10 shrink-0 rounded-xl flex flex-col items-center justify-center gap-0.5 border-[2px] border-dashed border-white/30 hover:border-sun/70 hover:bg-[#1B2E5C] cursor-pointer transition-all group active:scale-95"
+            className="relative w-20 h-10 shrink-0 rounded-xl flex flex-col items-center justify-center gap-0.5 border-[2px] border-dashed border-white/30 hover:border-sun/70 hover:bg-[#1B2E5C] cursor-pointer transition-all group active:scale-95 md:border-[#CBD5E1] md:bg-[#F8FAFC] md:hover:bg-[#F1F5F9]"
             title="Changer la vidéo"
           >
-            <Video className="w-4 h-4 text-[#C3CCE6] group-hover:text-sun transition-colors" />
-            <span className="text-[9px] font-bold text-[#C3CCE6] group-hover:text-sun transition-colors">
+            <Video className="w-4 h-4 text-[#C3CCE6] group-hover:text-sun md:text-[#475569] md:group-hover:text-[#0F1E3D] transition-colors" />
+            <span className="text-[9px] font-bold text-[#C3CCE6] group-hover:text-sun md:text-[#475569] md:group-hover:text-[#0F1E3D] transition-colors">
               Changer
             </span>
             <input

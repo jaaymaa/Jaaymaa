@@ -53,7 +53,7 @@ export default function TrackingMap({
     : "#JY-0000";
 
   return (
-    <div className="relative w-full h-[360px] sm:h-[400px] bg-[#0A1530] overflow-hidden select-none">
+    <div className="relative w-full h-[360px] sm:h-[400px] md:h-full md:min-h-[540px] bg-[#0A1530] overflow-hidden select-none">
       {/* ─── Carte stylisée fidèle à l'Écran 07 de la maquette ─── */}
       <svg
         viewBox="0 0 344 380"

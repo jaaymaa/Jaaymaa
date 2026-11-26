@@ -99,7 +99,7 @@ function serializeDescription(document: JSONContent): string {
 
 const toolbarButtonClass = "inline-flex h-9 min-w-9 items-center justify-center rounded-lg text-[#43516D] transition hover:bg-[#F0F2F6] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8265A] disabled:cursor-not-allowed disabled:opacity-40";
 
-export default function ProductDescriptionEditor({ initialValue = "" }: { initialValue?: string }) {
+export default function ProductDescriptionEditor({ initialValue = "", desktopCompact = false }: { initialValue?: string; desktopCompact?: boolean }) {
   const initialHtml = useMemo(() => markdownToSafeEditorHtml(initialValue), [initialValue]);
   const [value, setValue] = useState(initialValue);
   const [characterCount, setCharacterCount] = useState(() => getProductDescriptionCharacterCount(initialValue));
@@ -135,7 +135,7 @@ export default function ProductDescriptionEditor({ initialValue = "" }: { initia
     content: initialHtml,
     editorProps: {
       attributes: {
-        class: "product-description-prose min-h-[190px] px-5 py-4 outline-none",
+        class: `product-description-prose min-h-[190px] ${desktopCompact ? "md:min-h-[130px]" : ""} px-5 py-4 outline-none`,
         "aria-label": "Description du produit",
       },
     },

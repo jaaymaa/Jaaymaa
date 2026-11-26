@@ -27,13 +27,13 @@ export default function CartButton({
   const themeForeground = themeColor.toUpperCase() === "#FFC83D" ? "#0F1E3D" : "#FFFFFF";
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 px-4 pb-5 pt-2 pointer-events-none z-40">
-      <div className="max-w-xl mx-auto">
+    <div className="fixed bottom-0 left-0 right-0 px-4 pb-5 pt-2 pointer-events-none z-40 md:hidden">
+      <div className="max-w-xl mx-auto md:max-w-7xl md:px-4">
         <Link
           href={`/${shopSlug}/checkout`}
           prefetch={true}
           onClick={() => setIsNavigating(true)}
-          className="pointer-events-auto w-full flex items-center justify-between gap-4 px-5 py-4 rounded-full border-[2.5px] border-ink bg-ink active:scale-[0.98] transition-transform"
+          className="pointer-events-auto w-full flex items-center justify-between gap-4 px-5 py-4 rounded-full border-[2.5px] border-ink bg-ink active:scale-[0.98] transition-all md:ml-auto md:max-w-md md:rounded-2xl md:border md:border-white/15 md:px-5 md:py-3.5 md:hover:-translate-y-0.5 md:shadow-[0_18px_45px_rgba(15,30,61,0.32)]"
           style={{ boxShadow: "0 12px 40px rgba(15,30,61,0.45)" }}
         >
           {/* Infos panier */}
@@ -43,7 +43,7 @@ export default function CartButton({
           </div>
 
           {/* CTA */}
-          <span className="flex items-center gap-2 rounded-full border-[2px] border-ink px-5 py-2.5 text-sm font-bold" style={{ backgroundColor: themeColor, color: themeForeground }}>
+          <span className="flex items-center gap-2 rounded-full border-[2px] border-ink px-5 py-2.5 text-sm font-bold md:rounded-xl md:border-0 md:shadow-sm" style={{ backgroundColor: themeColor, color: themeForeground }}>
             {isNavigating ? (
               <>
                 <JaaymaLoader

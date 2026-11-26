@@ -43,7 +43,14 @@ type BarItem = {
   isCurrent: boolean;
 };
 
-export default function SalesActivityChart({ orders }: { orders: OrderItem[] }) {
+export default function SalesActivityChart({
+  orders,
+  appearance = "standard",
+}: {
+  orders: OrderItem[];
+  appearance?: "standard" | "desktop";
+}) {
+  const isDesktopMockup = appearance === "desktop";
   const [period, setPeriod] = useState<Period>("7d");
   // hoveredIndex = souris; pinnedIndex = tap mobile fixé
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
@@ -221,23 +228,25 @@ export default function SalesActivityChart({ orders }: { orders: OrderItem[] }) 
   }, []);
 
   return (
-    <article className="rounded-[22px] border-[2.5px] border-ink bg-[#FFFBF2] text-ink p-5 sm:p-6 shadow-[4px_4px_0_#0F1E3D] flex flex-col justify-between">
+    <article className={isDesktopMockup
+      ? "flex flex-col justify-between rounded-[22px] border border-[#E2E8F0] bg-white p-5 text-[#0F1E3D] shadow-sm lg:p-6"
+      : "rounded-[22px] border-[2.5px] border-ink bg-[#FFFBF2] text-ink p-5 sm:p-6 shadow-[4px_4px_0_#0F1E3D] flex flex-col justify-between md:rounded-2xl md:border md:border-[#E2E8F0] md:bg-white md:shadow-sm"}>
       {/* Header */}
       <div>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="flex items-center gap-1.5 text-xs font-black uppercase tracking-[0.12em] text-[#C8265A]">
+            <div className={`flex items-center gap-1.5 text-xs font-black uppercase tracking-[0.12em] ${isDesktopMockup ? "text-[#0E7C66]" : "text-[#C8265A]"}`}>
               <TrendingUp size={14} strokeWidth={2.5} />
               <span>Activité des ventes</span>
             </div>
-            <h2 className="mt-1 font-bricolage text-2xl font-black text-ink sm:text-3xl tabular-nums">
+            <h2 className={`mt-1 font-bricolage text-2xl font-black sm:text-3xl tabular-nums ${isDesktopMockup ? "text-[#0F1E3D]" : "text-ink"}`}>
               {formatFcfa(totalRevenue)}
             </h2>
           </div>
 
           {/* Onglets Période */}
           <div
-            className="flex flex-wrap items-center gap-1 rounded-2xl border-2 border-ink bg-white/70 p-1 shadow-sm"
+            className={`flex flex-wrap items-center gap-1 rounded-2xl border-2 p-1 shadow-sm md:rounded-xl md:shadow-none ${isDesktopMockup ? "border-[#E2E8F0] bg-[#F8FAFC]" : "border-ink bg-white/70 md:border-[#E2E8F0] md:bg-[#F8FAFC]"}`}
             role="tablist"
             aria-label="Période du graphique"
           >
@@ -256,8 +265,8 @@ export default function SalesActivityChart({ orders }: { orders: OrderItem[] }) 
                   }}
                   className={`rounded-xl px-2.5 py-1 text-xs font-black transition-all ${
                     isSelected
-                      ? "bg-[#0F1E3D] text-[#FFC83D] shadow-sm"
-                      : "text-[#3F4B69] hover:bg-black/5"
+                      ? (isDesktopMockup ? "bg-[#0F1E3D] text-white shadow-sm" : "bg-[#0F1E3D] text-[#FFC83D] shadow-sm")
+                      : (isDesktopMockup ? "text-[#475569] hover:bg-white" : "text-[#3F4B69] hover:bg-black/5")
                   }`}
                 >
                   {p.label}
@@ -268,7 +277,7 @@ export default function SalesActivityChart({ orders }: { orders: OrderItem[] }) 
         </div>
 
         {/* Bande d'info sous le titre */}
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-ink/10 pb-3 text-xs min-h-[28px]">
+        <div className={`mt-2.5 flex min-h-[28px] flex-wrap items-center justify-between gap-2 border-b pb-3 text-xs ${isDesktopMockup ? "border-[#E2E8F0]" : "border-ink/10"}`}>
           {activeItem ? (
             <div className="flex items-center gap-2 animate-in fade-in duration-150">
               <span className="font-black text-[#0F1E3D]">{activeItem.fullLabel} :</span>
@@ -278,20 +287,20 @@ export default function SalesActivityChart({ orders }: { orders: OrderItem[] }) 
               </span>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center gap-2.5 text-[#3F4B69] font-medium">
+            <div className={`flex flex-wrap items-center gap-2.5 font-medium ${isDesktopMockup ? "text-[#475569]" : "text-[#3F4B69]"}`}>
               <span>
-                <strong className="text-ink font-black">{totalOrdersCount}</strong>{" "}
+                <strong className={`font-black ${isDesktopMockup ? "text-[#0F1E3D]" : "text-ink"}`}>{totalOrdersCount}</strong>{" "}
                 commande{totalOrdersCount > 1 ? "s" : ""} payée{totalOrdersCount > 1 ? "s" : ""}
               </span>
               <span>•</span>
               <span>
                 Panier moyen :{" "}
-                <strong className="text-ink font-black">{formatFcfa(averageOrderValue)}</strong>
+                <strong className={`font-black ${isDesktopMockup ? "text-[#0F1E3D]" : "text-ink"}`}>{formatFcfa(averageOrderValue)}</strong>
               </span>
             </div>
           )}
 
-          <span className="text-[11px] font-bold text-[#65708A] flex items-center gap-1 shrink-0">
+          <span className="flex shrink-0 items-center gap-1 text-[11px] font-bold text-[#65708A]">
             <Calendar size={12} />
             {PERIODS.find((p) => p.id === period)?.title}
           </span>
@@ -312,7 +321,7 @@ export default function SalesActivityChart({ orders }: { orders: OrderItem[] }) 
                 ? "#FFC83D"
                 : item.amount > 0
                   ? "#CFEFE6"
-                  : "#E8E4DF";
+                  : (isDesktopMockup ? "#E8E4DF" : "#E8E4DF");
 
             return (
               <div
@@ -344,7 +353,7 @@ export default function SalesActivityChart({ orders }: { orders: OrderItem[] }) 
                 )}
 
                 {/* Conteneur barre — fond grisé toujours présent */}
-                <div className="flex w-full flex-1 items-end overflow-hidden rounded-t-md bg-[#EDE9E3]">
+                <div className={`flex w-full flex-1 items-end overflow-hidden rounded-t-md ${isDesktopMockup ? "bg-[#F1F5F9]" : "bg-[#EDE9E3]"}`}>
                   <div
                     className="w-full rounded-t-md border-x border-t border-ink/20"
                     style={{
@@ -360,10 +369,10 @@ export default function SalesActivityChart({ orders }: { orders: OrderItem[] }) 
                 <span
                   className={`mt-1 block text-[9px] font-black uppercase sm:text-[10px] tabular-nums transition-colors duration-100 ${
                     isActive
-                      ? "text-[#C8265A]"
+                    ? (isDesktopMockup ? "text-[#C8265A]" : "text-[#C8265A]")
                       : item.isCurrent
-                        ? "text-[#C8265A]"
-                        : "text-[#8A93A8]"
+                        ? (isDesktopMockup ? "text-[#C8265A]" : "text-[#C8265A]")
+                        : (isDesktopMockup ? "text-[#8A93A8]" : "text-[#8A93A8]")
                   }`}
                   style={{
                     visibility: item.showLabel ? "visible" : "hidden",
@@ -381,12 +390,12 @@ export default function SalesActivityChart({ orders }: { orders: OrderItem[] }) 
 
         {/* État vide */}
         {totalRevenue === 0 && (
-          <p className="mt-3 text-center text-xs font-medium text-[#8A93A8]">
+          <p className={`mt-3 text-center text-xs font-medium ${isDesktopMockup ? "text-[#8A93A8]" : "text-[#8A93A8]"}`}>
             Aucune vente enregistrée sur cette période.
           </p>
         )}
 
-        <p className="mt-4 border-t border-ink/10 pt-3 text-[11px] font-medium text-[#8A93A8]">
+        <p className={`mt-4 border-t pt-3 text-[11px] font-medium ${isDesktopMockup ? "border-[#E2E8F0] text-[#8A93A8]" : "border-ink/10 text-[#8A93A8]"}`}>
           Montants calculés sur les commandes marquées comme payées · FCFA (XOF)
         </p>
       </div>

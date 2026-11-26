@@ -103,21 +103,29 @@ export default function EspaceNav() {
 
   return (
     <>
-      <aside className="fixed bottom-6 left-6 top-6 z-40 hidden w-64 flex-col justify-between rounded-[26px] border-[2.5px] border-ink bg-[#FFFBF2] p-4 text-ink shadow-[5px_5px_0_#0F1E3D] xl:flex">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col justify-between overflow-y-auto border-r-2 border-[#25365F] bg-[#0A1530] p-5 text-white lg:flex">
         <div>
-          <Link href="/espace" className="mb-7 flex items-center gap-3 rounded-2xl px-2 py-2">
-            <LogoMark size={42} />
+          <Link href="/espace" className="mb-7 flex items-center gap-3 rounded-2xl px-2 py-2 hover:bg-white/5 transition-colors">
+            <LogoMark size={40} />
             <span>
-              <span className="block font-bricolage text-lg font-black leading-tight tracking-tight">Jaaymaa</span>
-              <span className="mt-1 block text-[11px] font-semibold text-[#65708A]">Espace vendeur</span>
+              <span className="block font-bricolage text-lg font-black leading-tight tracking-tight text-white">Jaaymaa</span>
+              <span className="mt-0.5 block text-[11px] font-medium text-[#94A3B8]">Espace vendeur</span>
             </span>
           </Link>
 
-          <p className="mb-2 px-3 text-[10px] font-black uppercase tracking-[0.14em] text-[#8991A4]">
+          <p className="mb-2.5 px-3 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#64748B]">
             Gérer mon activité
           </p>
-          <nav aria-label="Navigation espace vendeur" className="space-y-1.5">
-            {NAV.map((item) => {
+          <nav aria-label="Navigation espace vendeur" className="space-y-1">
+            {[
+              ...NAV,
+              {
+                name: "Paramètres",
+                mobileName: "Paramètres",
+                href: "/espace/parametres",
+                icon: <Settings size={19} strokeWidth={2.2} />,
+              },
+            ].map((item) => {
               const active = isItemActive(item.href);
               return (
                 <Link
@@ -125,10 +133,10 @@ export default function EspaceNav() {
                   href={item.href}
                   prefetch={true}
                   aria-current={active ? "page" : undefined}
-                  className={`flex items-center gap-3 rounded-2xl border-2 px-3 py-3 text-sm font-bold transition-colors ${
+                  className={`flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-semibold transition-all ${
                     active
-                      ? "border-ink bg-sun text-ink shadow-[3px_3px_0_#0F1E3D]"
-                      : "border-transparent text-[#3F4B69] hover:border-ink/10 hover:bg-white"
+                      ? "bg-[#FFC83D] text-[#0F1E3D] font-bold shadow-sm"
+                      : "text-[#C9D4F2] hover:bg-white/[0.07] hover:text-white"
                   }`}
                 >
                   {item.icon}
@@ -140,11 +148,11 @@ export default function EspaceNav() {
           </nav>
         </div>
 
-        <div className="space-y-1 border-t border-ink/15 pt-3">
+        <div className="space-y-1 border-t border-white/10 pt-4">
           <Link
             href="/"
             prefetch={true}
-            className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-bold text-[#3F4B69] transition-colors hover:bg-white hover:text-ink"
+            className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#CBD5E1] transition-colors hover:bg-white/[0.07] hover:text-white"
           >
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
@@ -154,7 +162,7 @@ export default function EspaceNav() {
           <button
             type="button"
             onClick={() => setShowLogoutModal(true)}
-            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-bold text-[#3F4B69] transition-colors hover:bg-[#F6C3D2]/40 hover:text-[#8C1C41]"
+            className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#CBD5E1] transition-colors hover:bg-[#C8265A]/20 hover:text-[#FDA4AF]"
           >
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" />
@@ -202,26 +210,34 @@ export default function EspaceNav() {
         </div>
       </header>
 
-      <header className="sticky top-0 z-40 mx-auto hidden max-w-[1600px] px-6 pt-4 md:block xl:hidden">
-        <div className="rounded-[24px] border-[2.5px] border-ink bg-[#FFFBF2] p-3 text-ink shadow-[4px_4px_0_#0F1E3D]">
-          <div className="flex items-center justify-between gap-4 px-2">
+      <header className="sticky top-0 z-40 hidden border-b border-white/10 bg-[#0A1530] text-white md:block lg:hidden">
+        <div className="mx-auto max-w-[1600px] px-6 py-3">
+          <div className="flex items-center justify-between gap-4">
             <Link href="/espace" prefetch={true} className="flex items-center gap-2.5">
               <LogoMark size={34} />
               <span>
-                <span className="block font-bricolage text-sm font-black leading-tight">Jaaymaa</span>
-                <span className="block text-[10px] font-semibold text-[#65708A]">Espace vendeur</span>
+                <span className="block font-bricolage text-sm font-black leading-tight text-white">Jaaymaa</span>
+                <span className="block text-[10px] font-medium text-[#94A3B8]">Espace vendeur</span>
               </span>
             </Link>
             <button
               type="button"
               onClick={() => setShowLogoutModal(true)}
-              className="rounded-full border-2 border-ink px-4 py-2 text-xs font-black text-[#3F4B69] transition-colors hover:bg-[#F6C3D2]"
+              className="rounded-xl border border-white/15 px-3.5 py-2 text-xs font-bold text-[#CBD5E1] transition-colors hover:bg-[#C8265A]/20 hover:text-white"
             >
               Se déconnecter
             </button>
           </div>
-          <nav aria-label="Navigation espace vendeur" className="mt-3 grid grid-cols-5 gap-2">
-            {NAV.map((item) => {
+          <nav aria-label="Navigation espace vendeur" className="mt-3 grid grid-cols-6 gap-2">
+            {[
+              ...NAV,
+              {
+                name: "Paramètres",
+                mobileName: "Paramètres",
+                href: "/espace/parametres",
+                icon: <Settings size={18} strokeWidth={2.2} />,
+              },
+            ].map((item) => {
               const active = isItemActive(item.href);
               return (
                 <Link
@@ -229,10 +245,10 @@ export default function EspaceNav() {
                   href={item.href}
                   prefetch={true}
                   aria-current={active ? "page" : undefined}
-                  className={`flex min-h-11 items-center justify-center gap-2 rounded-2xl border-2 px-3 py-2 text-xs font-bold transition-colors ${
+                  className={`flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold transition-colors ${
                     active
-                      ? "border-ink bg-sun text-ink shadow-[2px_2px_0_#0F1E3D]"
-                      : "border-transparent text-[#3F4B69] hover:border-ink/10 hover:bg-white"
+                      ? "bg-[#FFC83D] text-[#0F1E3D]"
+                      : "text-[#CBD5E1] hover:bg-white/[0.07] hover:text-white"
                   }`}
                 >
                   {item.icon}

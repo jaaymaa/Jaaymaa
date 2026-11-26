@@ -25,6 +25,10 @@
     --sun-alt:  #FFC83D;
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     background-color: var(--bg);
     color: var(--ink);
@@ -32,7 +36,6 @@
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
     min-height: 100svh;
-    overflow-x: clip;
   }
 
   /* Keep mobile browsers from zooming when a small form control receives focus. */

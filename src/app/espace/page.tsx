@@ -36,7 +36,7 @@ export const metadata = {
 };
 
 const CARD_CLASS =
-  "rounded-[22px] border-[2.5px] border-ink bg-[#FFFBF2] text-ink shadow-[4px_4px_0_#0F1E3D]";
+  "rounded-[22px] border-[2.5px] border-ink bg-[#FFFBF2] text-ink shadow-[4px_4px_0_#0F1E3D] md:rounded-2xl md:border md:border-[#E2E8F0] md:bg-white md:shadow-sm";
 
 function StatCard({
   label,
@@ -52,14 +52,14 @@ function StatCard({
   accent: string;
 }) {
   return (
-    <article className={`${CARD_CLASS} flex flex-col justify-between p-4 sm:p-5`}>
+    <article className={`${CARD_CLASS} flex flex-col justify-between p-4 sm:p-5 md:p-6`}>
       {/* Top row: label + icon */}
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[10px] font-black uppercase tracking-[0.12em] text-[#3F4B69] leading-tight">
+        <p className="text-[10px] font-black uppercase tracking-[0.12em] text-[#3F4B69] leading-tight md:text-[11px] md:font-bold md:text-[#64748B]">
           {label}
         </p>
         <span
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-ink"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-ink md:h-10 md:w-10 md:border-0"
           style={{ backgroundColor: accent }}
         >
           {icon}
@@ -70,7 +70,7 @@ function StatCard({
         {value}
       </p>
       {/* Bottom: hint */}
-      <p className="mt-3 border-t border-ink/10 pt-2.5 text-[11px] font-semibold text-[#3F4B69]">
+      <p className="mt-3 border-t border-ink/10 pt-2.5 text-[11px] font-semibold text-[#3F4B69] md:border-[#F1F5F9] md:text-[#64748B]">
         {hint}
       </p>
     </article>
@@ -143,6 +143,18 @@ export default async function DashboardPage() {
       return createdAt >= startOfToday.getTime() && createdAt < startOfTomorrow.getTime();
     })
     .reduce((sum, order) => sum + (order.total || 0), 0);
+
+  const startOfYesterday = new Date(startOfToday);
+  startOfYesterday.setUTCDate(startOfYesterday.getUTCDate() - 1);
+  const yesterdayRevenue = paidOrders
+    .filter((order) => {
+      const createdAt = toDate(order.createdAt).getTime();
+      return createdAt >= startOfYesterday.getTime() && createdAt < startOfToday.getTime();
+    })
+    .reduce((sum, order) => sum + (order.total || 0), 0);
+  const revenueChangePercent = yesterdayRevenue > 0
+    ? Math.round(((todayRevenue - yesterdayRevenue) / yesterdayRevenue) * 100)
+    : null;
 
   const todayOrders = ordersList.filter((order) => {
     const createdAt = toDate(order.createdAt).getTime();
@@ -249,40 +261,132 @@ export default async function DashboardPage() {
     : null;
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-7 md:px-8 lg:px-10 xl:max-w-[1500px]">
+    <>
+      {/* Vue ordinateur : mêmes indicateurs, priorités et actions que sur mobile. */}
+      <div className="hidden md:block mx-auto w-full max-w-[1600px] space-y-6 px-5 py-6 text-[#0F1E3D] lg:px-8">
+        {shop.isSuspended && (
+          <div className="flex items-start gap-3 rounded-2xl border border-[#C8265A]/25 bg-[#FFF2F4] p-4 text-[#0F1E3D]">
+            <span className="mt-0.5 shrink-0 text-xl" aria-hidden="true">⛔</span>
+            <div><h2 className="font-bricolage text-sm font-black text-[#8C1C41]">Boutique suspendue par l’administration</h2><p className="mt-1 text-sm leading-5 text-[#475569]">Votre catalogue public et la réception de commandes sont désactivés. Contactez le support Jaayma pour plus d’informations.</p></div>
+          </div>
+        )}
+        {showRenewalBanner && (
+          <div role="alert" className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-4 ${proUrgency === "expired" || proUrgency === "critical" ? "border-[#C8265A]/25 bg-[#FFF2F4]" : "border-[#EAB308]/35 bg-[#FFF9E6]"}`}>
+            <div className="flex min-w-0 items-start gap-3">
+              <span className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${proUrgency === "expired" || proUrgency === "critical" ? "bg-[#C8265A]/10 text-[#C8265A]" : "bg-[#FFC83D]/30 text-[#8A5A00]"}`}>{proUrgency === "expired" || proUrgency === "critical" ? <AlertTriangle size={20} /> : <Clock3 size={20} />}</span>
+              <span className="min-w-0">
+                <span className="block font-bricolage text-sm font-black">{proUrgency === "expired" ? `Votre abonnement ${subscriptionLabel} a expiré` : proUrgency === "critical" ? `Votre abonnement expire dans ${proDaysRemaining} jour${(proDaysRemaining ?? 0) > 1 ? "s" : ""}` : `Pensez à renouveler votre abonnement ${subscriptionLabel}`}</span>
+                <span className="mt-1 block text-xs text-[#64748B]">{expiryFormatted && `Échéance : ${expiryFormatted}. `}{proUrgency === "expired" ? "Renouvelez pour retrouver vos avantages." : "Prolongez votre abonnement pour conserver vos avantages."}</span>
+              </span>
+            </div>
+            <Link href="/espace/abonnement" className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#0F1E3D] px-4 py-2.5 text-xs font-black text-white transition-colors hover:bg-[#192F5C]">{proUrgency === "expired" ? "Réactiver l’abonnement" : "Renouveler"}<ArrowRight size={14} /></Link>
+          </div>
+        )}
+
+        <header className="flex flex-col justify-between gap-4 border-b border-[#0F1E3D]/10 pb-5 lg:flex-row lg:items-end">
+          <div className="min-w-0">
+            <p className="text-xs font-black uppercase tracking-[0.14em] text-[#C8265A]">Espace vendeur</p>
+            <h1 className="mt-1 font-bricolage text-3xl font-black tracking-tight sm:text-4xl">Bonjour, {shop.name.split(" ")[0]}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[#64748B]">
+              <span className="capitalize">{formattedDate}</span><span aria-hidden="true">·</span>
+              <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-bold ${shop.isPublished ? "bg-[#D9F1E9] text-[#075F4D]" : "bg-[#F1F5F9] text-[#475569]"}`}><span className={`h-1.5 w-1.5 rounded-full ${shop.isPublished ? "bg-[#0E7C66]" : "bg-[#94A3B8]"}`} />{shop.isPublished ? "Boutique en ligne" : "Boutique non publiée"}</span>
+              <span className="rounded-full bg-[#0F1E3D]/[0.06] px-2.5 py-1 font-bold text-[#475569]">{planLabel}</span>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <a href={`${fullUrl}?from=seller`} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-bold text-[#0F1E3D] transition-colors hover:bg-[#F8FAFC]">Voir ma boutique <ExternalLink size={14} /></a>
+            <Link href="/espace/produits/nouveau" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#FFC83D] px-4 py-2 text-xs font-black text-[#0F1E3D] transition-colors hover:bg-[#FFD766]"><PackagePlus size={15} /> Ajouter un produit</Link>
+          </div>
+        </header>
+
+        {completedSetupSteps < setupSteps.length && (
+          <section className={`${CARD_CLASS} overflow-hidden`} aria-labelledby="desktop-setup-title">
+            <div className="grid gap-5 p-5 xl:grid-cols-[minmax(250px,0.8fr)_minmax(0,1.2fr)] xl:items-center">
+              <div>
+                <p className="text-[11px] font-black uppercase tracking-[0.12em] text-[#C8265A]">Démarrage guidé</p><h2 id="desktop-setup-title" className="mt-1 font-bricolage text-xl font-black">Prépare ta boutique à recevoir ses commandes</h2><p className="mt-1.5 max-w-md text-sm leading-5 text-[#64748B]">Quelques réglages aident tes clients à te trouver, choisir et commander en confiance.</p>
+                <div className="mt-4 flex items-center gap-3"><div className="h-2 flex-1 overflow-hidden rounded-full bg-[#0F1E3D]/10" role="progressbar" aria-label="Progression de la configuration" aria-valuemin={0} aria-valuemax={setupSteps.length} aria-valuenow={completedSetupSteps}><div className="h-full rounded-full bg-[#0E7C66] transition-[width]" style={{ width: `${setupProgress}%` }} /></div><span className="shrink-0 text-xs font-black text-[#475569]">{completedSetupSteps}/{setupSteps.length}</span></div>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {setupSteps.map((step) => <Link key={step.id} href={step.href} className={`flex min-h-[72px] items-start gap-3 rounded-xl border p-3 transition-colors ${step.complete ? "border-[#0E7C66]/20 bg-[#E8F5EF]" : "border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#FFC83D]"}`}><span className={`mt-0.5 shrink-0 ${step.complete ? "text-[#0E7C66]" : "text-[#64748B]"}`}>{step.complete ? <CheckCircle2 size={18} /> : step.icon}</span><span className="min-w-0 flex-1"><span className="block text-sm font-bold">{step.title}</span><span className="mt-0.5 block text-xs leading-4 text-[#64748B]">{step.description}</span></span>{!step.complete && <ChevronRight size={15} className="mt-1 shrink-0 text-[#94A3B8]" />}</Link>)}
+              </div>
+            </div>
+          </section>
+        )}
+
+        <section aria-label="Indicateurs de la boutique" className="grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-4">
+          <StatCard label="Ventes encaissées" value={formatFcfa(todayRevenue)} hint={revenueChangePercent === null ? "Aujourd’hui" : `${revenueChangePercent > 0 ? "+" : ""}${revenueChangePercent} % par rapport à hier`} accent="#FFC83D" icon={<Wallet size={19} />} />
+          <StatCard label="Commandes" value={String(todayOrders)} hint="Reçues aujourd’hui" accent="#F6C3D2" icon={<Box size={19} />} />
+          <StatCard label="À traiter" value={String(pendingOrders.length)} hint="Nouvelles et en préparation" accent="#CFEFE6" icon={<Clock3 size={19} />} />
+          <StatCard label="Produits en ligne" value={String(activeProducts)} hint={`${products.length} produit${products.length > 1 ? "s" : ""} au catalogue`} accent="#DCE5FF" icon={<BadgeCheck size={19} />} />
+        </section>
+
+        <section className={`${CARD_CLASS} grid gap-4 p-5 lg:grid-cols-[minmax(220px,0.75fr)_minmax(0,1.25fr)] lg:items-center`} aria-labelledby="desktop-last-30-days-title">
+          <div><p className="text-[11px] font-black uppercase tracking-[0.12em] text-[#C8265A]">Suivi de l’activité</p><h2 id="desktop-last-30-days-title" className="mt-1 font-bricolage text-lg font-black">30 derniers jours</h2><Link href="/espace/commandes" className="mt-2 inline-flex items-center gap-1 text-xs font-black text-[#0E7C66] hover:underline">Voir les commandes <ArrowUpRight size={13} /></Link></div>
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">{[{ label: "Commandes reçues", value: last30DaysOrders.length, tone: "bg-[#F1F5F9]" }, { label: "Livrées", value: deliveredLast30Days, tone: "bg-[#E8F5EF]" }, { label: "Annulées", value: cancelledLast30Days, tone: "bg-[#FFF2F4]" }].map((metric) => <div key={metric.label} className={`rounded-xl p-3 ${metric.tone}`}><p className="font-bricolage text-xl font-black leading-none sm:text-2xl">{metric.value}</p><p className="mt-1.5 text-[10px] font-bold leading-4 text-[#64748B] sm:text-xs">{metric.label}</p></div>)}</div>
+        </section>
+
+        <section className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(360px,0.85fr)]" aria-label="Ventes et commandes à traiter">
+          <SalesActivityChart orders={ordersData} appearance="desktop" />
+          <article className={`${CARD_CLASS} p-5 lg:p-6`}>
+            <div className="flex items-start justify-between gap-3"><div><p className="text-[11px] font-black uppercase tracking-[0.12em] text-[#C8265A]">Priorité</p><h2 className="mt-1 font-bricolage text-xl font-black">Commandes à traiter</h2></div><span className="flex h-9 min-w-9 items-center justify-center rounded-full bg-[#FEF3D6] px-2 text-sm font-black text-[#8A5A00]">{pendingOrders.length}</span></div>
+            {recentOrders.length === 0 ? <div className="mt-5 rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-4 py-8 text-center"><BadgeCheck className="mx-auto text-[#0E7C66]" size={26} /><p className="mt-2 text-sm font-bold">Tout est à jour.</p><p className="mt-1 text-xs text-[#64748B]">Les nouvelles commandes apparaîtront ici.</p></div> : (
+              <div className="mt-3 divide-y divide-[#E2E8F0]">{recentOrders.map((order: Order) => { const status = String(order.status).toLowerCase(); const badge = status === "new" ? { label: "Nouvelle", tone: "bg-[#FCE7EF] text-[#8C1C41]" } : status === "preparing" ? { label: "En préparation", tone: "bg-[#E8EEFF] text-[#263B70]" } : { label: "Confirmée", tone: "bg-[#E8F5EF] text-[#075F4D]" }; return <Link key={order.id} href={`/espace/commandes/${order.id}`} className="group flex min-w-0 items-center gap-3 py-3 first:pt-1 last:pb-1"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FFC83D]/35 font-bricolage text-xs font-black text-[#0F1E3D]">{order.customerName.slice(0, 2).toUpperCase()}</span><span className="min-w-0 flex-1"><span className="flex min-w-0 items-center justify-between gap-2"><span className="truncate text-sm font-bold group-hover:text-[#0E7C66]">{order.customerName}</span><span className="shrink-0 text-xs font-black">{formatFcfa(order.total)}</span></span><span className="mt-1 flex min-w-0 items-center justify-between gap-2"><span className="truncate text-[11px] text-[#64748B]">{order.reference}</span><span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${badge.tone}`}>{badge.label}</span></span></span></Link>; })}</div>
+            )}
+            <Link href="/espace/commandes" className="mt-4 flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 text-xs font-black text-[#0F1E3D] transition-colors hover:bg-[#F1F5F9]">Voir toutes les commandes <ArrowRight size={14} /></Link>
+          </article>
+        </section>
+
+        <section className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]" aria-label="Boutique et actions rapides">
+          <article className={`${CARD_CLASS} grid min-w-0 gap-5 p-5 lg:grid-cols-[148px_minmax(0,1fr)] lg:items-center lg:p-6 xl:grid-cols-[200px_minmax(0,1fr)]`}>
+            <ShopQrCode shopName={shop.name} shopUrl={fullUrl} themeColor={shop.themeColor} shopLogoUrl={getImageUrl(shop.logoKey ?? shop.logoUrl)} appearance="desktop" />
+            <div className="min-w-0"><p className="text-[11px] font-black uppercase tracking-[0.12em] text-[#C8265A]">À partager</p><h2 className="mt-1 font-bricolage text-xl font-black">Le lien de ta boutique</h2><div className="mt-3 flex min-w-0 items-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5" title={shopUrl}><span className="block min-w-0 flex-1 truncate text-sm font-semibold text-[#475569]">{shopUrl}</span></div><div className="mt-3 flex flex-wrap items-center gap-2"><ShareShopButton shopName={shop.name} shopUrl={fullUrl} variant="desktop" /><a href={`${fullUrl}?from=seller`} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-xs font-bold text-[#0F1E3D] transition-colors hover:bg-[#F8FAFC]">Ouvrir <ExternalLink size={14} /></a></div></div>
+          </article>
+          <article className={`${CARD_CLASS} p-5 lg:p-6`}>
+            <div className="flex items-start justify-between gap-3"><div><p className="text-[11px] font-black uppercase tracking-[0.12em] text-[#C8265A]">Raccourcis</p><h2 className="mt-1 font-bricolage text-xl font-black">Actions rapides</h2></div><Sparkles className="mt-1 text-[#9A6500]" size={18} /></div>
+            <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-1">{[{ href: "/espace/produits/nouveau", label: "Ajouter un produit", icon: <PackagePlus size={17} className="text-[#0E7C66]" /> }, { href: "/espace/boutique", label: "Modifier ma boutique", icon: <Store size={17} className="text-[#C8265A]" /> }, { href: "/espace/commandes", label: "Consulter les commandes", icon: <Box size={17} className="text-[#9A6500]" /> }, { href: "/espace/abonnement", label: "Gérer l’abonnement", icon: <Sparkles size={17} className="text-[#263B70]" /> }].map((action) => <Link key={action.href} href={action.href} className="flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5 text-xs font-bold transition-colors hover:border-[#CBD5E1] hover:bg-[#F1F5F9]"><span className="flex min-w-0 items-center gap-2"><span className="shrink-0">{action.icon}</span><span>{action.label}</span></span><ChevronRight size={15} className="shrink-0 text-[#94A3B8]" /></Link>)}</div>
+            <div className="mt-4 border-t border-[#E2E8F0] pt-4"><div className="flex items-center justify-between gap-3 text-xs"><span className="font-semibold text-[#475569]">{activeProducts} produit{activeProducts > 1 ? "s" : ""} sur {isPaid ? "50" : "10"}</span><Link href="/espace/abonnement" className="shrink-0 font-black text-[#0E7C66] hover:underline">{isPaid ? "Mon plan" : "Passer Pro"}</Link></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#E2E8F0]"><div className="h-full rounded-full bg-[#FFC83D]" style={{ width: `${Math.min(100, (activeProducts / (isPaid ? 50 : 10)) * 100)}%` }} /></div><p className="mt-1 text-[10px] font-medium text-[#64748B]">Plan {planLabel.replace("Plan ", "")}</p></div>
+          </article>
+        </section>
+      </div>
+      {/* ═════════════════════════════════════════════════════════════════ */}
+      {/* ─── MOBILE VIEW (100% Intact / Inchangé) ─── */}
+      {/* ═════════════════════════════════════════════════════════════════ */}
+      <div className="md:hidden mx-auto w-full max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-7">
       {shop.isSuspended && (
-        <div className="rounded-[22px] border-[2.5px] border-[#C8265A] bg-[#C8265A]/20 p-5 text-white shadow-[4px_4px_0_#0F1E3D] flex items-start gap-4">
+        <div className="rounded-[22px] border-[2.5px] border-[#C8265A] bg-[#C8265A]/20 p-5 text-white shadow-[4px_4px_0_#0F1E3D] flex items-start gap-4 md:rounded-2xl md:border md:bg-[#FFF1F2] md:text-[#0F1E3D] md:shadow-sm">
           <span className="text-3xl shrink-0" aria-hidden="true">⛔</span>
           <div>
-            <h2 className="font-bricolage text-lg font-black text-[#FFC83D]">
+            <h2 className="font-bricolage text-lg font-black text-[#FFC83D] md:text-[#C8265A]">
               Boutique suspendue par l&apos;administration
             </h2>
-            <p className="mt-1 text-sm text-[#FFFBF2] leading-relaxed">
+            <p className="mt-1 text-sm text-[#FFFBF2] md:text-[#334155] leading-relaxed">
               Votre boutique a été suspendue par l&apos;équipe Jaayma. Votre catalogue public et la réception de commandes sont désactivés. Pour toute information ou demande de rétablissement, veuillez contacter le support Jaayma.
             </p>
           </div>
         </div>
       )}
-      <section className="overflow-hidden rounded-[26px] border-[2.5px] border-ink bg-[#FFC83D] shadow-[5px_5px_0_#0F1E3D]">
-        <div className="relative grid gap-6 p-5 sm:p-7 lg:grid-cols-[1fr_auto] lg:items-end lg:p-9">
+      <section className="overflow-hidden rounded-[26px] border-[2.5px] border-ink bg-[#FFC83D] shadow-[5px_5px_0_#0F1E3D] md:rounded-2xl md:border md:border-[#E2E8F0] md:bg-white md:shadow-sm">
+        <div className="relative grid gap-6 p-5 sm:p-7 lg:grid-cols-[1fr_auto] lg:items-center lg:p-8">
           <div className="relative z-10">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border-2 border-ink bg-[#FFFBF2] px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-ink">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="rounded-full border-2 border-ink bg-[#FFFBF2] px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-ink md:border-0 md:bg-[#FFC83D]/35">
                 Espace vendeur
               </span>
-              <span className="text-xs font-bold capitalize text-[#3F4B69]">{formattedDate}</span>
+              <span className="text-xs font-bold capitalize text-[#3F4B69] md:text-[#64748B]">{formattedDate}</span>
             </div>
-            <h1 className="mt-4 font-bricolage text-3xl font-black leading-tight tracking-tight text-ink sm:text-4xl lg:text-5xl">
+            <h1 className="mt-4 font-bricolage text-3xl font-black leading-tight tracking-tight text-ink sm:text-4xl lg:text-4xl">
               Bonjour, {shop.name.split(" ")[0]}.
             </h1>
-            <p className="mt-2 max-w-xl text-sm font-medium leading-6 text-[#273756] sm:text-base">
-              Voici les dernières nouvelles de ta boutique <span className="font-black">{shop.name}</span>.
+            <p className="mt-2 max-w-xl text-sm font-medium leading-6 text-[#273756] sm:text-base md:text-[#475569]">
+              Voici les dernières nouvelles de ta boutique <span className="font-black text-ink">{shop.name}</span>.
             </p>
           </div>
           <div className="relative z-10 flex flex-wrap items-center gap-3">
             <span
-              className={`inline-flex items-center gap-2 rounded-full border-2 border-ink px-3 py-2 text-xs font-black ${
-                shop.isPublished ? "bg-[#D9F1E9] text-[#075F4D]" : "bg-[#FFFBF2] text-[#3F4B69]"
+              className={`inline-flex items-center gap-2 rounded-full border-2 border-ink px-3 py-2 text-xs font-black md:border ${
+                shop.isPublished
+                  ? "bg-[#D9F1E9] text-[#075F4D] md:border-[#0E7C66]/20"
+                  : "bg-[#FFFBF2] text-[#3F4B69] md:border-[#E2E8F0] md:bg-[#F8FAFC]"
               }`}
             >
               <span className={`h-2 w-2 rounded-full ${shop.isPublished ? "bg-[#0E7C66]" : "bg-[#C8265A]"}`} />
@@ -290,10 +394,10 @@ export default async function DashboardPage() {
             </span>
             <Link
               href="/espace/abonnement"
-              className={`inline-flex items-center gap-1.5 rounded-full border-2 border-ink px-3 py-2 text-xs font-black transition-transform hover:-translate-y-0.5 ${
+              className={`inline-flex items-center gap-1.5 rounded-full border-2 border-ink px-3 py-2 text-xs font-black transition-transform hover:-translate-y-0.5 md:border ${
                 isPaid
-                  ? "bg-[#0F1E3D] text-[#FFC83D]"
-                  : "bg-[#FFFBF2] text-[#3F4B69]"
+                  ? "bg-[#0F1E3D] text-[#FFC83D] md:border-transparent"
+                  : "bg-[#FFFBF2] text-[#3F4B69] md:border-[#E2E8F0] md:bg-[#F8FAFC]"
               }`}
             >
               <Sparkles size={13} className={isPaid ? "text-[#FFC83D]" : "text-[#B4531E]"} />
@@ -303,28 +407,28 @@ export default async function DashboardPage() {
               href={`${fullUrl}?from=seller`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border-[2.5px] border-ink bg-[#0F1E3D] px-4 py-2.5 text-sm font-black text-[#FFFBF2] shadow-[3px_3px_0_#0F1E3D] transition-transform hover:-translate-y-0.5"
+              className="inline-flex items-center gap-2 rounded-full border-[2.5px] border-ink bg-[#0F1E3D] px-4 py-2.5 text-sm font-black text-[#FFFBF2] shadow-[3px_3px_0_#0F1E3D] transition-all hover:-translate-y-0.5 md:rounded-xl md:border-0 md:px-5 md:py-2.5 md:shadow-sm md:hover:bg-[#192F5C]"
             >
               Voir ma boutique <ExternalLink size={15} />
             </a>
           </div>
-          <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-16 h-52 w-52 rounded-full border-[24px] border-[#0F1E3D]/[0.06] sm:-right-2 sm:-top-28 sm:h-72 sm:w-72" />
+          <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-16 h-52 w-52 rounded-full border-[24px] border-[#0F1E3D]/[0.06] sm:-right-2 sm:-top-28 sm:h-72 sm:w-72 md:hidden" />
         </div>
       </section>
 
       {showRenewalBanner && (
         <section
           role="alert"
-          className={`overflow-hidden rounded-[22px] border-[2.5px] border-ink p-5 sm:p-6 shadow-[4px_4px_0_#0F1E3D] ${
+          className={`overflow-hidden rounded-[22px] border-[2.5px] border-ink p-5 sm:p-6 shadow-[4px_4px_0_#0F1E3D] md:rounded-2xl md:border md:shadow-sm ${
             proUrgency === "expired" || proUrgency === "critical"
-              ? "bg-[#FFF2F4]"
-              : "bg-[#FFF9E6]"
+              ? "bg-[#FFF2F4] md:border-[#C8265A]/25"
+              : "bg-[#FFF9E6] md:border-[#EAB308]/30"
           }`}
         >
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-4">
               <div
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-ink shadow-[2px_2px_0_#0F1E3D] ${
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-ink shadow-[2px_2px_0_#0F1E3D] md:border-0 md:shadow-none ${
                   proUrgency === "expired" || proUrgency === "critical"
                     ? "bg-[#C8265A] text-white"
                     : "bg-[#FFC83D] text-ink"
@@ -339,7 +443,7 @@ export default async function DashboardPage() {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className={`inline-flex items-center gap-1.5 rounded-full border-2 border-ink px-2.5 py-0.5 text-[10px] font-black uppercase tracking-[0.12em] ${
+                    className={`inline-flex items-center gap-1.5 rounded-full border-2 border-ink px-2.5 py-0.5 text-[10px] font-black uppercase tracking-[0.12em] md:border-0 ${
                       proUrgency === "expired" || proUrgency === "critical"
                         ? "bg-[#C8265A] text-white"
                         : "bg-[#FEF3D6] text-[#8A5A00]"
@@ -377,7 +481,7 @@ export default async function DashboardPage() {
             <div className="flex shrink-0 items-center">
               <Link
                 href="/espace/abonnement"
-                className={`inline-flex items-center justify-center gap-2 rounded-full border-[2.5px] border-ink px-5 py-2.5 text-xs font-black shadow-[3px_3px_0_#0F1E3D] transition-transform hover:-translate-y-0.5 sm:text-sm ${
+                className={`inline-flex items-center justify-center gap-2 rounded-full border-[2.5px] border-ink px-5 py-2.5 text-xs font-black shadow-[3px_3px_0_#0F1E3D] transition-transform hover:-translate-y-0.5 sm:text-sm md:rounded-xl md:border-0 md:shadow-sm ${
                   proUrgency === "expired" || proUrgency === "critical"
                     ? "bg-[#C8265A] text-white"
                     : "bg-[#0F1E3D] text-[#FFC83D]"
@@ -574,7 +678,7 @@ export default async function DashboardPage() {
       </section>
 
       <section className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
-        <article className={`${CARD_CLASS} grid gap-4 p-4 sm:grid-cols-[164px_minmax(0,1fr)] sm:p-5`}>
+        <article className={`${CARD_CLASS} grid gap-4 p-4 sm:grid-cols-[164px_minmax(0,1fr)] sm:p-5 md:p-6`}>
           <ShopQrCode
             shopName={shop.name}
             shopUrl={fullUrl}
@@ -585,7 +689,7 @@ export default async function DashboardPage() {
             <div className="min-w-0">
               <p className="text-xs font-black uppercase tracking-[0.12em] text-[#C8265A]">À partager</p>
               <h2 className="mt-1 font-bricolage text-xl font-black">Le lien de ta boutique</h2>
-              <p className="mt-2 break-all rounded-xl border border-ink/15 bg-white/70 px-3 py-2 text-sm font-bold text-[#3F4B69]">
+              <p className="mt-2 break-all rounded-xl border border-ink/15 bg-white/70 px-3 py-2 text-sm font-bold text-[#3F4B69] md:bg-[#F8FAFC] md:border-[#E2E8F0]">
                 {shopUrl}
               </p>
             </div>
@@ -595,7 +699,7 @@ export default async function DashboardPage() {
                 href={`${fullUrl}?from=seller`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center justify-center gap-2 rounded-full border-[2.5px] border-ink bg-white px-4 py-3 text-sm font-black shadow-[3px_3px_0_#0F1E3D] transition-transform hover:-translate-y-0.5"
+                className="inline-flex items-center justify-center gap-2 rounded-full border-[2.5px] border-ink bg-white px-4 py-3 text-sm font-black shadow-[3px_3px_0_#0F1E3D] transition-all hover:-translate-y-0.5 md:rounded-xl md:border md:border-[#CBD5E1] md:py-2.5 md:shadow-none md:hover:bg-[#F8FAFC]"
               >
                 Voir ma boutique <ExternalLink size={15} />
               </a>
@@ -603,26 +707,42 @@ export default async function DashboardPage() {
           </div>
         </article>
 
-        <article className="rounded-[22px] border-[2.5px] border-ink bg-[#0F1E3D] p-5 text-white shadow-[4px_4px_0_#FFC83D] sm:p-6">
-          <p className="text-xs font-black uppercase tracking-[0.12em] text-[#FFC83D]">Raccourcis</p>
+        <article className="rounded-[22px] border-[2.5px] border-ink bg-[#0F1E3D] p-5 text-white shadow-[4px_4px_0_#FFC83D] sm:p-6 md:rounded-2xl md:border-[#E2E8F0] md:bg-white md:text-ink md:shadow-sm">
+          <p className="text-xs font-black uppercase tracking-[0.12em] text-[#FFC83D] md:text-[#C8265A]">Raccourcis</p>
+          <h2 className="hidden md:block mt-1 font-bricolage text-xl font-black text-ink">Actions rapides</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <Link
               href="/espace/produits/nouveau"
-              className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border-2 border-white/15 bg-white/[0.06] px-4 py-3 text-sm font-bold transition-colors hover:border-[#FFC83D]/60 hover:bg-white/10"
+              className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border-2 border-white/15 bg-white/[0.06] px-4 py-3 text-sm font-bold transition-colors hover:border-[#FFC83D]/60 hover:bg-white/10 md:rounded-xl md:border md:border-[#E2E8F0] md:bg-[#F8FAFC] md:text-ink md:hover:border-[#0F1E3D]/30 md:hover:bg-[#F1F5F9]"
             >
-              <span className="flex items-center gap-3"><PackagePlus size={18} className="text-[#FFC83D]" /> Ajouter un produit</span>
-              <ChevronRight size={16} className="shrink-0 text-white/50" />
+              <span className="flex items-center gap-3"><PackagePlus size={18} className="text-[#FFC83D] md:text-[#0E7C66]" /> Ajouter un produit</span>
+              <ChevronRight size={16} className="shrink-0 text-white/50 md:text-[#64748B]" />
             </Link>
             <Link
               href="/espace/boutique"
-              className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border-2 border-white/15 bg-white/[0.06] px-4 py-3 text-sm font-bold transition-colors hover:border-[#FFC83D]/60 hover:bg-white/10"
+              className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border-2 border-white/15 bg-white/[0.06] px-4 py-3 text-sm font-bold transition-colors hover:border-[#FFC83D]/60 hover:bg-white/10 md:rounded-xl md:border md:border-[#E2E8F0] md:bg-[#F8FAFC] md:text-ink md:hover:border-[#0F1E3D]/30 md:hover:bg-[#F1F5F9]"
             >
-              <span className="flex items-center gap-3"><Store size={18} className="text-[#FFC83D]" /> Modifier ma boutique</span>
-              <ChevronRight size={16} className="shrink-0 text-white/50" />
+              <span className="flex items-center gap-3"><Store size={18} className="text-[#FFC83D] md:text-[#C8265A]" /> Modifier ma boutique</span>
+              <ChevronRight size={16} className="shrink-0 text-white/50 md:text-[#64748B]" />
+            </Link>
+            <Link
+              href="/espace/commandes"
+              className="hidden md:flex min-h-14 items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-sm font-bold text-ink transition-colors hover:border-[#0F1E3D]/30 hover:bg-[#F1F5F9]"
+            >
+              <span className="flex items-center gap-3"><Box size={18} className="text-[#0F1E3D]" /> Gérer les commandes</span>
+              <ChevronRight size={16} className="shrink-0 text-[#64748B]" />
+            </Link>
+            <Link
+              href="/espace/abonnement"
+              className="hidden md:flex min-h-14 items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-sm font-bold text-ink transition-colors hover:border-[#0F1E3D]/30 hover:bg-[#F1F5F9]"
+            >
+              <span className="flex items-center gap-3"><Sparkles size={18} className="text-[#B4531E]" /> Gérer mon plan</span>
+              <ChevronRight size={16} className="shrink-0 text-[#64748B]" />
             </Link>
           </div>
         </article>
       </section>
-    </div>
+      </div>
+    </>
   );
 }

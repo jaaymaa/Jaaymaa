@@ -141,26 +141,26 @@ export default function ProductOptionsEditor({
   // jsonValue and hasPendingValues computed above
 
   return (
-    <div className="pt-6 border-t border-white/10 space-y-4">
+    <div className="pt-6 border-t border-white/10 md:border-[#E2E8F0] space-y-4">
       {/* Hidden input for server action — always includes pending (unconfirmed) input values */}
       <input type="hidden" name="optionsJson" value={jsonValue} />
 
       {/* Header */}
       <div>
         <div className="flex items-center gap-2 mb-1">
-          <SlidersHorizontal className="w-4 h-4 text-sun" />
-          <h2 className="text-sm font-bold text-white tracking-wide">
+          <SlidersHorizontal className="w-4 h-4 text-sun md:text-[#0E7C66]" />
+          <h2 className="text-sm font-bold text-white md:text-[#0F1E3D] tracking-wide">
             Variantes et options
           </h2>
         </div>
-        <p className="text-xs" style={{ color: "#8D98AF" }}>
+        <p className="text-xs text-[#8D98AF] md:text-[#64748B]">
           Facultatif : ajoutez une taille, une couleur ou une autre option uniquement si ce produit existe en plusieurs variantes. Laissez vide sinon.
         </p>
       </div>
 
       {/* Presets and Add Option */}
       <div className="space-y-2">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-[#C3CCE6]">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-[#C3CCE6] md:text-[#475569]">
           Ajouter une option :
         </span>
         <div className="flex flex-wrap gap-2">
@@ -176,8 +176,8 @@ export default function ProductOptionsEditor({
                 onClick={() => addPreset(preset)}
                 className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all active:scale-95 ${
                   isAdded
-                    ? "opacity-35 cursor-not-allowed bg-white/5 border-white/10 text-white"
-                    : "bg-[#16264D] hover:bg-[#1E3466] text-white border-white/15 hover:border-sun"
+                    ? "opacity-35 cursor-not-allowed bg-white/5 border-white/10 text-white md:bg-[#F1F5F9] md:border-[#E2E8F0] md:text-[#64748B]"
+                    : "bg-[#16264D] hover:bg-[#1E3466] text-white border-white/15 hover:border-sun md:bg-[#F8FAFC] md:text-[#0F1E3D] md:border-[#CBD5E1] md:hover:bg-[#F1F5F9]"
                 }`}
               >
                 + {preset.label}
@@ -189,7 +189,7 @@ export default function ProductOptionsEditor({
             <button
               type="button"
               onClick={() => setShowAddCustom(true)}
-              className="px-3 py-1.5 rounded-full text-xs font-bold border border-dashed border-[#FFC83D]/60 text-sun hover:bg-[#FFC83D]/10 transition-all flex items-center gap-1 active:scale-95"
+              className="px-3 py-1.5 rounded-full text-xs font-bold border border-dashed border-[#FFC83D]/60 text-sun hover:bg-[#FFC83D]/10 transition-all flex items-center gap-1 active:scale-95 md:border-[#0F1E3D]/30 md:text-[#0F1E3D]"
             >
               <Plus className="w-3.5 h-3.5" />
               Autre option
@@ -201,8 +201,7 @@ export default function ProductOptionsEditor({
       {/* Formulaire ajout option personnalisée */}
       {showAddCustom && (
         <div
-          className="p-3.5 rounded-2xl border-[2px] border-ink flex items-center gap-2"
-          style={{ backgroundColor: "#16264D" }}
+          className="p-3.5 rounded-2xl border-[2px] border-ink bg-[#16264D] flex items-center gap-2 md:border md:border-[#E2E8F0] md:bg-[#F8FAFC]"
         >
           <input
             type="text"
@@ -215,13 +214,13 @@ export default function ProductOptionsEditor({
               }
             }}
             placeholder="Nom de l'option (ex: Matière, Capacité...)"
-            className="flex-1 px-3.5 py-2.5 rounded-xl text-xs font-bold outline-none text-[#0F1E3D] bg-[#FFFBF2] border-[1.5px] border-ink"
+            className="flex-1 px-3.5 py-2.5 rounded-xl text-xs font-bold outline-none text-[#0F1E3D] bg-[#FFFBF2] border-[1.5px] border-ink md:border-[#CBD5E1] md:bg-white"
             autoFocus
           />
           <button
             type="button"
             onClick={addCustomOption}
-            className="px-4 py-2.5 rounded-xl text-xs font-bold bg-sun text-[#0F1E3D] border-[1.5px] border-ink active:scale-95 transition-transform"
+            className="px-4 py-2.5 rounded-xl text-xs font-bold bg-sun text-[#0F1E3D] border-[1.5px] border-ink active:scale-95 transition-transform md:border-0"
           >
             Ajouter
           </button>
@@ -231,7 +230,7 @@ export default function ProductOptionsEditor({
               setShowAddCustom(false);
               setCustomNameInput("");
             }}
-            className="p-2 text-[#8D98AF] hover:text-white"
+            className="p-2 text-[#8D98AF] hover:text-white md:hover:text-[#0F1E3D]"
             aria-label="Annuler"
           >
             <X className="w-4 h-4" />
@@ -245,23 +244,22 @@ export default function ProductOptionsEditor({
           {options.map((opt, optIndex) => (
             <div
               key={opt.name + optIndex}
-              className="p-4 rounded-2xl border-[2px] border-ink space-y-3"
-              style={{ backgroundColor: "#16264D" }}
+              className="p-4 rounded-2xl border-[2px] border-ink bg-[#16264D] space-y-3 md:border md:border-[#E2E8F0] md:bg-[#F8FAFC]"
             >
               {/* Entête de l'option */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="font-bricolage font-black text-sm text-white">
+                  <span className="font-bricolage font-black text-sm text-white md:text-[#0F1E3D]">
                     {opt.name}
                   </span>
-                  <span className="text-[11px] font-semibold text-[#8D98AF]">
+                  <span className="text-[11px] font-semibold text-[#8D98AF] md:text-[#64748B]">
                     ({opt.values.length} valeur{opt.values.length > 1 ? "s" : ""})
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => removeOption(optIndex)}
-                  className="text-red-400 hover:text-red-300 p-1.5 transition-colors rounded-lg hover:bg-white/5"
+                  className="text-red-400 hover:text-red-300 md:text-[#C8265A] md:hover:text-[#9A1942] p-1.5 transition-colors rounded-lg hover:bg-white/5 md:hover:bg-[#FFF1F2]"
                   title={`Supprimer l'option ${opt.name}`}
                   aria-label={`Supprimer l'option ${opt.name}`}
                 >
@@ -272,14 +270,14 @@ export default function ProductOptionsEditor({
               {/* Badges des valeurs existantes */}
               <div className="flex flex-wrap gap-2 min-h-6">
                 {opt.values.length === 0 ? (
-                  <span className="text-xs italic text-[#8D98AF]">
+                  <span className="text-xs italic text-[#8D98AF] md:text-[#64748B]">
                     Aucune valeur ajoutée pour cette option.
                   </span>
                 ) : (
                   opt.values.map((val, valIndex) => (
                     <span
                       key={val + valIndex}
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border border-ink shadow-sm"
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border border-ink shadow-sm md:border-[#CBD5E1] md:bg-white md:shadow-none"
                       style={{ backgroundColor: "#FFFBF2", color: "#0F1E3D" }}
                     >
                       <span>{val}</span>
@@ -322,12 +320,12 @@ export default function ProductOptionsEditor({
                   placeholder={`Ajouter (ex: ${
                     opt.name === "Taille" ? "S, M, L" : "Rouge, Bleu"
                   }) — Entrée pour valider`}
-                  className="flex-1 px-3.5 py-2.5 rounded-xl text-xs font-bold outline-none text-[#0F1E3D] bg-[#FFFBF2] border-[1.5px] border-ink placeholder:text-[#8D98AF] placeholder:font-normal"
+                  className="flex-1 px-3.5 py-2.5 rounded-xl text-xs font-bold outline-none text-[#0F1E3D] bg-[#FFFBF2] border-[1.5px] border-ink placeholder:text-[#8D98AF] placeholder:font-normal md:border-[#CBD5E1] md:bg-white"
                 />
                 <button
                   type="button"
                   onClick={() => addValueToOption(optIndex)}
-                  className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-sun text-[#0F1E3D] border-[1.5px] border-ink shadow active:scale-95 transition-transform"
+                  className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-sun text-[#0F1E3D] border-[1.5px] border-ink shadow active:scale-95 transition-transform md:border-0 md:shadow-sm"
                 >
                   Ajouter
                 </button>
@@ -340,12 +338,7 @@ export default function ProductOptionsEditor({
       {/* Alerte valeurs en attente */}
       {hasPendingValues && (
         <div
-          className="flex items-start gap-2 px-3.5 py-2.5 rounded-xl border text-xs font-semibold"
-          style={{
-            backgroundColor: "rgba(255,200,61,0.1)",
-            borderColor: "rgba(255,200,61,0.4)",
-            color: "#FFC83D",
-          }}
+          className="flex items-start gap-2 px-3.5 py-2.5 rounded-xl border text-xs font-semibold bg-[#FFC83D]/10 border-[#FFC83D]/40 text-[#FFC83D] md:bg-[#FFFBEB] md:border-[#EAB308]/40 md:text-[#9A6700]"
         >
           <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
           <span>
@@ -358,7 +351,7 @@ export default function ProductOptionsEditor({
 
       {/* Résumé des options valides */}
       {options.length > 0 && (
-        <div className="text-[11px] font-medium" style={{ color: "#8D98AF" }}>
+        <div className="text-[11px] font-medium text-[#8D98AF] md:text-[#64748B]">
           {(() => {
             const valid = options.filter(
               (o) => o.name.trim() && o.values.length > 0

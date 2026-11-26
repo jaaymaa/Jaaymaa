@@ -61,9 +61,9 @@ export default function ImageUploader({
 
   const labelClass =
     tone === "dark"
-      ? "block text-xs font-bold mb-1.5"
+      ? "block text-xs font-bold mb-1.5 text-[#C3CCE6] md:text-[#334155]"
       : "block text-xs font-bold text-muted mb-2";
-  const labelStyle = tone === "dark" ? { color: "#C3CCE6" } : undefined;
+  const labelStyle = undefined;
 
   async function uploadFile(file: File, localUrl: string) {
     if (previewObjectUrl.current) URL.revokeObjectURL(previewObjectUrl.current);
@@ -170,7 +170,7 @@ export default function ImageUploader({
   if (variant === "avatar") {
     return (
       <div className="relative w-20 h-20 shrink-0">
-        <label className="relative block w-20 h-20 rounded-full overflow-hidden cursor-pointer border-[3px] border-ink shadow-[3px_3px_0_#0F1E3D] bg-gradient-to-br from-[#FFF8E7] to-[#FFEEC2] group">
+        <label className="relative block w-20 h-20 rounded-full overflow-hidden cursor-pointer border-[3px] border-ink shadow-[3px_3px_0_#0F1E3D] bg-gradient-to-br from-[#FFF8E7] to-[#FFEEC2] group md:border-2 md:border-[#CBD5E1] md:shadow-sm">
           {previewUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={previewUrl} alt="Logo" className="w-full h-full object-cover bg-white" />
@@ -217,12 +217,12 @@ export default function ImageUploader({
       )}
 
       <label
-        className={`relative block ${isWide ? "w-full aspect-[3/1]" : "w-full max-w-xs aspect-square"} rounded-[22px] overflow-hidden cursor-pointer transition-all duration-200 group border-[2.5px] border-ink ${
+        className={`relative block ${isWide ? "w-full aspect-[3/1]" : "w-full max-w-xs aspect-square"} rounded-[22px] overflow-hidden cursor-pointer transition-all duration-200 group border-[2.5px] border-ink md:rounded-2xl md:border ${
           previewUrl
-            ? "bg-white shadow-[3px_3px_0_#0F1E3D]"
+            ? "bg-white shadow-[3px_3px_0_#0F1E3D] md:border-[#E2E8F0] md:shadow-sm"
             : tone === "dark"
-              ? "bg-[#16264D]/90 hover:bg-[#1A2E5C] border-dashed border-white/25 hover:border-[#FFC83D] shadow-[3px_3px_0_rgba(0,0,0,0.3)]"
-              : "bg-[#FFFBF2] hover:bg-[#FFF8E7] border-dashed border-ink/35 hover:border-sun shadow-[3px_3px_0_#0F1E3D]"
+              ? "bg-[#16264D]/90 hover:bg-[#1A2E5C] border-dashed border-white/25 hover:border-[#FFC83D] shadow-[3px_3px_0_rgba(0,0,0,0.3)] md:bg-[#F8FAFC] md:hover:bg-[#F1F5F9] md:border-[#CBD5E1] md:hover:border-[#0F1E3D]/40 md:shadow-none"
+              : "bg-[#FFFBF2] hover:bg-[#FFF8E7] border-dashed border-ink/35 hover:border-sun shadow-[3px_3px_0_#0F1E3D] md:shadow-none"
         }`}
       >
         {previewUrl ? (
@@ -246,20 +246,20 @@ export default function ImageUploader({
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
             {/* Badge icône stylisé */}
-            <div className="w-12 h-12 rounded-2xl flex items-center justify-center border-[2px] border-ink bg-[#FFC83D] text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] mb-2.5 group-hover:scale-105 transition-transform">
+            <div className="w-12 h-12 rounded-2xl flex items-center justify-center border-[2px] border-ink bg-[#FFC83D] text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] mb-2.5 group-hover:scale-105 transition-transform md:border-0 md:shadow-sm">
               <ImageIcon className="w-6 h-6 stroke-[2.3]" />
             </div>
 
-            <p className="font-bricolage font-black text-sm text-white leading-tight">
+            <p className="font-bricolage font-black text-sm text-white leading-tight md:text-[#0F1E3D]">
               {isWide ? "Ajouter une bannière de couverture" : "Ajouter une photo"}
             </p>
-            <p className="text-[11px] font-medium text-[#C3CCE6] mt-1 max-w-xs">
+            <p className="text-[11px] font-medium text-[#C3CCE6] mt-1 max-w-xs md:text-[#64748B]">
               {isWide
                 ? "Ajuste le cadrage et le zoom après avoir choisi ta photo"
                 : "PNG, JPG ou WebP • Touchez pour choisir"}
             </p>
 
-            <span className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black border border-white/20 bg-white/10 text-[#FFC83D] group-hover:bg-[#FFC83D] group-hover:text-[#0F1E3D] group-hover:border-ink transition-colors">
+            <span className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black border border-white/20 bg-white/10 text-[#FFC83D] group-hover:bg-[#FFC83D] group-hover:text-[#0F1E3D] group-hover:border-ink transition-colors md:border-[#CBD5E1] md:bg-white md:text-[#0F1E3D]">
               <Upload className="w-3 h-3" /> Parcourir
             </span>
           </div>
@@ -274,7 +274,7 @@ export default function ImageUploader({
               type="button"
               onClick={handleRecrop}
               disabled={isPreparingCrop}
-              className="text-xs font-bold text-[#FFC83D] hover:text-white disabled:opacity-60 flex items-center gap-1.5 transition-colors"
+              className="text-xs font-bold text-[#FFC83D] hover:text-white md:text-[#0F1E3D] md:hover:text-[#0E7C66] disabled:opacity-60 flex items-center gap-1.5 transition-colors"
             >
               {isPreparingCrop ? <JaaymaLoader size={24} /> : <Crop className="h-3.5 w-3.5" />}
               {isPreparingCrop ? "Préparation…" : "Recadrer / zoomer"}

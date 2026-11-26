@@ -91,8 +91,8 @@ export default async function AbonnementPage({
   // 1. CARTE GRATUIT
   const GratuitCard = () => (
     <div
-      className={`p-6 rounded-3xl border-[2.5px] border-ink flex items-center relative overflow-hidden transition-opacity ${
-        isPaid ? "bg-[#FFFBF2]/90 opacity-75" : "bg-[#FFFBF2]"
+      className={`p-6 rounded-3xl border-[2.5px] border-ink flex items-center relative overflow-hidden transition-opacity md:rounded-2xl md:border md:border-[#E2E8F0] md:shadow-sm ${
+        isPaid ? "bg-[#FFFBF2]/90 opacity-75 md:bg-white md:opacity-90" : "bg-[#FFFBF2] md:bg-white"
       }`}
     >
       {!isPaid && (
@@ -121,9 +121,9 @@ export default async function AbonnementPage({
 
   // 2. CARTE PRO (MENSUELLE)
   const ProCard = () => (
-    <div className="relative overflow-hidden rounded-[1.5rem] bg-[#EFCC6E] p-4 text-ink sm:rounded-[2rem] sm:p-6">
-      <div className="flex items-start justify-between gap-2.5 sm:gap-3">
-        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+    <div className="relative overflow-hidden rounded-[1.5rem] bg-[#EFCC6E] p-4 text-ink sm:rounded-[2rem] sm:p-6 md:rounded-2xl md:border md:border-[#D6B152] md:shadow-sm">
+      <div className="flex items-start justify-between gap-2.5 sm:gap-3 md:flex-col md:items-start">
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3 md:w-full">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-[2.5px] border-ink bg-[#FDF9F2] sm:h-16 sm:w-16">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#151D3B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-[30px] sm:w-[30px]">
               <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
@@ -273,9 +273,9 @@ export default async function AbonnementPage({
 
   // 3. CARTE PRO+ (MENSUELLE)
   const ProPlusCard = () => (
-    <div className="relative overflow-hidden rounded-[1.5rem] bg-[#EFCC6E] p-4 text-ink sm:rounded-[2rem] sm:p-6">
-      <div className="flex items-start justify-between gap-2.5 sm:gap-3">
-        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+    <div className="relative overflow-hidden rounded-[1.5rem] bg-[#EFCC6E] p-4 text-ink sm:rounded-[2rem] sm:p-6 md:rounded-2xl md:border md:border-[#D6B152] md:shadow-sm">
+      <div className="flex items-start justify-between gap-2.5 sm:gap-3 md:flex-col md:items-start">
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3 md:w-full">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-[2.5px] border-ink bg-[#FDF9F2] sm:h-16 sm:w-16">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#151D3B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-[30px] sm:w-[30px]">
               <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
@@ -288,14 +288,14 @@ export default async function AbonnementPage({
                 Mensuel
               </span>
             </div>
-            <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1 font-bold text-ink">
-              <span className="text-lg sm:text-xl">{formattedProPlusPrice} F</span>
+            <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1 font-bold text-ink md:flex-nowrap">
+              <span className="whitespace-nowrap text-lg sm:text-xl">{formattedProPlusPrice} F</span>
               <span className="text-[11px] font-medium text-[#5B5640] sm:text-xs">/ mois</span>
             </p>
           </div>
         </div>
         {isProPlus && (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ink px-2.5 py-1.5 text-[11px] font-black text-[#EFCC6E] sm:px-3 sm:text-xs">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ink px-2.5 py-1.5 text-[11px] font-black text-[#EFCC6E] sm:px-3 sm:text-xs md:mt-2">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="20 6 9 17 4 12" />
             </svg>
@@ -436,17 +436,17 @@ export default async function AbonnementPage({
   );
 
   return (
-    <div className="mx-auto min-h-screen max-w-xl p-5 pb-28 md:max-w-5xl md:px-8 xl:max-w-[1400px]" style={{ backgroundColor: "#0F1E3D" }}>
+    <div className="mx-auto min-h-screen max-w-xl p-5 pb-28 bg-[#0F1E3D] md:min-h-0 md:bg-transparent md:max-w-6xl md:px-8 md:py-7 xl:max-w-[1400px]">
       {/*  HEADER  */}
-      <div className="mb-8 mt-4">
-        <p className="text-sm font-medium mb-1" style={{ color: "#C3CCE6" }}>Ton plan</p>
-        <h1 className="font-bricolage font-black leading-none" style={{ color: "#FFC83D", fontSize: "clamp(2rem, 8vw, 2.5rem)", letterSpacing: "-0.02em" }}>
+      <div className="mb-8 mt-4 md:mt-0 md:mb-6">
+        <p className="text-sm font-medium mb-1 text-[#C3CCE6] md:text-[#64748B]">Ton plan</p>
+        <h1 className="font-bricolage font-black leading-none text-[#FFC83D] md:text-[#0F1E3D]" style={{ fontSize: "clamp(2rem, 8vw, 2.5rem)", letterSpacing: "-0.02em" }}>
           Abonnement
         </h1>
       </div>
 
       {params.erreur === "paiement" && (
-        <div className="mb-5 rounded-2xl border-2 border-ink bg-[#FFFBF2] p-4" role="alert">
+        <div className="mb-5 rounded-2xl border-2 border-ink bg-[#FFFBF2] p-4 md:border-[#C8265A]/30 md:bg-[#FFF1F2] md:shadow-sm" role="alert">
           <p className="font-bricolage font-black text-[#C8265A]">Le paiement n'a pas pu démarrer</p>
           <p className="mt-1 text-sm font-medium text-ink/75">Réessayez dans un instant. Si le problème persiste, le paiement en ligne doit peut-être encore être configuré.</p>
         </div>
@@ -461,7 +461,7 @@ export default async function AbonnementPage({
         />
       )}
 
-      <div className="space-y-5 md:grid md:grid-cols-2 md:items-start md:gap-5 md:space-y-0 xl:grid-cols-3">
+      <div className="space-y-5 md:grid md:grid-cols-2 md:items-start md:gap-6 md:space-y-0 lg:grid-cols-3">
         {/* L'ordre s'adapte à l'abonnement du vendeur */}
         {isProPlus ? (
           <>

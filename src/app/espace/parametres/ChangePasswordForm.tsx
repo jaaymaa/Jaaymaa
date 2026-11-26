@@ -17,11 +17,11 @@ export default function ChangePasswordForm() {
 
   return (
     <section
-      className="overflow-hidden rounded-[26px] border-[2.5px] border-ink bg-[#FFFBF2] p-5 text-ink shadow-[4px_4px_0_#0F1E3D] sm:p-6"
+      className="overflow-hidden rounded-[26px] border-[2.5px] border-ink bg-[#FFFBF2] p-5 text-ink shadow-[4px_4px_0_#0F1E3D] sm:p-6 md:rounded-2xl md:border md:border-[#E2E8F0] md:bg-white md:shadow-sm"
       aria-labelledby="change-password-title"
     >
       <div className="flex items-center gap-3.5">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-ink bg-[#F6C3D2] text-ink shadow-[2px_2px_0_#0F1E3D]">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-ink bg-[#F6C3D2] text-ink shadow-[2px_2px_0_#0F1E3D] md:border-0 md:shadow-none">
           <KeyRound size={21} strokeWidth={2.4} aria-hidden="true" />
         </div>
         <div className="min-w-0">
@@ -87,7 +87,7 @@ export default function ChangePasswordForm() {
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl border-2 border-ink bg-[#FFC83D] px-5 py-3.5 text-sm font-black text-ink shadow-[3px_3px_0_#0F1E3D] transition-transform hover:-translate-y-0.5 disabled:cursor-wait disabled:opacity-65"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-xl border-2 border-ink bg-[#FFC83D] px-5 py-3.5 text-sm font-black text-ink shadow-[3px_3px_0_#0F1E3D] transition-all hover:-translate-y-0.5 disabled:cursor-wait disabled:opacity-65 md:border md:border-ink/10 md:shadow-sm"
         >
           {pending ? <><JaaymaLoader variant="mini-ink" size={30} /> Modification…</> : <><LockKeyhole size={16} strokeWidth={2.4} /> Enregistrer le nouveau mot de passe</>}
         </button>

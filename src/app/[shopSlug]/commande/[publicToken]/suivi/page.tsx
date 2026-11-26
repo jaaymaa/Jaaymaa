@@ -80,7 +80,7 @@ export default async function OrderTrackingLivePage({
   const items = order.items ?? [];
 
   return (
-    <div className="min-h-screen bg-[#070D1F] flex flex-col items-center justify-start overflow-x-hidden selection:bg-[#FFC83D] selection:text-[#0F1E3D]">
+    <div className="min-h-screen bg-[#070D1F] md:bg-[#F5F6FA] flex flex-col items-center justify-start md:justify-center md:p-8 overflow-x-hidden selection:bg-[#FFC83D] selection:text-[#0F1E3D]">
       {/* ─── Auto-actualisation en direct (20s) ─── */}
       <AutoRefresh
         intervalMs={20000}
@@ -103,10 +103,10 @@ export default async function OrderTrackingLivePage({
         }}
       />
 
-      {/* ─── Châssis mobile ultra-fidèle (Écran 07 de la maquette) ─── */}
-      <div className="w-full max-w-[420px] mx-auto min-h-screen flex flex-col bg-[#0A1530] relative shadow-2xl">
-        {/* Carte stylisée Dark Navy Map (Haut de l'écran) */}
-        <header className="w-full shrink-0">
+      {/* ─── Châssis mobile ultra-fidèle (Écran 07) / Vue 2 colonnes sur desktop ─── */}
+      <div className="w-full max-w-[420px] mx-auto min-h-screen flex flex-col bg-[#0A1530] relative shadow-2xl md:max-w-5xl md:min-h-0 md:rounded-3xl md:overflow-hidden md:border md:border-[#E2E8F0] md:bg-white md:grid md:grid-cols-[1fr_1.05fr] md:shadow-[0_24px_60px_rgba(15,30,61,0.12)]">
+        {/* Carte stylisée Dark Navy Map */}
+        <header className="w-full shrink-0 md:bg-[#0A1530] md:flex md:items-center md:justify-center">
           <TrackingMap
             status={currentStatus}
             orderReference={orderReference}
@@ -118,8 +118,8 @@ export default async function OrderTrackingLivePage({
           />
         </header>
 
-        {/* Bottom Sheet Jaayma fidèle à l'Écran 07 */}
-        <main className="w-full flex-1 flex flex-col justify-end bg-transparent">
+        {/* Bottom Sheet sur mobile / Colonne droite propre sur desktop */}
+        <main className="w-full flex-1 flex flex-col justify-end bg-transparent md:justify-start md:bg-white">
           <TrackingSheet
             order={order}
             shop={shop}

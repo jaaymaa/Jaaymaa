@@ -157,9 +157,9 @@ export default function TrackingSheet({
         : "Commande confirmée";
 
   return (
-    <div className="w-full bg-[#FFFBF2] rounded-t-[34px] border-t-[2.5px] border-x-[2.5px] border-[#0F1E3D] px-5 pt-3 pb-8 -mt-6 relative z-20">
-      {/* ─── Poignée / Handle du Bottom Sheet (x=147 y=384 w=50 h=5 rx=3 fill=#D8DCE8) ─── */}
-      <div className="w-[50px] h-[5px] rounded-[3px] bg-[#D8DCE8] mx-auto mb-5" />
+    <div className="w-full bg-[#FFFBF2] rounded-t-[34px] border-t-[2.5px] border-x-[2.5px] border-[#0F1E3D] px-5 pt-3 pb-8 -mt-6 relative z-20 md:mt-0 md:rounded-none md:border-0 md:bg-white md:p-8 md:h-full md:flex md:flex-col md:justify-between">
+      {/* ─── Poignée / Handle du Bottom Sheet ─── */}
+      <div className="w-[50px] h-[5px] rounded-[3px] bg-[#D8DCE8] mx-auto mb-5 md:hidden" />
 
       {/* ─── Section Arrivée estimée & Badge (x=24 y=424..484) ─── */}
       <div className="flex items-end justify-between gap-3 mb-6">

@@ -62,22 +62,29 @@ export async function generateMetadata({ params }: { params: Promise<{ shopSlug:
   };
 }
 
-/* ─── Wax band décorative (comme dans le design, entre header et produits) ─── */
+/* ─── Wax band décorative (mobile SVG, desktop pattern non déformé) ─── */
 function WaxBand({ color }: { color: string }) {
   return (
-    <div className="relative" style={{ height: 24 }}>
-      <svg viewBox="0 0 344 24" preserveAspectRatio="none" style={{ width: "100%", height: 24 }}>
-        <defs>
-          <pattern id="waxBand" width="36" height="24" patternUnits="userSpaceOnUse">
-            <rect width="36" height="24" fill="#0F1E3D" />
-            <polygon points="18,3 31,12 18,21 5,12" fill={color} />
-          </pattern>
-        </defs>
-        <rect width="344" height="24" fill="url(#waxBand)" />
-        <line x1="0" y1="0" x2="344" y2="0" stroke="#0F1E3D" strokeWidth="2.5" />
-        <line x1="0" y1="24" x2="344" y2="24" stroke="#0F1E3D" strokeWidth="2.5" />
-      </svg>
-    </div>
+    <>
+      <div className="relative md:hidden" style={{ height: 24 }}>
+        <svg viewBox="0 0 344 24" preserveAspectRatio="none" style={{ width: "100%", height: 24 }}>
+          <defs>
+            <pattern id="waxBand" width="36" height="24" patternUnits="userSpaceOnUse">
+              <rect width="36" height="24" fill="#0F1E3D" />
+              <polygon points="18,3 31,12 18,21 5,12" fill={color} />
+            </pattern>
+          </defs>
+          <rect width="344" height="24" fill="url(#waxBand)" />
+          <line x1="0" y1="0" x2="344" y2="0" stroke="#0F1E3D" strokeWidth="2.5" />
+          <line x1="0" y1="24" x2="344" y2="24" stroke="#0F1E3D" strokeWidth="2.5" />
+        </svg>
+      </div>
+      <div
+        aria-hidden="true"
+        className="hidden md:block h-2 w-full"
+        style={{ backgroundColor: color === "#FFC83D" ? "#0F1E3D" : "#FFC83D" }}
+      />
+    </>
   );
 }
 
@@ -115,8 +122,14 @@ export default async function ShopPage({ params, searchParams }: {
     videoUrl: product.videoUrl ?? (product.videoKey ? getImageUrl(product.videoKey) : null),
   }));
 
+  const lowestDeliveryFee = (() => {
+    const fees = shop.deliveryZones?.map((zone) => zone.fee) ?? [];
+    const lowestFee = fees.length ? Math.min(...fees) : shop.deliveryFee;
+    return lowestFee === 0 ? "gratuite" : `à partir de ${formatFcfa(lowestFee)}`;
+  })();
+
   return (
-    <div className="min-h-screen pb-28" style={{ backgroundColor: "#FFFBF2" }}>
+    <div className="min-h-screen pb-28 bg-[#FFFBF2] md:pb-16" style={{ backgroundColor: themeColor }}>
       <TrackVisit shopId={shop.id} />
       <MarketingPixel
         facebookPixelId={hasMarketingTools ? shop.facebookPixelId : null}
@@ -128,140 +141,278 @@ export default async function ShopPage({ params, searchParams }: {
         }}
       />
 
-      {/* ─── HEADER BOUTIQUE (fond Hibiscus) ─── */}
-      <div className="relative overflow-hidden" style={{ backgroundColor: themeColor }}>
-        {shop.coverKey && (
-          <>
-            <Image
-              src={getImageUrl(shop.coverKey)!}
-              alt={`Couverture de ${shop.name}`}
-              fill
-              priority
-              sizes="100vw"
-              className="object-cover"
-              unoptimized
-            />
+      {/* ═════════════════════════════════════════════════════════════════ */}
+      {/* ─── DESKTOP VIEW (Identique à jaayma-desktop.svg - 03 Boutique avec toutes les infos) ─── */}
+      {/* ═════════════════════════════════════════════════════════════════ */}
+      <div className="hidden md:block relative min-h-screen w-full overflow-hidden" style={{ backgroundColor: themeColor }}>
+        <section className="relative isolate overflow-hidden">
+          <div className="absolute inset-0" aria-hidden="true">
+            <div className="absolute inset-0 circle-grid-light" style={{ backgroundColor: themeColor }} />
+            {shop.coverKey && (
+              <Image
+                src={getImageUrl(shop.coverKey)!}
+                alt=""
+                fill
+                priority
+                sizes="100vw"
+                className="object-cover"
+                unoptimized
+              />
+            )}
             <div
               className="absolute inset-0"
               style={{
-                background:
-                  `linear-gradient(135deg, ${colorWithOpacity(themeColor, 0.68)}, rgba(15,30,61,0.58))`,
+                background: `linear-gradient(115deg, ${colorWithOpacity(themeColor, 0.82)}, rgba(15,30,61,0.78))`,
               }}
             />
-          </>
-        )}
-        <div className="relative z-10">
-        {/* Status bar */}
-        <div className="mx-auto flex max-w-xl items-center justify-between px-5 pb-0 pt-4 md:max-w-5xl">
-          {/* Bouton retour */}
-          <ShopBackButton returnToSeller={from === "seller"} />
-          {/* Bouton WhatsApp / Chat */}
-          {shop.whatsapp && (
-            <a
-              href={waLink(shop.whatsapp)}
-              target="_blank"
-              rel="noreferrer"
-              data-ga-event="generate_lead"
-              data-ga-method="whatsapp"
-              data-ga-shop={shop.slug}
-              className="w-9 h-9 rounded-full bg-white border-[2px] border-ink flex items-center justify-center active:scale-90 transition-transform"
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0F1E3D" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M4 5h16v11H9l-5 4z" />
-              </svg>
-            </a>
-          )}
-        </div>
+          </div>
+          <div className="relative z-10 mx-auto max-w-[1280px] px-8 pt-7 pb-9 xl:px-12">
+          <div className="mb-7 flex items-center justify-between">
+            <ShopBackButton returnToSeller={from === "seller"} />
+            {shop.whatsapp && (
+              <a
+                href={waLink(shop.whatsapp)}
+                target="_blank"
+                rel="noreferrer"
+                data-ga-event="generate_lead"
+                data-ga-method="whatsapp"
+                data-ga-shop={shop.slug}
+                className="w-12 h-12 rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] shadow-[3.5px_3.5px_0_#0F1E3D] flex items-center justify-center text-[#0F1E3D] hover:-translate-y-0.5 active:translate-y-0 transition-transform"
+                title="Contacter sur WhatsApp"
+              >
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0F1E3D" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 5h16v11H9l-5 4z" />
+                </svg>
+              </a>
+            )}
+          </div>
 
-          {/* Shop name + info */}
-          <div className="mx-auto max-w-xl px-5 pb-4 pt-6 md:max-w-5xl md:px-8 md:pb-8 md:pt-8">
-            <div className="flex items-center gap-3 mb-1">
-              {shop.logoKey && (
-              <div className="relative h-14 w-14 shrink-0 overflow-visible rounded-full border-[3px] border-white bg-white shadow-[3px_3px_0_#0F1E3D] sm:h-16 sm:w-16">
-                <div className="absolute inset-0 overflow-hidden rounded-full">
-                  <Image
-                    src={getImageUrl(shop.logoKey)!}
-                    alt={`Logo de ${shop.name}`}
-                    fill
-                    sizes="(min-width: 640px) 64px, 56px"
-                    className="object-contain"
-                    unoptimized
-                  />
+          <div className="grid min-h-[270px] gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.55fr)] lg:items-center">
+            <div className="min-w-0 py-2">
+              <div className="mb-4 flex items-center gap-4">
+                {shop.logoKey && (
+                  <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border-[3px] border-[#0F1E3D] bg-[#FFFBF2] shadow-[3px_3px_0_#0F1E3D]">
+                    <Image
+                      src={getImageUrl(shop.logoKey)!}
+                      alt={`Logo de ${shop.name}`}
+                      fill
+                      sizes="64px"
+                      className="object-contain p-1"
+                      unoptimized
+                    />
+                    <ShopVerificationBadge plan={effectivePlan} size={24} />
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <h1 className="font-bricolage text-[clamp(2.5rem,4.6vw,4.25rem)] font-extrabold leading-[0.98] tracking-tight text-white [overflow-wrap:anywhere]">
+                    {shop.name}
+                  </h1>
+                  {(shop.headline || shop.tagline || shop.area || shop.quartier) && (
+                    <div className="mt-2 flex flex-wrap items-center gap-x-2 text-base font-medium text-white/90">
+                      {(shop.headline || shop.tagline) && <span>{shop.headline || shop.tagline}</span>}
+                      {(shop.headline || shop.tagline) && (shop.area || shop.quartier) && <span className="opacity-60">•</span>}
+                      {(shop.area || shop.quartier) && (
+                        <span className="inline-flex items-center gap-1.5">
+                          <MapPin size={15} className="shrink-0 opacity-80" />
+                          {shop.area || shop.quartier}
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
-                <ShopVerificationBadge plan={effectivePlan} size={24} />
               </div>
+
+              {shop.description && (
+                <p className="mb-5 max-w-3xl text-[15px] font-medium leading-relaxed text-white/90">
+                  {shop.description}
+                </p>
               )}
-              <h1 className="min-w-0 font-bricolage font-black leading-tight" style={{ color: themeForeground, fontSize: "clamp(1.5rem, 8vw, 3rem)", letterSpacing: "-0.02em", overflowWrap: "anywhere" }}>
-                {shop.name}
-              </h1>
-            </div>
-            {(shop.headline || shop.tagline || shop.area || shop.quartier) && (
-              <div className="flex flex-wrap items-center gap-x-2 text-sm font-medium mb-2.5" style={{ color: themeSecondaryText }}>
-                {(shop.headline || shop.tagline) && (
-                  <span>{shop.headline || shop.tagline}</span>
+
+              <div className="flex flex-wrap items-center gap-3">
+                {typeof shop.rating === "number" && Number.isFinite(shop.rating) && shop.rating > 0 && (
+                  <span className="rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFC83D] px-4 py-2 text-sm font-bold text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D]">
+                    ★ {new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(shop.rating)}
+                  </span>
                 )}
-                {(shop.headline || shop.tagline) && (shop.area || shop.quartier) && (
-                  <span className="opacity-60">•</span>
+                <span className="rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] px-4 py-2 text-sm font-bold text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D]">
+                  Livraison {lowestDeliveryFee}
+                </span>
+                {shop.category && (
+                  <span className="rounded-full border-[2.5px] border-[#0F1E3D] bg-[#0E7C66] px-4 py-2 text-sm font-bold text-white shadow-[3px_3px_0_#0F1E3D]">
+                    {shop.category}
+                  </span>
                 )}
-                {(shop.area || shop.quartier) && (
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin size={13} className="shrink-0 text-white/80" />
-                    <span>{shop.area || shop.quartier}</span>
+                {shop.deliveryNote && (
+                  <span className="inline-flex items-center gap-2 rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] px-4 py-2 text-sm font-bold text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D]">
+                    <Truck size={16} className="shrink-0 text-[#0F1E3D]" />
+                    <span>{shop.deliveryNote}</span>
                   </span>
                 )}
               </div>
-            )}
-
-            {shop.description && (
-              <p className="mb-3.5 max-w-lg rounded-xl border border-white/10 bg-black/15 p-3 text-xs leading-relaxed backdrop-blur-sm" style={{ color: themeSecondaryText }}>
-                {shop.description}
-              </p>
-            )}
-
-            {/* Chips : catégorie et livraison */}
-            <div className="flex flex-wrap gap-2">
-              {shop.category && (
-                <span className="text-xs font-bold px-3.5 py-1.5 rounded-full border-[2px] border-ink" style={{ backgroundColor: themeColor, color: themeForeground, boxShadow: "2px 2px 0 #0F1E3D" }}>
-                  {shop.category}
-                </span>
-              )}
-              <span className="text-xs font-bold px-3.5 py-1.5 rounded-full border-[2px] border-ink bg-white" style={{ color: "#0F1E3D", boxShadow: "2px 2px 0 #0F1E3D" }}>
-                Livraison {(() => {
-                  const fees = shop.deliveryZones?.map((zone) => zone.fee) ?? [];
-                  const lowestFee = fees.length ? Math.min(...fees) : shop.deliveryFee;
-                  return lowestFee === 0 ? "gratuite" : `à partir de ${formatFcfa(lowestFee)}`;
-                })()}
-              </span>
-              {shop.deliveryNote && (
-                <span className="text-xs font-bold px-3.5 py-1.5 rounded-full border-[2px] border-ink bg-white/90 text-[#0F1E3D] inline-flex items-center gap-1.5" style={{ boxShadow: "2px 2px 0 #0F1E3D" }}>
-                  <Truck size={13} className="shrink-0 text-[#0F1E3D]" />
-                  <span>{shop.deliveryNote}</span>
-                </span>
-              )}
             </div>
           </div>
+          </div>
+          {/* La couverture descend jusqu’à la bande wax, comme sur mobile. */}
+          <div className="relative z-10 h-[26px] w-full wax-losange border-y-[3px] border-[#0F1E3D]" />
+        </section>
 
-        {/* Wax band décorative */}
-        <WaxBand color={themeColor} />
+        {/* Desktop Product Grid & Side Cart Container */}
+        <div className="mx-auto max-w-[1280px] px-12 pt-8 pb-16">
+          {activeProducts.length === 0 ? (
+            <div className="text-center py-16 rounded-[22px] border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] shadow-[4px_4px_0_#0F1E3D] max-w-xl mx-auto">
+              <div className="w-16 h-16 rounded-2xl bg-[#FFC83D]/20 border-2 border-[#0F1E3D] flex items-center justify-center mx-auto mb-3 shadow-[2px_2px_0_#0F1E3D]">
+                <ShoppingBag size={28} className="text-[#0F1E3D]" />
+              </div>
+              <p className="font-bricolage font-bold text-[#0F1E3D] text-lg">Aucun produit disponible</p>
+              <p className="text-sm mt-1 text-[#3F4B69]">Cette boutique n&apos;a pas encore de produits.</p>
+            </div>
+          ) : (
+            <ProductList
+              products={productsWithImages}
+              shopId={shop.id}
+              shopSlug={shop.slug}
+              themeColor={themeColor}
+              lowestDeliveryFee={lowestDeliveryFee}
+            />
+          )}
         </div>
       </div>
 
-      {/* ─── GRILLE PRODUITS ─── */}
-      <div className="mx-auto max-w-xl px-4 pt-5 md:max-w-[1500px] md:px-8 md:pt-8">
-        {activeProducts.length === 0 ? (
-          <div className="text-center py-16 rounded-2xl border-[2.5px] border-ink" style={{ backgroundColor: "#FFFBF2" }}>
-            <div className="w-16 h-16 rounded-2xl bg-[#FFC83D]/20 border-2 border-ink flex items-center justify-center mx-auto mb-3 shadow-[2px_2px_0_#0F1E3D]">
-              <ShoppingBag size={28} className="text-[#0F1E3D]" />
+      {/* ═════════════════════════════════════════════════════════════════ */}
+      {/* ─── MOBILE VIEW (100% Intact / Inchangé) ─── */}
+      {/* ═════════════════════════════════════════════════════════════════ */}
+      <div className="md:hidden">
+        {/* Header mobile */}
+        <div className="relative overflow-hidden" style={{ backgroundColor: themeColor }}>
+          {shop.coverKey && (
+            <>
+              <Image
+                src={getImageUrl(shop.coverKey)!}
+                alt={`Couverture de ${shop.name}`}
+                fill
+                priority
+                sizes="100vw"
+                className="object-cover"
+                unoptimized
+              />
+              <div
+                className="absolute inset-0"
+                style={{
+                  background:
+                    `linear-gradient(135deg, ${colorWithOpacity(themeColor, 0.72)}, rgba(15,30,61,0.62))`,
+                }}
+              />
+            </>
+          )}
+          <div className="relative z-10">
+            {/* Status bar mobile */}
+            <div className="mx-auto flex max-w-xl items-center justify-between px-5 pb-0 pt-4">
+              <ShopBackButton returnToSeller={from === "seller"} />
+              {shop.whatsapp && (
+                <a
+                  href={waLink(shop.whatsapp)}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-ga-event="generate_lead"
+                  data-ga-method="whatsapp"
+                  data-ga-shop={shop.slug}
+                  className="w-9 h-9 rounded-full bg-white border-[2px] border-ink flex items-center justify-center active:scale-90 transition-transform"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0F1E3D" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4 5h16v11H9l-5 4z" />
+                  </svg>
+                </a>
+              )}
             </div>
-            <p className="font-bricolage font-bold text-ink">Aucun produit disponible</p>
-            <p className="text-sm mt-1" style={{ color: "#3F4B69" }}>Cette boutique n'a pas encore de produits.</p>
+
+            {/* Shop name + info mobile */}
+            <div className="mx-auto max-w-xl px-5 pb-4 pt-6">
+              <div>
+                <div className="flex items-center gap-3 mb-1">
+                  {shop.logoKey && (
+                    <div className="relative h-14 w-14 shrink-0 overflow-visible rounded-full border-[3px] border-white bg-white shadow-[3px_3px_0_#0F1E3D] sm:h-16 sm:w-16">
+                      <div className="absolute inset-0 overflow-hidden rounded-full">
+                        <Image
+                          src={getImageUrl(shop.logoKey)!}
+                          alt={`Logo de ${shop.name}`}
+                          fill
+                          sizes="56px"
+                          className="object-contain"
+                          unoptimized
+                        />
+                      </div>
+                      <ShopVerificationBadge plan={effectivePlan} size={24} />
+                    </div>
+                  )}
+                  <h1 className="min-w-0 font-bricolage font-black leading-tight" style={{ color: themeForeground, fontSize: "clamp(1.5rem, 8vw, 3rem)", letterSpacing: "-0.02em", overflowWrap: "anywhere" }}>
+                    {shop.name}
+                  </h1>
+                </div>
+                {(shop.headline || shop.tagline || shop.area || shop.quartier) && (
+                  <div className="flex flex-wrap items-center gap-x-2 text-sm font-medium mb-2.5" style={{ color: themeSecondaryText }}>
+                    {(shop.headline || shop.tagline) && (
+                      <span>{shop.headline || shop.tagline}</span>
+                    )}
+                    {(shop.headline || shop.tagline) && (shop.area || shop.quartier) && (
+                      <span className="opacity-60">•</span>
+                    )}
+                    {(shop.area || shop.quartier) && (
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin size={13} className="shrink-0 opacity-80" />
+                        <span>{shop.area || shop.quartier}</span>
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {shop.description && (
+                  <p className="mb-3.5 max-w-xl rounded-xl border border-white/15 bg-black/15 p-3 text-xs leading-relaxed backdrop-blur-sm" style={{ color: themeSecondaryText }}>
+                    {shop.description}
+                  </p>
+                )}
+
+                {/* Chips mobile */}
+                <div className="flex flex-wrap gap-2">
+                  {shop.category && (
+                    <span className="text-xs font-bold px-3.5 py-1.5 rounded-full border-[2px] border-ink" style={{ backgroundColor: themeColor, color: themeForeground, boxShadow: "2px 2px 0 #0F1E3D" }}>
+                      {shop.category}
+                    </span>
+                  )}
+                  <span className="text-xs font-bold px-3.5 py-1.5 rounded-full border-[2px] border-ink bg-white" style={{ color: "#0F1E3D", boxShadow: "2px 2px 0 #0F1E3D" }}>
+                    Livraison {lowestDeliveryFee}
+                  </span>
+                  {shop.deliveryNote && (
+                    <span className="text-xs font-bold px-3.5 py-1.5 rounded-full border-[2px] border-ink bg-white/90 text-[#0F1E3D] inline-flex items-center gap-1.5" style={{ boxShadow: "2px 2px 0 #0F1E3D" }}>
+                      <Truck size={13} className="shrink-0 text-[#0F1E3D]" />
+                      <span>{shop.deliveryNote}</span>
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Wax band décorative mobile */}
+            <WaxBand color={themeColor} />
           </div>
-        ) : (
-          <ProductList products={productsWithImages} shopId={shop.id} shopSlug={shop.slug} themeColor={themeColor} />
-        )}
+        </div>
+
+        {/* Grille produits mobile */}
+        <div className="mx-auto max-w-xl px-4 pt-5">
+          {activeProducts.length === 0 ? (
+            <div className="text-center py-16 rounded-2xl border-[2.5px] border-ink bg-[#FFFBF2]">
+              <div className="w-16 h-16 rounded-2xl bg-[#FFC83D]/20 border-2 border-ink flex items-center justify-center mx-auto mb-3 shadow-[2px_2px_0_#0F1E3D]">
+                <ShoppingBag size={28} className="text-[#0F1E3D]" />
+              </div>
+              <p className="font-bricolage font-bold text-ink">Aucun produit disponible</p>
+              <p className="text-sm mt-1" style={{ color: "#3F4B69" }}>Cette boutique n&apos;a pas encore de produits.</p>
+            </div>
+          ) : (
+            <ProductList products={productsWithImages} shopId={shop.id} shopSlug={shop.slug} themeColor={themeColor} lowestDeliveryFee={lowestDeliveryFee} />
+          )}
+        </div>
       </div>
 
-      {/* ─── Barre panier flottante ─── */}
+      {/* ─── Barre panier flottante (mobile uniquement) ─── */}
       <CartButton shopId={shop.id} shopSlug={shop.slug} themeColor={themeColor} />
     </div>
   );

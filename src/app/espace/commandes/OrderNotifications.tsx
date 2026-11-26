@@ -282,24 +282,24 @@ export default function OrderNotifications({
   if (hideWhenEnabled && (support === "checking" || isEnabled)) return null;
 
   return (
-    <section className="mb-6 overflow-hidden rounded-3xl border border-white/10 bg-[#17284B] shadow-[0_16px_40px_rgba(0,0,0,0.2)]" aria-labelledby="order-notifications-title">
+    <section className="mb-6 overflow-hidden rounded-3xl border border-white/10 bg-[#17284B] shadow-[0_16px_40px_rgba(0,0,0,0.2)] md:rounded-2xl md:border-[#E2E8F0] md:bg-white md:text-[#0F1E3D] md:shadow-sm" aria-labelledby="order-notifications-title">
       <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-sun/30 bg-sun/10 text-sun">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-sun/30 bg-sun/10 text-sun md:border-[#FFC83D]/40 md:bg-[#FFC83D]/20 md:text-[#9A6700]">
             {isEnabled ? <BellRing size={21} aria-hidden="true" /> : <Bell size={21} aria-hidden="true" />}
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 id="order-notifications-title" className="font-bricolage text-base font-black text-white">
+              <h2 id="order-notifications-title" className="font-bricolage text-base font-black text-white md:text-[#0F1E3D]">
                 Notifications Jaaymaa
               </h2>
               {isEnabled && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/10 px-2 py-1 text-[10px] font-bold text-emerald-200">
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/10 px-2 py-1 text-[10px] font-bold text-emerald-200 md:bg-[#D9F1E9] md:text-[#075F4D]">
                   <CircleCheck size={12} aria-hidden="true" /> Activées
                 </span>
               )}
             </div>
-            <p className="mt-1 max-w-lg text-xs leading-relaxed text-[#C3CCE6]">
+            <p className="mt-1 max-w-lg text-xs leading-relaxed text-[#C3CCE6] md:text-[#475569]">
               Recevez sur ce téléphone les nouvelles commandes et les rappels avant l’échéance de votre abonnement Pro.
             </p>
           </div>
@@ -307,7 +307,7 @@ export default function OrderNotifications({
 
         <div className="flex shrink-0 flex-wrap gap-2 pl-14 sm:pl-0">
           {support === "checking" ? (
-            <span className="inline-flex items-center gap-2 rounded-xl bg-white/5 px-3 py-2 text-xs font-semibold text-[#C3CCE6]">
+            <span className="inline-flex items-center gap-2 rounded-xl bg-white/5 px-3 py-2 text-xs font-semibold text-[#C3CCE6] md:bg-[#F8FAFC] md:text-[#475569]">
               <JaaymaLoader size={28} /> Vérification…
             </span>
           ) : isEnabled ? (
@@ -316,7 +316,7 @@ export default function OrderNotifications({
                 type="button"
                 onClick={sendTest}
                 disabled={busy !== null}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60 md:border-[#CBD5E1] md:bg-white md:text-[#0F1E3D] md:hover:bg-[#F8FAFC]"
               >
                 {busy === "test" ? <JaaymaLoader size={28} /> : <Send size={14} />}
                 Tester
@@ -325,21 +325,21 @@ export default function OrderNotifications({
                 type="button"
                 onClick={disableNotifications}
                 disabled={busy !== null}
-                className="rounded-xl border border-white/15 px-3 py-2 text-xs font-bold text-[#C3CCE6] transition hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-xl border border-white/15 px-3 py-2 text-xs font-bold text-[#C3CCE6] transition hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-60 md:border-[#CBD5E1] md:text-[#475569] md:hover:bg-[#F8FAFC]"
               >
                 {busy === "disable" ? "Désactivation…" : "Désactiver"}
               </button>
             </>
           ) : support === "ios-install" ? (
-            <span className="rounded-xl border border-white/15 px-3 py-2 text-xs font-bold text-[#C3CCE6]">
+            <span className="rounded-xl border border-white/15 px-3 py-2 text-xs font-bold text-[#C3CCE6] md:border-[#E2E8F0] md:text-[#475569]">
               Installation requise
             </span>
           ) : support === "unsupported" ? (
-            <span className="rounded-xl border border-white/15 px-3 py-2 text-xs font-bold text-[#C3CCE6]">
+            <span className="rounded-xl border border-white/15 px-3 py-2 text-xs font-bold text-[#C3CCE6] md:border-[#E2E8F0] md:text-[#475569]">
               Non disponible
             </span>
           ) : support === "ready" && permission === "denied" ? (
-            <span className="rounded-xl border border-amber-200/20 bg-amber-200/10 px-3 py-2 text-xs font-bold text-amber-100">
+            <span className="rounded-xl border border-amber-200/20 bg-amber-200/10 px-3 py-2 text-xs font-bold text-amber-100 md:border-amber-300 md:bg-amber-50 md:text-amber-800">
               Autorisation bloquée
             </span>
           ) : (
@@ -347,7 +347,7 @@ export default function OrderNotifications({
               type="button"
               onClick={enableNotifications}
               disabled={support !== "ready" || !isConfigured || busy !== null}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-ink bg-sun px-4 py-2.5 text-xs font-black text-ink shadow-[2px_2px_0_#07132E] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-ink bg-sun px-4 py-2.5 text-xs font-black text-ink shadow-[2px_2px_0_#07132E] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50 md:border md:border-ink/10 md:shadow-sm"
             >
               {busy === "enable" ? <JaaymaLoader variant="mini-ink" size={28} /> : <Bell size={15} />}
               {isConfigured ? "Activer les alertes" : "Configuration requise"}
@@ -357,12 +357,12 @@ export default function OrderNotifications({
       </div>
 
       {(unavailableMessage || (support === "ready" && !isConfigured)) && (
-        <div className="border-t border-white/10 bg-black/10 px-4 py-3 text-xs leading-relaxed text-[#C3CCE6] sm:px-5">
+        <div className="border-t border-white/10 bg-black/10 px-4 py-3 text-xs leading-relaxed text-[#C3CCE6] sm:px-5 md:border-[#E2E8F0] md:bg-[#F8FAFC] md:text-[#475569]">
           {unavailableMessage ?? "Le service d’alertes est en cours de configuration."}
         </div>
       )}
       {support === "ready" && permission === "denied" && (
-        <div className="border-t border-white/10 bg-black/10 px-4 py-3 text-xs leading-relaxed text-[#C3CCE6] sm:px-5">
+        <div className="border-t border-white/10 bg-black/10 px-4 py-3 text-xs leading-relaxed text-[#C3CCE6] sm:px-5 md:border-[#E2E8F0] md:bg-[#F8FAFC] md:text-[#475569]">
           Autorisez les notifications dans les réglages de Safari ou de Chrome, puis revenez ici.
         </div>
       )}
@@ -371,8 +371,8 @@ export default function OrderNotifications({
           role={feedback.kind === "error" ? "alert" : "status"}
           className={`flex items-start gap-2 border-t px-4 py-3 text-xs leading-relaxed sm:px-5 ${
             feedback.kind === "error"
-              ? "border-rose-200/10 bg-rose-400/10 text-rose-100"
-              : "border-emerald-200/10 bg-emerald-400/10 text-emerald-100"
+              ? "border-rose-200/10 bg-rose-400/10 text-rose-100 md:border-rose-200 md:bg-rose-50 md:text-rose-800"
+              : "border-emerald-200/10 bg-emerald-400/10 text-emerald-100 md:border-emerald-200 md:bg-emerald-50 md:text-emerald-800"
           }`}
         >
           {feedback.kind === "error" && <AlertCircle size={15} className="mt-0.5 shrink-0" aria-hidden="true" />}

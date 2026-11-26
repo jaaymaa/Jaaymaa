@@ -50,7 +50,7 @@ export function SubscriptionPaymentButtons({
             <button
               type="submit"
               disabled={isPending || !price}
-              className="flex min-h-[68px] w-full items-center justify-center gap-1.5 rounded-full border-[2.5px] border-ink bg-[#FDF9F2] px-2 py-1.5 text-left text-ink shadow-[3px_4px_0_#151D3B] transition-transform active:translate-y-0.5 active:shadow-[2px_3px_0_#151D3B] disabled:cursor-wait disabled:opacity-80 sm:min-h-[84px] sm:gap-2.5 sm:px-3 sm:py-2 sm:shadow-[4px_5px_0_#151D3B]"
+              className="flex min-h-[68px] w-full items-center justify-center gap-1.5 rounded-full border-[2.5px] border-ink bg-[#FDF9F2] px-2 py-1.5 text-left text-ink shadow-[3px_4px_0_#151D3B] transition-all active:translate-y-0.5 active:shadow-[2px_3px_0_#151D3B] disabled:cursor-wait disabled:opacity-80 sm:min-h-[84px] sm:gap-2.5 sm:px-3 sm:py-2 sm:shadow-[4px_5px_0_#151D3B] md:min-h-[68px] md:rounded-xl md:border md:border-[#CBD5E1] md:bg-white md:shadow-sm md:hover:bg-[#F8FAFC]"
             >
               {pendingMethod === method ? (
                 <JaaymaLoader size={32} />

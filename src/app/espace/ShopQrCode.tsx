@@ -15,11 +15,13 @@ export default function ShopQrCode({
   shopUrl,
   themeColor: selectedThemeColor,
   shopLogoUrl,
+  appearance = "standard",
 }: {
   shopName: string;
   shopUrl: string;
   themeColor?: string | null;
   shopLogoUrl?: string | null;
+  appearance?: "standard" | "desktop";
 }) {
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState<"download" | "download-qr" | "share" | null>(null);
@@ -324,7 +326,7 @@ export default function ShopQrCode({
 
   return (
     <section
-      className="rounded-2xl border-2 bg-[#F0EDE8] p-3"
+      className="rounded-2xl border-2 bg-[#F0EDE8] p-3 md:bg-[#F8FAFC] md:border md:border-[#E2E8F0]"
       style={{ borderColor: themeColor }}
       aria-label="QR code de la boutique"
     >
@@ -350,7 +352,7 @@ export default function ShopQrCode({
       </div>
 
       <div
-        className="relative mx-auto mt-3 flex aspect-square w-full max-w-[132px] items-center justify-center rounded-xl border-2 bg-white p-2"
+        className={`relative mx-auto mt-3 flex aspect-square w-full items-center justify-center rounded-xl border-2 bg-white p-2 ${appearance === "desktop" ? "max-w-[164px]" : "max-w-[132px]"}`}
         style={{ borderColor: themeColor }}
       >
         {qrDataUrl ? (

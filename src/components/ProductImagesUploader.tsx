@@ -11,10 +11,12 @@ export default function ProductImagesUploader({
   currentKeys = [],
   maxImages,
   onUploadingChange,
+  onImagesChange,
 }: {
   currentKeys?: string[];
   maxImages: number;
   onUploadingChange?: (isUploading: boolean) => void;
+  onImagesChange?: (keys: string[]) => void;
 }) {
   const [keys, setKeys] = useState<string[]>(currentKeys.filter(Boolean));
   const [previews, setPreviews] = useState<Record<number, string>>({});
@@ -44,6 +46,7 @@ export default function ProductImagesUploader({
         });
       } else {
         setKeys((prev) => [...prev, result.key!]);
+        onImagesChange?.([...keys, result.key]);
       }
     } finally {
       setUploadingIndex(null);
@@ -52,7 +55,9 @@ export default function ProductImagesUploader({
   }
 
   function handleRemove(index: number) {
-    setKeys((prev) => prev.filter((_, i) => i !== index));
+    const nextKeys = keys.filter((_, i) => i !== index);
+    setKeys(nextKeys);
+    onImagesChange?.(nextKeys);
     setPreviews({});
   }
 
@@ -65,10 +70,10 @@ export default function ProductImagesUploader({
   return (
     <div>
       <div className="flex items-center justify-between mb-3">
-        <p className="text-xs font-bold" style={{ color: "#C3CCE6" }}>
-          Photos de l'article ({keys.length}/{maxImages})
+        <p className="text-xs font-bold text-[#C3CCE6] md:text-[#334155]">
+          Photos de l&apos;article ({keys.length}/{maxImages})
         </p>
-        <span className="text-[11px] font-semibold text-[#8991A4]">
+        <span className="text-[11px] font-semibold text-[#8991A4] md:text-[#64748B]">
           {keys.length > maxImages
             ? `${keys.length} photo(s) déjà enregistrée(s) · limite du forfait : ${maxImages}`
             : keys.length === 0
@@ -77,14 +82,14 @@ export default function ProductImagesUploader({
         </span>
       </div>
 
-      <div className="flex gap-3.5 overflow-x-auto pb-2 no-scrollbar">
+      <div className="flex gap-3.5 overflow-x-auto pb-2 no-scrollbar md:grid md:grid-cols-3 md:gap-3 md:overflow-visible md:pb-0">
         {/* Images existantes */}
         {keys.map((key, index) => {
           const src = previews[index] || getImageUrl(key);
           return (
             <div
               key={`${key}-${index}`}
-              className="relative w-24 h-24 shrink-0 rounded-2xl overflow-hidden border-[2.5px] border-ink bg-white shadow-[3px_3px_0_#0F1E3D]"
+              className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl border-[2.5px] border-ink bg-white shadow-[3px_3px_0_#0F1E3D] md:h-[104px] md:w-full md:rounded-xl md:border md:border-[#CBD5E1] md:shadow-none"
             >
               {src ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -114,7 +119,7 @@ export default function ProductImagesUploader({
         {/* Slot en cours d'upload */}
         {uploadingIndex !== null && (
           <div
-            className="w-24 h-24 shrink-0 rounded-2xl flex flex-col items-center justify-center gap-1.5 border-[2.5px] border-ink shadow-[3px_3px_0_#0F1E3D]"
+            className="flex h-24 w-24 shrink-0 flex-col items-center justify-center gap-1.5 rounded-2xl border-[2.5px] border-ink shadow-[3px_3px_0_#0F1E3D] md:h-[104px] md:w-full md:rounded-xl md:border md:shadow-none"
             style={{ backgroundColor: "#FFC83D" }}
           >
             <JaaymaLoader size={40} />
@@ -125,7 +130,7 @@ export default function ProductImagesUploader({
         {/* Slot Ajouter */}
         {hasAddSlot && (
           <label
-            className="relative w-24 h-24 shrink-0 rounded-2xl flex flex-col items-center justify-center gap-1 border-[2.5px] border-ink cursor-pointer shadow-[3px_3px_0_#0F1E3D] active:scale-95 transition-transform"
+            className="relative flex h-24 w-24 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-[2.5px] border-ink shadow-[3px_3px_0_#0F1E3D] transition-transform active:scale-95 md:h-[104px] md:w-full md:rounded-xl md:border md:shadow-none"
             style={{ backgroundColor: "#FFC83D" }}
           >
             <Camera className="w-6 h-6 text-ink stroke-[2.4]" />
@@ -146,13 +151,13 @@ export default function ProductImagesUploader({
           return (
             <label
               key={`empty-${i}`}
-              className="relative w-24 h-24 shrink-0 rounded-2xl border-2 border-dashed border-white/25 bg-[#16264D]/50 hover:bg-[#1B2E5C] hover:border-[#FFC83D]/70 flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-all group active:scale-95 shadow-sm"
+              className="group relative flex h-24 w-24 shrink-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-white/25 bg-[#16264D]/50 shadow-sm transition-all hover:border-[#FFC83D]/70 hover:bg-[#1B2E5C] active:scale-95 md:h-[104px] md:w-full md:rounded-xl md:border-[#CBD5E1] md:bg-[#F8FAFC] md:shadow-none md:hover:border-[#0F1E3D]/40 md:hover:bg-[#F1F5F9]"
               title={`Ajouter la photo ${slotNumber}`}
             >
-              <div className="w-7 h-7 rounded-full bg-white/10 group-hover:bg-[#FFC83D]/20 flex items-center justify-center transition-colors">
-                <ImagePlus className="w-4 h-4 text-[#C3CCE6] group-hover:text-[#FFC83D] transition-colors" />
+              <div className="w-7 h-7 rounded-full bg-white/10 group-hover:bg-[#FFC83D]/20 flex items-center justify-center transition-colors md:bg-white md:border md:border-[#E2E8F0]">
+                <ImagePlus className="w-4 h-4 text-[#C3CCE6] group-hover:text-[#FFC83D] md:text-[#475569] md:group-hover:text-[#0F1E3D] transition-colors" />
               </div>
-              <span className="text-[10px] font-bold text-[#C3CCE6] group-hover:text-[#FFC83D] transition-colors">
+              <span className="text-[10px] font-bold text-[#C3CCE6] group-hover:text-[#FFC83D] md:text-[#475569] md:group-hover:text-[#0F1E3D] transition-colors">
                 Photo {slotNumber}
               </span>
               <input
