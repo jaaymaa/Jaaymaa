@@ -341,10 +341,10 @@ function ProductModal({
 
         <div className="md:grid md:h-full md:min-h-0 md:grid-rows-[minmax(0,1fr)] md:grid-cols-[minmax(0,1.1fr)_minmax(340px,0.9fr)]">
           {/* Colonne gauche média */}
-          <div className="md:min-h-0 md:p-6 md:border-r-2 md:border-ink md:flex md:flex-col md:justify-center md:circle-grid-light" style={{ backgroundColor: themeColor }}>
+          <div className="md:min-h-0 md:p-4 lg:p-5 md:border-r-2 md:border-ink md:flex md:flex-col md:bg-[#FFFBF2]">
             {/* Image / Média produit */}
             <div
-              className="mx-4 h-[260px] rounded-2xl border-[2px] border-ink overflow-hidden relative shadow-[3px_3px_0_#0F1E3D] md:mx-0 md:h-[min(50dvh,420px)] md:border-[2.5px] md:border-ink md:bg-[#FFFBF2] md:shadow-[4px_4px_0_#0F1E3D]"
+              className="mx-4 h-[260px] rounded-2xl border-[2px] border-ink overflow-hidden relative shadow-[3px_3px_0_#0F1E3D] md:mx-0 md:h-full md:flex-1 md:min-h-0 md:border-[2.5px] md:border-ink md:bg-[#FFFBF2] md:shadow-[4px_4px_0_#0F1E3D]"
             >
               {mediaItems[activeMediaIndex]?.type === "video" ? (
                 <div className="w-full h-full bg-black flex items-center justify-center">
@@ -410,7 +410,7 @@ function ProductModal({
               )}
             </div>
             {mediaItems.length > 1 && (
-              <div className="mx-4 mt-2 flex gap-2 overflow-x-auto pb-1 md:mx-0 md:mt-3" role="group" aria-label="Médias du produit">
+              <div className="mx-4 mt-2 flex gap-2 overflow-x-auto pb-1 md:mx-0 md:mt-3 md:shrink-0" role="group" aria-label="Médias du produit">
                 {mediaItems.map((item, index) => {
                   const isSelected = activeMediaIndex === index;
                   if (item.type === "video") {
