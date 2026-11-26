@@ -6,6 +6,8 @@ import TicketCard from "@/components/TicketCard";
 import ProductImageFrame, { WAX_PATTERNS } from "@/components/ProductImageFrame";
 import PriceDisplay from "@/components/PriceDisplay";
 import { exploreProducts } from "@/services/product.service";
+import { getSubscriptionPrices } from "@/services/subscription.service";
+import { formatFcfa } from "@/lib/money";
 
 export const metadata = {
   title: "Jaaymaa — Ta boutique en ligne, en un lien",
@@ -65,10 +67,11 @@ const WAX_STYLES = [
 ];
 
 export default async function LandingPage() {
-  const [sellerId, explorerEnabled, productResults] = await Promise.all([
+  const [sellerId, explorerEnabled, productResults, subscriptionPrices] = await Promise.all([
     getCurrentSellerId(),
     getPublicFeatures().then(({ explorerEnabled }) => explorerEnabled).catch(() => true),
     exploreProducts({ page: 1, limit: 6 }).catch(() => ({ items: [], hasNextPage: false })),
+    getSubscriptionPrices().catch(() => null),
   ]);
   const showcaseProducts = productResults.items.slice(0, 3);
   const showcaseShop = showcaseProducts[0]?.shop;
@@ -722,56 +725,78 @@ export default async function LandingPage() {
                 Tarification transparente
               </span>
               <h2 className="mt-4 font-bricolage text-4xl font-black leading-[1.04] tracking-tight text-white sm:text-5xl">
-                Commence gratuitement, grandis avec Pro.
+                Commence gratuitement, passe à Pro ou Pro+.
               </h2>
               <p className="mx-auto mt-4 max-w-xl text-sm font-medium leading-6 text-[#B6C0D9] sm:text-base">
                 Choisis la formule qui accompagne ta boutique, au rythme qui te convient.
               </p>
             </div>
 
-            <div className="mx-auto mt-9 grid max-w-4xl grid-cols-1 gap-6 sm:mt-11 lg:grid-cols-2 lg:gap-8">
+            <div className="mx-auto mt-9 grid max-w-6xl grid-cols-1 gap-5 sm:mt-11 lg:grid-cols-3 lg:gap-6">
               {/* Gratuit */}
-              <div className="rounded-[28px] border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-6 text-[#0F1E3D] shadow-[5px_5px_0_#FFC83D] sm:p-8">
+              <div className="flex flex-col rounded-[28px] border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-6 text-[#0F1E3D] shadow-[5px_5px_0_#FFC83D] sm:p-7">
                 <span className="rounded-full border-2 border-[#0F1E3D] bg-[#FFFBF2] px-3 py-1 text-xs font-black text-[#0F1E3D]">
                   Plan Gratuit
                 </span>
                 <p className="mt-5 font-bricolage text-4xl font-black">0 FCFA</p>
                 <p className="text-sm font-semibold text-[#5B6785]">Pour toujours, sans engagement</p>
                 <ul className="mt-6 space-y-3 text-sm font-bold text-[#0F1E3D]">
-                  <li className="flex items-center gap-2"><Check size={18} className="text-[#0E7C66]" strokeWidth={3} /> Jusqu'à 10 produits</li>
-                  <li className="flex items-center gap-2"><Check size={18} className="text-[#0E7C66]" strokeWidth={3} /> Commandes illimitées</li>
-                  <li className="flex items-center gap-2"><Check size={18} className="text-[#0E7C66]" strokeWidth={3} /> Paiement Wave &amp; Orange Money</li>
-                  <li className="flex items-center gap-2"><Check size={18} className="text-[#0E7C66]" strokeWidth={3} /> Lien de boutique personnalisé</li>
+                  <li className="flex items-center gap-2"><Check size={18} className="shrink-0 text-[#0E7C66]" strokeWidth={3} /> Jusqu'à 10 produits en ligne</li>
+                  <li className="flex items-center gap-2"><Check size={18} className="shrink-0 text-[#0E7C66]" strokeWidth={3} /> 1 photo par produit</li>
                 </ul>
                 <Link
                   href="/inscription"
-                  className="mt-8 block w-full text-center rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFC83D] py-3.5 font-bold text-sm text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D] transition-transform hover:-translate-y-0.5"
+                  className="mt-8 block w-full text-center rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFC83D] py-3.5 font-bold text-sm text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D] transition-transform hover:-translate-y-0.5 lg:mt-auto"
                 >
                   Démarrer gratuitement
                 </Link>
               </div>
 
               {/* Pro */}
-              <div className="rounded-[28px] border-[2.5px] border-[#FFC83D] bg-[#101B3D] p-6 text-white shadow-[5px_5px_0_#FFC83D] sm:p-8">
+              <div className="flex flex-col rounded-[28px] border-[2.5px] border-[#FFC83D] bg-[#101B3D] p-6 text-white shadow-[5px_5px_0_#FFC83D] sm:p-7">
                 <div className="flex items-center justify-between">
                   <span className="rounded-full border-2 border-[#0F1E3D] bg-[#FFC83D] px-3 py-1 text-xs font-black text-[#0F1E3D]">
                     Plan Pro
                   </span>
                   <span className="text-xs font-bold text-[#FFC83D]">Populaire</span>
                 </div>
-                <p className="mt-5 font-bricolage text-3xl font-black text-[#FFC83D] sm:text-4xl">4 900 FCFA <span className="text-sm font-medium text-[#9AA6C6]">/ mois</span></p>
+                <p className="mt-5 font-bricolage text-3xl font-black leading-tight text-[#FFC83D] sm:text-4xl">{subscriptionPrices ? formatFcfa(subscriptionPrices.proPriceXof) : "Tarif indisponible"} {subscriptionPrices && <span className="text-sm font-medium text-[#9AA6C6]">/ mois</span>}</p>
                 <p className="text-sm font-semibold text-[#9AA6C6]">Pour les boutiques en pleine croissance</p>
                 <ul className="mt-6 space-y-3 text-sm font-semibold text-white">
-                  <li className="flex items-center gap-2"><Check size={18} className="text-[#FFC83D]" strokeWidth={3} /> Produits illimités</li>
-                  <li className="flex items-center gap-2"><Check size={18} className="text-[#FFC83D]" strokeWidth={3} /> Vidéos de produits &amp; multi-images</li>
-                  <li className="flex items-center gap-2"><Check size={18} className="text-[#FFC83D]" strokeWidth={3} /> Pixel Facebook &amp; TikTok</li>
-                  <li className="flex items-center gap-2"><Check size={18} className="text-[#FFC83D]" strokeWidth={3} /> Badge boutique vérifiée &amp; QR code</li>
+                  <li className="flex items-center gap-2"><Check size={18} className="shrink-0 text-[#FFC83D]" strokeWidth={3} /> Jusqu'à 75 produits en ligne</li>
+                  <li className="flex items-center gap-2"><Check size={18} className="shrink-0 text-[#FFC83D]" strokeWidth={3} /> Jusqu'à 3 photos par produit</li>
+                  <li className="flex items-center gap-2"><Check size={18} className="shrink-0 text-[#FFC83D]" strokeWidth={3} /> Badge boutique vérifiée</li>
+                  <li className="flex items-center gap-2"><Check size={18} className="shrink-0 text-[#FFC83D]" strokeWidth={3} /> Pixels Meta/TikTok et catalogue XML</li>
                 </ul>
                 <Link
                   href="/inscription"
-                  className="mt-8 block w-full text-center rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFC83D] py-3.5 font-bold text-sm text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D] transition-transform hover:-translate-y-0.5"
+                  className="mt-8 block w-full text-center rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFC83D] py-3.5 font-bold text-sm text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D] transition-transform hover:-translate-y-0.5 lg:mt-auto"
                 >
                   Passer à Pro
+                </Link>
+              </div>
+
+              {/* Pro+ */}
+              <div className="flex flex-col rounded-[28px] border-[2.5px] border-[#FFC83D] bg-[#0E7C66] p-6 text-white shadow-[5px_5px_0_#FFC83D] sm:p-7">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="rounded-full border-2 border-[#0F1E3D] bg-[#FFC83D] px-3 py-1 text-xs font-black text-[#0F1E3D]">
+                    Plan Pro+
+                  </span>
+                  <span className="text-xs font-bold text-[#FFDF80]">Le plus complet</span>
+                </div>
+                <p className="mt-5 font-bricolage text-3xl font-black leading-tight text-[#FFDF80] sm:text-4xl">{subscriptionPrices ? formatFcfa(subscriptionPrices.proPlusPriceXof) : "Tarif indisponible"} {subscriptionPrices && <span className="text-sm font-medium text-white/70">/ mois</span>}</p>
+                <p className="text-sm font-semibold text-white/75">Pour les boutiques qui accélèrent</p>
+                <ul className="mt-6 space-y-3 text-sm font-semibold text-white">
+                  <li className="flex items-center gap-2"><Check size={18} className="shrink-0 text-[#FFDF80]" strokeWidth={3} /> Jusqu'à 150 produits en ligne</li>
+                  <li className="flex items-center gap-2"><Check size={18} className="shrink-0 text-[#FFDF80]" strokeWidth={3} /> Jusqu'à 5 photos et 1 vidéo par produit</li>
+                  <li className="flex items-center gap-2"><Check size={18} className="shrink-0 text-[#FFDF80]" strokeWidth={3} /> Badge Pro+ et mise en avant dans Explorer</li>
+                  <li className="flex items-center gap-2"><Check size={18} className="shrink-0 text-[#FFDF80]" strokeWidth={3} /> Pixels Meta/TikTok et catalogue XML</li>
+                </ul>
+                <Link
+                  href="/inscription"
+                  className="mt-8 block w-full text-center rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFC83D] py-3.5 font-bold text-sm text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D] transition-transform hover:-translate-y-0.5 lg:mt-auto"
+                >
+                  Passer à Pro+
                 </Link>
               </div>
             </div>

@@ -35,8 +35,11 @@ function ExploreProductSheet({
 }) {
   const { product, shop, imageUrl } = item;
   const effectivePlan = getEffectivePlan(shop.plan, shop.planExpiresAt);
+  const productImages = product.imageUrls?.length ? product.imageUrls : imageUrl ? [imageUrl] : [];
   const dragStartYRef = useRef<number | null>(null);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isNavigating, setIsNavigating] = useState(false);
+  const activeImageUrl = productImages[activeImageIndex] ?? imageUrl;
 
   const handleDragStart = (event: React.PointerEvent<HTMLDivElement>) => {
     dragStartYRef.current = event.clientY;
@@ -71,7 +74,7 @@ function ExploreProductSheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby="explore-product-title"
-        className="relative max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-[30px] border-[2.5px] border-ink bg-[#FFFBF2] pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-[0_-12px_48px_rgba(15,30,61,0.25)] animate-slide-up sm:rounded-[30px] md:max-w-3xl md:border md:border-[#E2E8F0] md:bg-white md:pb-0 md:shadow-2xl"
+        className="relative max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-[30px] border-[2.5px] border-ink bg-[#FFFBF2] pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-[0_-12px_48px_rgba(15,30,61,0.25)] animate-slide-up sm:rounded-[30px] md:grid md:h-[min(88dvh,820px)] md:max-h-[calc(100dvh-40px)] md:max-w-6xl md:grid-rows-[auto_minmax(0,1fr)_auto] md:overflow-hidden md:border md:border-[#E2E8F0] md:bg-white md:pb-0 md:shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
         <div
@@ -93,16 +96,40 @@ function ExploreProductSheet({
             className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-ink bg-white text-2xl font-medium leading-none text-ink active:scale-90 md:border md:border-[#E2E8F0] md:hover:bg-[#F8FAFC]"
           >×</button>
         </div>
-        <div className="p-4 sm:p-5 md:grid md:grid-cols-[1fr_1fr] md:gap-6 md:p-6">
-          <div className="overflow-hidden rounded-[22px] border-2 border-ink bg-white shadow-[3px_3px_0_#0F1E3D] md:h-[340px] md:rounded-2xl md:border md:border-[#E2E8F0] md:shadow-none">
-            <ProductImageFrame imageUrl={imageUrl} alt={product.name} wax={WAX_PATTERNS[0]} height={300} loading="eager" desktopClean fillContainer />
+        <div className="p-4 sm:p-5 md:grid md:min-h-0 md:grid-cols-[minmax(0,1.08fr)_minmax(330px,0.92fr)] md:gap-8 md:px-8 md:py-6 lg:gap-10 lg:px-10">
+          <div className="flex flex-col gap-3 md:min-h-0">
+            <div className="relative h-[300px] overflow-hidden rounded-[22px] border-2 border-ink bg-white shadow-[3px_3px_0_#0F1E3D] md:min-h-0 md:flex-1 md:rounded-[26px] md:border-0 md:bg-[#F4F0E7] md:p-2 md:shadow-inner">
+              <ProductImageFrame imageUrl={activeImageUrl} alt={product.name} wax={WAX_PATTERNS[0]} height={480} loading="eager" desktopClean fillContainer />
+              {productImages.length > 1 && (
+                <span className="absolute bottom-4 right-4 rounded-full border border-[#0F1E3D]/10 bg-white/95 px-3 py-1.5 text-xs font-black text-[#0F1E3D] shadow-sm">
+                  {activeImageIndex + 1} / {productImages.length}
+                </span>
+              )}
+            </div>
+            {productImages.length > 1 && (
+              <div className="hidden gap-2.5 overflow-x-auto md:flex" aria-label="Photos du produit">
+                {productImages.map((src, index) => (
+                  <button
+                    key={`${product.id}-image-${index}`}
+                    type="button"
+                    onClick={() => setActiveImageIndex(index)}
+                    aria-label={`Afficher la photo ${index + 1}`}
+                    aria-pressed={activeImageIndex === index}
+                    className={`h-[66px] w-[66px] shrink-0 overflow-hidden rounded-xl border-2 bg-white p-1 transition-colors ${activeImageIndex === index ? "border-[#0E7C66]" : "border-[#E2E8F0] hover:border-[#0E7C66]/50"}`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={src} alt="" loading="lazy" className="h-full w-full rounded-lg object-contain" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-          <div className="px-1 pb-2 pt-5 md:flex md:flex-col md:p-0">
+          <div className="px-1 pb-2 pt-5 md:flex md:min-h-0 md:flex-col md:overflow-y-auto md:overscroll-contain md:pr-2 md:pt-1">
             <div className="mb-2 flex items-start justify-between gap-3">
               <h2 id="explore-product-title" className="font-bricolage text-2xl font-black leading-tight text-ink">{product.name}</h2>
               {shop.category && <span className="shrink-0 rounded-full border border-ink/20 bg-[#FFC83D]/50 px-3 py-1 text-[10px] font-black text-ink">{shop.category}</span>}
             </div>
-            <PriceDisplay amount={product.price} className="text-[30px] leading-tight text-[#C8265A] md:text-2xl" />
+            <PriceDisplay amount={product.price} className="text-[30px] leading-tight text-[#C8265A] md:text-[34px]" />
             {product.description && (
               <section className="mt-5 border-t border-ink/10 pt-4" aria-label="Description du produit">
                 <div className="mb-2.5 flex items-center gap-2">
@@ -993,6 +1020,7 @@ export default function ExplorerFeed({
 
         {selectedProduct && (
           <ExploreProductSheet
+            key={selectedProduct.product.id}
             item={selectedProduct}
             onClose={() => setSelectedProduct(null)}
             onOpenShop={() => {
