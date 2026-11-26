@@ -88,14 +88,14 @@ export default function ConnexionForm({ sessionNotice = false }: { sessionNotice
               <JaymaLogo />
               <span className="font-bricolage text-xl font-black tracking-tight text-white">Jaaymaa</span>
             </div>
-            <h2 className="mt-8 font-bricolage text-3xl font-black leading-tight tracking-tight text-white">
+            <h2 className="mt-8 font-bricolage text-3xl font-black leading-tight tracking-tight text-white lg:text-[42px] xl:text-[48px]">
               Gère ta boutique en ligne depuis un seul espace.
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-[#C3CCE6]">
               Retrouve tes commandes en temps réel, mets à jour ton catalogue et partage ton lien en un clic.
             </p>
           </div>
-          <div className="relative z-10 space-y-3 border-t border-white/10 pt-6 text-xs text-[#C3CCE6]">
+          <div className="relative z-10 space-y-3 border-t border-white/10 pt-6 text-xs text-[#C3CCE6] lg:text-sm">
             <p className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-[#FFC83D]" /> Suivi instantané des commandes</p>
             <p className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-[#0E7C66]" /> Paiements Wave, Orange Money &amp; espèces</p>
             <p className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-[#C8265A]" /> QR code HD prêt à partager</p>
@@ -152,9 +152,9 @@ export default function ConnexionForm({ sessionNotice = false }: { sessionNotice
                   </div>
                 )}
                 <div>
-                  <label className="block text-xs font-bold mb-1.5" style={{ color: "#3F4B69" }}>Numéro de téléphone</label>
+                  <label className="block text-xs font-bold mb-1.5 md:text-sm" style={{ color: "#3F4B69" }}>Numéro de téléphone</label>
                   <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-medium" style={{ color: "#3F4B69" }}>+221</span>
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-medium md:text-base" style={{ color: "#3F4B69" }}>+221</span>
                     <input
                       name="phone"
                       type="tel"
@@ -164,14 +164,14 @@ export default function ConnexionForm({ sessionNotice = false }: { sessionNotice
                       onChange={(e) => setPhone(e.target.value)}
                       disabled={isLoading}
                       placeholder="77 123 45 67"
-                      className="w-full pl-14 pr-4 py-3.5 rounded-2xl text-sm font-medium outline-none border-[2.5px] border-ink focus:border-sun disabled:opacity-80 md:rounded-xl md:border md:border-[#CBD5E1] md:focus:border-[#0F1E3D] md:focus:ring-2 md:focus:ring-[#0F1E3D]/10"
+                      className="w-full pl-14 pr-4 py-3.5 rounded-2xl text-sm font-medium outline-none border-[2.5px] border-ink focus:border-sun disabled:opacity-80 md:rounded-xl md:border md:border-[#CBD5E1] md:text-base md:focus:border-[#0F1E3D] md:focus:ring-2 md:focus:ring-[#0F1E3D]/10"
                       style={{ backgroundColor: "#fff", color: "#0F1E3D" }}
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold mb-1.5" style={{ color: "#3F4B69" }}>Mot de passe</label>
+                  <label className="block text-xs font-bold mb-1.5 md:text-sm" style={{ color: "#3F4B69" }}>Mot de passe</label>
                   <input
                     name="password"
                     type="password"
@@ -180,7 +180,7 @@ export default function ConnexionForm({ sessionNotice = false }: { sessionNotice
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     disabled={isLoading}
-                    className="w-full px-4 py-3.5 rounded-2xl text-sm font-medium outline-none border-[2.5px] border-ink focus:border-sun disabled:opacity-80 md:rounded-xl md:border md:border-[#CBD5E1] md:focus:border-[#0F1E3D] md:focus:ring-2 md:focus:ring-[#0F1E3D]/10"
+                    className="w-full px-4 py-3.5 rounded-2xl text-sm font-medium outline-none border-[2.5px] border-ink focus:border-sun disabled:opacity-80 md:rounded-xl md:border md:border-[#CBD5E1] md:text-base md:focus:border-[#0F1E3D] md:focus:ring-2 md:focus:ring-[#0F1E3D]/10"
                     style={{ backgroundColor: "#fff", color: "#0F1E3D" }}
                   />
                 </div>
@@ -194,7 +194,7 @@ export default function ConnexionForm({ sessionNotice = false }: { sessionNotice
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full py-4 rounded-full font-bold text-sm border-[2.5px] border-ink bg-[#FFC83D] text-[#0F1E3D] shadow-[4px_4px_0_#0F1E3D] flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-80 md:rounded-xl md:border md:border-ink/15 md:shadow-sm md:hover:bg-[#ffcf54] md:hover:shadow"
+                  className="w-full py-4 rounded-full font-bold text-sm border-[2.5px] border-ink bg-[#FFC83D] text-[#0F1E3D] shadow-[4px_4px_0_#0F1E3D] flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-80 md:rounded-xl md:border md:border-ink/15 md:bg-[#FFC83D] md:text-[#0F1E3D] md:text-base lg:text-lg md:shadow-sm md:hover:bg-[#FFD24D] md:hover:shadow"
                 >
                   {isLoading ? (
                     <>
@@ -208,12 +208,12 @@ export default function ConnexionForm({ sessionNotice = false }: { sessionNotice
               </div>
             </form>
 
-            <p className="text-center text-sm font-medium text-[#FFE3EC] md:text-[#64748B] md:text-xs">
+            <p className="text-center text-sm font-medium text-[#FFE3EC] md:text-[#64748B] md:text-sm">
               Mot de passe oublié ? Écris-nous sur WhatsApp, on t&apos;aide.
             </p>
 
             <div className="mt-6 text-center md:border-t md:border-[#E2E8F0] md:pt-5">
-              <Link href="/inscription" className="text-sm font-bold underline underline-offset-2 text-white md:text-[#0F1E3D] md:hover:text-[#0E7C66]">
+              <Link href="/inscription" className="text-sm font-bold underline underline-offset-2 text-white md:text-base md:text-[#0F1E3D] md:hover:text-[#0E7C66]">
                 Pas encore inscrit(e) ? Créer ma boutique
               </Link>
             </div>
