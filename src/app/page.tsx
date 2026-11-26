@@ -3,6 +3,9 @@ import { ArrowRight, BellRing, Check, Clock3, CreditCard, Smartphone } from "luc
 import { getCurrentSellerId } from "@/lib/auth";
 import { getPublicFeatures } from "@/services/admin.service";
 import TicketCard from "@/components/TicketCard";
+import ProductImageFrame, { WAX_PATTERNS } from "@/components/ProductImageFrame";
+import PriceDisplay from "@/components/PriceDisplay";
+import { exploreProducts } from "@/services/product.service";
 
 export const metadata = {
   title: "Jaaymaa — Ta boutique en ligne, en un lien",
@@ -62,10 +65,18 @@ const WAX_STYLES = [
 ];
 
 export default async function LandingPage() {
-  const [sellerId, explorerEnabled] = await Promise.all([
+  const [sellerId, explorerEnabled, productResults] = await Promise.all([
     getCurrentSellerId(),
     getPublicFeatures().then(({ explorerEnabled }) => explorerEnabled).catch(() => true),
+    exploreProducts({ page: 1, limit: 6 }).catch(() => ({ items: [], hasNextPage: false })),
   ]);
+  const showcaseProducts = productResults.items.slice(0, 3);
+  const showcaseShop = showcaseProducts[0]?.shop;
+  const marketProducts = productResults.items.slice(3, 6);
+  const marketPreview = marketProducts.length > 0 ? marketProducts : showcaseProducts;
+  const marketShop = marketPreview.length > 0 && marketPreview.every(({ shop }) => shop.id === marketPreview[0].shop.id)
+    ? marketPreview[0].shop
+    : undefined;
 
   return (
     <>
@@ -415,9 +426,8 @@ export default async function LandingPage() {
               </div>
             </div>
 
-            {/* Right Column (Tickets showcase from SVG - Non-overlapping layout) */}
+            {/* Right Column: real public products from the marketplace */}
             <div className="col-span-5 flex flex-col items-center justify-center py-6">
-              {/* Card 1: Awa Couture Store Ticket (-rotate-2) */}
               <div className="w-full max-w-[480px] -rotate-2 transition-transform hover:rotate-0 duration-300">
                 <TicketCard
                   bg="#FFFBF2"
@@ -428,38 +438,46 @@ export default async function LandingPage() {
                 >
                   <div className="p-7">
                     <h2 className="font-bricolage text-[32px] font-black leading-tight text-[#0F1E3D]">
-                      Awa Couture
+                      Produits à découvrir
                     </h2>
-                    <p className="mt-1 text-[18px] font-bold text-[#0E7C66]">
-                      jaayma.sn/awa-couture
+                    <p className="mt-1 truncate text-[15px] font-bold text-[#0E7C66]">
+                      Les produits publiés par les boutiques Jaaymaa
                     </p>
 
-                    {/* 3 Products Row */}
                     <div className="mt-6 grid grid-cols-3 gap-3.5">
-                      {/* Product 1 */}
-                      <div>
-                        <div className="h-[120px] w-full rounded-[22px] border-[2.5px] border-[#0F1E3D] wax-soleil" />
-                        <p className="mt-2.5 truncate text-[14px] font-bold text-[#0F1E3D]">Boubou brodé</p>
-                        <p className="text-[15px] font-black text-[#C8265A]">18 500 F</p>
-                      </div>
-                      {/* Product 2 */}
-                      <div>
-                        <div className="h-[120px] w-full rounded-[22px] border-[2.5px] border-[#0F1E3D] wax-losange" />
-                        <p className="mt-2.5 truncate text-[14px] font-bold text-[#0F1E3D]">Ensemble bazin</p>
-                        <p className="text-[15px] font-black text-[#C8265A]">25 000 F</p>
-                      </div>
-                      {/* Product 3 */}
-                      <div>
-                        <div className="h-[120px] w-full rounded-[22px] border-[2.5px] border-[#0F1E3D] wax-hibiscus" />
-                        <p className="mt-2.5 truncate text-[14px] font-bold text-[#0F1E3D]">Robe en wax</p>
-                        <p className="text-[15px] font-black text-[#C8265A]">12 000 F</p>
-                      </div>
+                      {showcaseProducts.map(({ product, shop, imageUrl }, index) => (
+                        <Link
+                          key={product.id}
+                          href={`/${shop.slug}?product=${encodeURIComponent(product.id)}`}
+                          className="group min-w-0"
+                        >
+                          <div className="overflow-hidden rounded-[18px] border-[1.5px] border-[#0F1E3D]/15 bg-white transition-transform group-hover:-translate-y-1">
+                            <ProductImageFrame
+                              imageUrl={imageUrl}
+                              alt={product.name}
+                              wax={WAX_PATTERNS[index % WAX_PATTERNS.length]}
+                              height={112}
+                              loading={index === 0 ? "eager" : "lazy"}
+                              fetchPriority={index === 0 ? "high" : "auto"}
+                              desktopClean
+                            />
+                          </div>
+                          <p className="mt-2 truncate text-[13px] font-bold text-[#0F1E3D]">{product.name}</p>
+                          <PriceDisplay amount={product.price} className="text-[13px] font-black text-[#C8265A]" />
+                          <p className="truncate text-[10px] font-medium text-[#5B6785]">{shop.name}</p>
+                        </Link>
+                      ))}
+                      {showcaseProducts.length === 0 && (
+                        <p className="col-span-3 rounded-2xl bg-[#F5F0E6] px-4 py-8 text-center text-sm font-medium text-[#5B6785]">
+                          Les produits apparaîtront ici dès qu’une boutique en publiera.
+                        </p>
+                      )}
                     </div>
                   </div>
                 </TicketCard>
               </div>
 
-              {/* Card 2: Notification Ticket (Placed below Card 1 with slight offset, rotate-2, NO OVERLAPPING) */}
+              {/* Compact shop card backed by the same public catalog */}
               <div className="w-full max-w-[380px] mt-4 self-end rotate-2 transition-transform hover:rotate-0 duration-300">
                 <TicketCard
                   bg="#FFFBF2"
@@ -468,29 +486,24 @@ export default async function LandingPage() {
                   teethHeight={14}
                   className="w-full"
                 >
-                  <div className="flex items-center justify-between p-4">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFD98A] font-bricolage text-[16px] font-black text-[#0F1E3D]">
-                        MD
+                  {showcaseShop ? (
+                    <Link href={`/${showcaseShop.slug}`} className="flex items-center justify-between gap-4 p-4">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-[2px] border-[#0F1E3D]/15 bg-[#FFC83D] font-bricolage text-base font-black text-[#0F1E3D]">
+                          {showcaseShop.name.slice(0, 2).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate font-bricolage text-[17px] font-black leading-tight text-[#0F1E3D]">{showcaseShop.name}</p>
+                          <p className="truncate text-[12px] font-medium text-[#5B6785]">
+                            {[showcaseShop.category, showcaseShop.area || showcaseShop.quartier].filter(Boolean).join(" · ")}
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="font-bricolage text-[18px] font-black leading-tight text-[#0F1E3D]">
-                          Moussa Diop
-                        </p>
-                        <p className="text-[13px] font-medium text-[#5B6785]">
-                          Boubou brodé, sac
-                        </p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-bricolage text-[19px] font-black text-[#0F1E3D]">
-                        28 000 F
-                      </p>
-                      <span className="inline-block -rotate-4 rounded-md border-2 border-[#C8265A] bg-[#FFFBF2] px-2 py-0.5 text-[11px] font-black tracking-wider text-[#C8265A]">
-                        NOUVELLE
-                      </span>
-                    </div>
-                  </div>
+                      <span className="shrink-0 rounded-full bg-[#0E7C66] px-4 py-2 text-xs font-black text-white">Visiter</span>
+                    </Link>
+                  ) : (
+                    <div className="p-4 text-sm font-medium text-[#5B6785]">Les boutiques Jaaymaa à découvrir.</div>
+                  )}
                 </TicketCard>
               </div>
             </div>
@@ -541,30 +554,48 @@ export default async function LandingPage() {
                       <div className="flex items-center justify-between gap-3 border-b border-[#0F1E3D]/10 pb-4">
                         <div className="flex min-w-0 items-center gap-3">
                           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-[#0F1E3D] bg-[#FFC83D] font-bricolage text-sm font-black text-[#0F1E3D]">
-                            BK
+                            {marketShop?.name.slice(0, 2).toUpperCase() ?? "JM"}
                           </div>
                           <div className="min-w-0">
-                            <p className="truncate font-bricolage text-base font-black text-[#0F1E3D]">Bijoux de Khady</p>
-                            <p className="mt-0.5 truncate text-xs font-medium text-[#5B6785]">Argent, Plateau</p>
+                            <p className="truncate font-bricolage text-base font-black text-[#0F1E3D]">{marketShop?.name ?? "Produits des boutiques locales"}</p>
+                            <p className="mt-0.5 truncate text-xs font-medium text-[#5B6785]">
+                              {marketShop
+                                ? [marketShop.category, marketShop.area || marketShop.quartier].filter(Boolean).join(" · ")
+                                : "Produits publiés par les boutiques"}
+                            </p>
                           </div>
                         </div>
-                        <span className="shrink-0 rounded-full bg-[#0E7C66]/10 px-2.5 py-1 text-xs font-black text-[#0E7C66]">★ 4.9</span>
+                        <span className="shrink-0 rounded-full bg-[#0E7C66]/10 px-2.5 py-1 text-xs font-black text-[#0E7C66]">
+                          {marketPreview.length} article{marketPreview.length > 1 ? "s" : ""}
+                        </span>
                       </div>
                       <div className="mt-4 grid grid-cols-3 gap-3">
-                        {WAX_STYLES.map((w, index) => (
-                          <div
-                            key={index}
-                            aria-hidden="true"
-                            className="h-24 rounded-2xl border-2 border-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] sm:h-28"
-                            style={{
-                              backgroundColor: w.bg,
-                              backgroundImage: w.losange
-                                ? "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='24'%3E%3Cpolygon points='18,3 31,12 18,21 5,12' fill='%23FFC83D'/%3E%3C/svg%3E\")"
-                                : w.inner,
-                              backgroundSize: w.losange ? "36px 24px" : "40px 40px",
-                            }}
-                          />
+                        {marketPreview.map(({ product, shop, imageUrl }, index) => (
+                          <Link
+                            key={product.id}
+                            href={`/${shop.slug}?product=${encodeURIComponent(product.id)}`}
+                            className="group min-w-0"
+                          >
+                            <div className="overflow-hidden rounded-2xl border border-[#0F1E3D]/15 bg-white transition-transform group-hover:-translate-y-0.5">
+                              <ProductImageFrame
+                                imageUrl={imageUrl}
+                                alt={product.name}
+                                wax={WAX_PATTERNS[index % WAX_PATTERNS.length]}
+                                height={104}
+                                loading="lazy"
+                                desktopClean
+                              />
+                            </div>
+                            <p className="mt-2 truncate text-xs font-bold text-[#0F1E3D]">{product.name}</p>
+                            <PriceDisplay amount={product.price} className="text-[11px] font-black text-[#C8265A]" />
+                            <p className="truncate text-[10px] font-medium text-[#5B6785]">{shop.name}</p>
+                          </Link>
                         ))}
+                        {marketPreview.length === 0 && (
+                          <p className="col-span-3 rounded-2xl bg-[#F5F0E6] px-4 py-8 text-center text-sm font-medium text-[#5B6785]">
+                            Les produits publiés apparaîtront dans cet aperçu.
+                          </p>
+                        )}
                       </div>
                     </div>
                   </TicketCard>
@@ -630,61 +661,54 @@ export default async function LandingPage() {
         </section>
 
         {/* ─── COMMENT ÇA MARCHE ─── */}
-        <section id="comment-ca-marche" className="relative z-10 border-b-[3px] border-[#0F1E3D] bg-[#FFFBF2] px-6 py-14 sm:px-10 lg:px-12 lg:py-16 xl:py-20">
+        <section id="comment-ca-marche" className="relative z-10 border-b border-[#0F1E3D]/10 bg-[#FFFBF2] px-6 py-12 sm:px-10 lg:px-12 lg:py-14">
           <div className="mx-auto max-w-[1280px]">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div className="grid gap-4 lg:grid-cols-[1fr_0.65fr] lg:items-end">
               <div>
-                <p className="text-xs font-black uppercase tracking-[0.18em] text-[#C8265A]">Simple &amp; rapide</p>
-                <h2 className="mt-3 font-bricolage text-4xl font-black tracking-tight text-[#0F1E3D] sm:text-5xl">
-                  Comment ça marche ?
+                <p className="text-xs font-black uppercase tracking-[0.16em] text-[#C8265A]">Simple &amp; rapide</p>
+                <h2 className="mt-2 font-bricolage text-3xl font-black tracking-tight text-[#0F1E3D] sm:text-4xl xl:text-[42px]">
+                  Ta boutique, en trois étapes.
                 </h2>
               </div>
-              <p className="max-w-lg text-base font-medium leading-7 text-[#5B6785] xl:text-lg">
-                Trois étapes pour lancer ta boutique et vendre partout au Sénégal.
+              <p className="max-w-lg text-sm font-medium leading-6 text-[#5B6785] sm:text-base lg:justify-self-end">
+                Du premier produit à la première commande, tout se passe au même endroit.
               </p>
             </div>
 
-            <div className="mt-9 grid grid-cols-1 gap-5 lg:mt-11 lg:grid-cols-3 lg:gap-6">
+            <div className="mt-8 grid grid-cols-1 gap-7 border-t border-[#0F1E3D]/12 pt-7 sm:grid-cols-3 sm:gap-0">
               {[
                 {
                   step: "01",
                   title: "Crée ta boutique",
-                  desc: "Choisis ton nom, ta couleur et personnalise ton lien en moins de 2 minutes.",
-                  bg: "#FFFBF2",
+                  desc: "Choisis ton nom, configure ta boutique et récupère ton lien à partager.",
                 },
                 {
                   step: "02",
                   title: "Ajoute tes produits",
-                  desc: "Photos, prix en FCFA, tailles et stock. Tout est pensé pour aller vite.",
-                  bg: "#FFFBF2",
+                  desc: "Publie tes photos, tes prix et les détails utiles à tes clients.",
                 },
                 {
                   step: "03",
-                  title: "Partage ton lien",
-                  desc: "Sur WhatsApp, TikTok ou Instagram. Tes clients commandent directement.",
-                  bg: "#FFFBF2",
+                  title: "Reçois les commandes",
+                  desc: "Partage ton lien et retrouve les commandes dans ton espace vendeur.",
                 },
               ].map((item) => (
-                <TicketCard
+                <div
                   key={item.step}
-                  bg={item.bg}
-                  shadowOffset={4}
-                  roundedTop="rounded-t-[24px]"
-                  teethHeight={14}
+                  className="sm:border-l sm:border-[#0F1E3D]/12 sm:px-7 sm:first:border-l-0 sm:first:pl-0 sm:last:pr-0"
                 >
-                    <div className="p-6 xl:p-7">
-                    <span className="inline-flex items-center gap-2 rounded-full border-2 border-[#0F1E3D] bg-[#FFC83D] px-3.5 py-1 text-xs font-black text-[#0F1E3D]">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#C8265A]" />
-                      Étape {item.step}
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FFC83D] font-bricolage text-sm font-black text-[#0F1E3D]">
+                      {item.step}
                     </span>
-                    <h3 className="mt-4 font-bricolage text-xl font-black text-[#0F1E3D] xl:text-2xl">
-                      {item.title}
-                    </h3>
-                    <p className="mt-2 text-sm font-medium leading-6 text-[#5B6785] xl:text-base">
-                      {item.desc}
-                    </p>
                   </div>
-                </TicketCard>
+                  <h3 className="mt-4 font-bricolage text-lg font-black text-[#0F1E3D] xl:text-xl">
+                      {item.title}
+                  </h3>
+                  <p className="mt-2 max-w-sm text-sm font-medium leading-6 text-[#5B6785]">
+                      {item.desc}
+                  </p>
+                </div>
               ))}
             </div>
           </div>

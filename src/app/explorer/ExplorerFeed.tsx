@@ -187,9 +187,7 @@ export default function ExplorerFeed({
   const [loadError, setLoadError] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<ExploreItem | null>(null);
   const spotlightShop = view === "shops" ? shops[0] : products[0]?.shop ?? shops[0];
-  const spotlightRating = typeof spotlightShop?.rating === "number" && Number.isFinite(spotlightShop.rating) && spotlightShop.rating > 0
-    ? new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(spotlightShop.rating)
-    : null;
+  const spotlightProduct = view === "products" ? products[0] : undefined;
 
   const cacheRef = useRef<Map<string, { products: ExploreItem[]; shops: Shop[]; hasNextPage: boolean }>>(new Map());
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -295,10 +293,10 @@ export default function ExplorerFeed({
   };
 
   return (
-    <div className="min-h-screen pb-20 sm:pb-24 md:pb-16 bg-[#FFC83D]">
+    <div className="min-h-screen bg-[#FFC83D] pb-20 sm:pb-24 md:bg-[#F5F3ED] md:pb-16">
       {/* ─── DESKTOP HEADER (Identique au design jaayma-desktop.svg - 02 Explorer) ─── */}
-      <header className="hidden md:block w-full border-b-[2.5px] border-[#0F1E3D] bg-[#FFC83D]">
-        <nav className="mx-auto flex max-w-[1280px] items-center justify-between px-12 py-5">
+      <header className="hidden w-full border-b border-[#E7E2D9] bg-[#FFFBF2] md:block">
+        <nav className="mx-auto flex max-w-[1200px] items-center justify-between px-10 py-4">
           <Link href="/" className="flex items-center gap-3">
             <svg width={34} height={34} viewBox="0 0 120 120" fill="none">
               <path d="M38 4H82A34 34 0 0 1 116 38V82A34 34 0 0 1 82 116H10A6 6 0 0 1 4 110V38A34 34 0 0 1 38 4Z" fill="#0F1E3D" />
@@ -323,16 +321,16 @@ export default function ExplorerFeed({
             </svg>
           </Link>
 
-          <div className="flex items-center gap-9 text-[17px] font-semibold text-[#0F1E3D]">
-            <Link href="/explorer" className="text-[#0F1E3D] font-bold">Explorer</Link>
-            <Link href="/#comment-ca-marche" className="hover:opacity-75 transition-opacity">Comment ça marche</Link>
-            <Link href="/#tarifs" className="hover:opacity-75 transition-opacity">Tarifs</Link>
+          <div className="flex items-center gap-8 text-sm font-semibold text-[#46536F]">
+            <Link href="/explorer" className="font-bold text-[#0E7C66]">Explorer</Link>
+            <Link href="/#comment-ca-marche" className="transition-colors hover:text-[#0F1E3D]">Comment ça marche</Link>
+            <Link href="/#tarifs" className="transition-colors hover:text-[#0F1E3D]">Tarifs</Link>
           </div>
 
           <div className="flex items-center gap-4">
             <Link
               href="/connexion"
-              className="rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] px-6 py-2.5 font-bold text-[15px] text-[#0F1E3D] shadow-[3.5px_3.5px_0_#0F1E3D] transition-transform hover:-translate-y-0.5"
+              className="rounded-xl border border-[#D8D2C6] bg-white px-5 py-2.5 text-sm font-bold text-[#0F1E3D] transition-colors hover:bg-[#F5F3ED]"
             >
               Connexion
             </Link>
@@ -341,28 +339,26 @@ export default function ExplorerFeed({
       </header>
 
       {/* ─── DESKTOP HERO (Identique à jaayma-desktop.svg - 02 Explorer) ─── */}
-      <section className="hidden md:block relative overflow-hidden bg-[#FFC83D] border-b-[2.5px] border-[#0F1E3D]">
-        <div className="mx-auto max-w-[1280px] px-12 py-10 grid grid-cols-12 gap-10 items-center">
-          {/* Left Column */}
-          <div className="col-span-7">
-            <h1 className="font-bricolage text-[58px] xl:text-[68px] font-black leading-[1.0] text-[#0F1E3D] tracking-[-0.02em]">
-              Ce que tu veux,<br />livré chez toi.
+      <section className="hidden border-b border-[#E7E2D9] bg-[#FFFBF2] md:block">
+        <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-10 px-10 py-11 lg:grid-cols-[1fr_0.82fr] lg:gap-16">
+          <div>
+            <p className="text-xs font-black uppercase tracking-[0.16em] text-[#0E7C66]">Le marché Jaaymaa</p>
+            <h1 className="mt-3 font-bricolage text-[46px] font-black leading-[1.03] tracking-[-0.025em] text-[#0F1E3D] xl:text-[56px]">
+              Trouve tes<br />prochains coups de cœur.
             </h1>
-            {/* Pink squiggly underline from SVG */}
-            <svg className="w-80 h-4 my-2.5" viewBox="0 0 360 16" fill="none">
-              <path d="M0 8 Q45 0 90 8 T180 8 T270 8 T360 8" stroke="#C8265A" strokeWidth="6" strokeLinecap="round" />
-            </svg>
+            <p className="mt-4 max-w-xl text-base leading-7 text-[#5B6785]">
+              Des produits de boutiques sénégalaises, réunis au même endroit.
+            </p>
 
-            {/* Big Search Bar from SVG */}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
                 loadResults({ view, category: selectedCat, query, page: 1 });
               }}
-              className="mt-6 flex items-center w-full max-w-[620px] rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-2 pl-5 shadow-[4px_4px_0_#0F1E3D]"
+              className="mt-6 flex w-full max-w-[620px] items-center gap-3 rounded-2xl border border-[#E2DDD3] bg-white p-1.5 pl-4 shadow-sm"
             >
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0F1E3D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 mr-3">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#5B6785" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
                 <circle cx="11" cy="11" r="6.5" />
                 <path d="M16 16l5 5" />
               </svg>
@@ -377,79 +373,88 @@ export default function ExplorerFeed({
                     loadResults({ view, category: selectedCat, query: val, page: 1 });
                   }, 400);
                 }}
-                placeholder="Robes, bijoux, baskets..."
-                className="w-full bg-transparent text-[18px] font-semibold text-[#0F1E3D] outline-none placeholder:text-[#5B6785]"
+                placeholder="Rechercher un produit ou une boutique"
+                className="w-full bg-transparent py-2.5 text-sm font-medium text-[#0F1E3D] outline-none placeholder:text-[#8A91A3]"
               />
               <button
                 type="submit"
                 disabled={isLoading}
-                className="shrink-0 rounded-full bg-[#0F1E3D] px-7 py-3 font-bold text-[16px] text-[#FFC83D] transition-transform hover:scale-[1.02] active:scale-95 flex items-center gap-2"
+                className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#0E7C66] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#0B6957] disabled:opacity-70"
               >
-                {isLoading && <JaaymaLoader variant="mini" size={20} />}
-                <span>Chercher</span>
+                {isLoading && <JaaymaLoader variant="mini" size={18} />}
+                Chercher
               </button>
             </form>
 
-            {/* Category Pills with SVG matching colors */}
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              {[
-                { label: "Mode", bg: "#C8265A", text: "#fff" },
-                { label: "Beauté", bg: "#0E7C66", text: "#fff" },
-                { label: "Maison", bg: "#0F1E3D", text: "#fff" },
-                { label: "Bijoux", bg: "#FFFBF2", text: "#0F1E3D" },
-                { label: "Alimentation", bg: "#FFFBF2", text: "#0F1E3D" },
-                { label: "Tous", bg: "#FFC83D", text: "#0F1E3D" },
-              ].map((pill) => {
-                const isSelected = selectedCat.toLowerCase() === pill.label.toLowerCase();
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              {CATEGORIES.map((category) => {
+                const active = selectedCat.toLowerCase() === category.toLowerCase();
                 return (
                   <button
-                    key={pill.label}
+                    key={category}
                     type="button"
-                    onClick={() => handleCategoryClick(pill.label)}
-                    className="rounded-full border-[2.5px] border-[#0F1E3D] px-5 py-2 text-[15px] font-bold shadow-[3px_3px_0_#0F1E3D] transition-transform hover:-translate-y-0.5 active:translate-y-0"
-                    style={{
-                      backgroundColor: isSelected ? "#0F1E3D" : pill.bg,
-                      color: isSelected ? "#FFC83D" : pill.text,
-                    }}
+                    onClick={() => handleCategoryClick(category)}
+                    className={`rounded-full border px-4 py-1.5 text-xs font-bold transition-colors ${
+                      active
+                        ? "border-[#0E7C66] bg-[#0E7C66] text-white"
+                        : "border-[#E2DDD3] bg-white text-[#46536F] hover:border-[#0E7C66]/40 hover:text-[#0E7C66]"
+                    }`}
                   >
-                    {pill.label}
+                    {category}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Right Column: boutique réelle issue des résultats */}
-          <div className="col-span-5 flex justify-end">
-            <div className="relative w-[440px] xl:w-[476px] h-[340px] rounded-[32px] border-[2.5px] border-[#0F1E3D] wax-soleil shadow-[6px_6px_0_#0F1E3D] p-6 flex flex-col justify-between">
-              <div>
-                <span className="inline-block rounded-full border-[2.5px] border-[#0F1E3D] bg-[#C8265A] px-5 py-2 text-[15px] font-black text-white shadow-[3px_3px_0_#0F1E3D]">
-                  À découvrir
-                </span>
+          <div className="flex justify-end">
+            <div className="w-full max-w-[430px] rounded-[26px] border border-[#E7E2D9] bg-white p-4 shadow-sm">
+              <div className="mb-3 flex items-center justify-between gap-4 px-1">
+                <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#69738A]">
+                  {spotlightProduct ? "À découvrir" : "Boutique à découvrir"}
+                </p>
+                {spotlightProduct?.shop.category && (
+                  <span className="rounded-full bg-[#EAF4F0] px-3 py-1 text-[11px] font-bold text-[#0E7C66]">
+                    {spotlightProduct.shop.category}
+                  </span>
+                )}
               </div>
-
-              <div className="rounded-[26px] border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-4 shadow-[4px_4px_0_#0F1E3D] flex items-center justify-between">
-                <div className="flex items-center gap-3.5">
-                  <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFC83D] font-bricolage text-[18px] font-black text-[#0F1E3D]">
-                    {spotlightShop?.logoKey ? (
-                      <Image src={getImageUrl(spotlightShop.logoKey)!} alt={`Logo ${spotlightShop.name}`} width={56} height={56} className="h-full w-full bg-white object-contain" unoptimized />
-                    ) : (
-                      spotlightShop?.name.slice(0, 2).toUpperCase() ?? "SN"
-                    )}
+              {spotlightProduct ? (
+                <button type="button" onClick={() => openProduct(spotlightProduct)} className="block w-full text-left">
+                  <div className="h-[230px] overflow-hidden rounded-2xl bg-[#F5F3ED]">
+                    <ProductImageFrame imageUrl={spotlightProduct.imageUrl} alt={spotlightProduct.product.name} wax={WAX_PATTERNS[0]} height={230} loading="eager" fillContainer desktopClean />
+                  </div>
+                  <div className="flex items-start justify-between gap-4 px-1 pb-1 pt-4">
+                    <div className="min-w-0">
+                      <p className="line-clamp-2 font-bricolage text-lg font-black leading-snug text-[#0F1E3D]">
+                        {spotlightProduct.product.name}
+                      </p>
+                      <p className="mt-1 truncate text-sm text-[#69738A]">
+                        {spotlightProduct.shop.name}{spotlightProduct.shop.area ? ` · ${spotlightProduct.shop.area}` : ""}
+                      </p>
+                    </div>
+                    <PriceDisplay amount={spotlightProduct.product.price} className="shrink-0 text-base text-[#C8265A]" />
+                  </div>
+                </button>
+              ) : spotlightShop ? (
+                <Link href={`/${spotlightShop.slug}`} className="flex min-h-[270px] items-center gap-5 rounded-2xl bg-[#F5F3ED] p-6">
+                  <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white font-bricolage text-xl font-black text-[#0F1E3D]">
+                    {spotlightShop.logoKey ? (
+                      <Image src={getImageUrl(spotlightShop.logoKey)!} alt={`Logo ${spotlightShop.name}`} width={80} height={80} className="h-full w-full object-contain" unoptimized />
+                    ) : spotlightShop.name.slice(0, 2).toUpperCase()}
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate font-bricolage text-[21px] font-black leading-tight text-[#0F1E3D]">
-                      {spotlightShop?.name ?? "Boutiques sénégalaises"}
-                    </p>
-                    <p className="text-[14px] font-medium text-[#5B6785] line-clamp-1">
-                      {spotlightShop
-                        ? [spotlightShop.headline || spotlightShop.category, spotlightShop.area || spotlightShop.quartier].filter(Boolean).join(" · ") || "Boutique à découvrir sur Jaayma"
-                        : "Mode, beauté, maison et artisanat"}
+                    <p className="font-bricolage text-xl font-black text-[#0F1E3D]">{spotlightShop.name}</p>
+                    <p className="mt-2 line-clamp-2 text-sm leading-6 text-[#69738A]">
+                      {[spotlightShop.headline, spotlightShop.area || spotlightShop.quartier].filter(Boolean).join(" · ")}
                     </p>
                   </div>
+                </Link>
+              ) : (
+                <div className="flex min-h-[270px] items-center justify-center rounded-2xl bg-[#F5F3ED] px-8 text-center text-sm text-[#69738A]">
+                  Les produits disponibles apparaîtront ici.
                 </div>
-                {spotlightRating && <p className="shrink-0 text-right text-[17px] font-black text-[#0F1E3D]">★ {spotlightRating}</p>}
-              </div>
+              )}
             </div>
           </div>
         </div>
@@ -577,30 +582,30 @@ export default function ExplorerFeed({
       </div>
 
       {/* ─── MAIN FEED (Desktop & Mobile) ─── */}
-      <main className="mx-auto max-w-2xl px-5 md:max-w-[1280px] md:px-12 md:pt-10">
+      <main className="mx-auto max-w-2xl px-5 md:max-w-[1200px] md:px-10 md:pt-8">
         {/* Desktop Feed Header with View Switcher */}
-        <div className="mb-8 hidden md:flex items-center justify-between gap-4">
+        <div className="mb-6 hidden items-center justify-between gap-4 md:flex">
           <div>
-            <h2 className="font-bricolage font-black text-[32px] tracking-tight text-[#0F1E3D]">
+            <h2 className="font-bricolage text-[26px] font-black tracking-tight text-[#0F1E3D]">
               {view === "shops"
                 ? query ? `Boutiques pour « ${query} »` : "Toutes les boutiques"
                 : selectedCat !== "Tous" ? selectedCat : query ? `Résultats pour « ${query} »` : "Près de toi"}
             </h2>
-            <p className="text-sm font-medium text-[#5B6785] mt-0.5">
+            <p className="mt-1 text-sm font-medium text-[#69738A]">
               {view === "shops"
                 ? `${shops.length} boutique${shops.length > 1 ? "s" : ""} disponible${shops.length > 1 ? "s" : ""}`
                 : `${products.length} produit${products.length > 1 ? "s" : ""} disponible${products.length > 1 ? "s" : ""}`}
             </p>
           </div>
           <div className="flex items-center gap-3">
-            <div className="inline-flex items-center rounded-full border-[2.5px] border-[#0F1E3D] bg-[#0F1E3D] p-1 shadow-[3px_3px_0_#0F1E3D]">
+            <div className="inline-flex items-center rounded-xl border border-[#E2DDD3] bg-white p-1">
               <button
                 type="button"
                 onClick={() => handleViewChange("products")}
                 className={`rounded-full px-5 py-2 text-xs font-black transition-all ${
                   view === "products"
-                    ? "bg-[#FFC83D] text-[#0F1E3D]"
-                    : "text-white hover:text-[#FFC83D]"
+                    ? "bg-[#0E7C66] text-white"
+                    : "text-[#69738A] hover:text-[#0F1E3D]"
                 }`}
               >
                 Produits ({products.length})
@@ -610,8 +615,8 @@ export default function ExplorerFeed({
                 onClick={() => handleViewChange("shops")}
                 className={`rounded-full px-5 py-2 text-xs font-black transition-all ${
                   view === "shops"
-                    ? "bg-[#FFC83D] text-[#0F1E3D]"
-                    : "text-white hover:text-[#FFC83D]"
+                    ? "bg-[#0E7C66] text-white"
+                    : "text-[#69738A] hover:text-[#0F1E3D]"
                 }`}
               >
                 Boutiques ({shops.length})
@@ -671,18 +676,18 @@ export default function ExplorerFeed({
             </button>
           </div>
         ) : view === "products" ? (
-          <div className={`grid grid-cols-2 gap-3 transition-opacity duration-150 sm:grid-cols-2 md:grid-cols-3 md:gap-6 ${isLoading ? "opacity-60" : "opacity-100"}`}>
+          <div className={`grid grid-cols-2 gap-3 transition-opacity duration-150 sm:grid-cols-2 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4 ${isLoading ? "opacity-60" : "opacity-100"}`}>
             {products.map(({ product, shop, imageUrl }, i) => (
               <div
                 key={product.id}
                 onClick={() => openProduct({ product, shop, imageUrl })}
-                className="hidden md:flex group relative flex-col justify-between overflow-hidden rounded-[26px] border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] text-left shadow-[5px_5px_0_#0F1E3D] transition-all duration-200 hover:-translate-y-1.5 hover:shadow-[7px_7px_0_#0F1E3D] cursor-pointer"
+                className="group relative hidden cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-[#E7E2D9] bg-white text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md md:flex"
               >
                 {/* Top Image Frame with Wax pattern fallback */}
-                <div className="p-3 pb-0">
-                  <div className="relative overflow-hidden rounded-[20px] border-[2px] border-[#0F1E3D] bg-white">
+                <div className="p-2 pb-0">
+                  <div className="relative overflow-hidden rounded-xl bg-[#F5F3ED]">
                     {shop.category && (
-                      <span className="absolute top-2.5 left-2.5 z-10 rounded-full border-[1.5px] border-[#0F1E3D] bg-[#FFFBF2]/95 backdrop-blur-sm px-3 py-1 text-[11px] font-black uppercase tracking-wider text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D]">
+                      <span className="absolute left-2.5 top-2.5 z-10 rounded-full border border-white/80 bg-white/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#46536F] backdrop-blur-sm">
                         {shop.category}
                       </span>
                     )}
@@ -701,19 +706,19 @@ export default function ExplorerFeed({
                 </div>
 
                 {/* Card Content */}
-                <div className="p-4 pt-3.5 flex flex-col flex-1 justify-between">
+                <div className="flex flex-1 flex-col justify-between p-3.5 pt-3">
                   <div>
-                    <h3 className="font-bricolage font-black text-[#0F1E3D] text-[18px] leading-snug line-clamp-2 min-h-[44px] group-hover:text-[#C8265A] transition-colors">
+                    <h3 className="line-clamp-2 min-h-[40px] font-bricolage text-base font-bold leading-snug text-[#0F1E3D] transition-colors group-hover:text-[#0E7C66]">
                       {product.name}
                     </h3>
-                    <PriceDisplay amount={product.price} className="mt-2 text-[26px] font-black leading-tight text-[#0F1E3D]" />
+                    <PriceDisplay amount={product.price} className="mt-1.5 text-[22px] leading-tight text-[#0F1E3D]" />
                   </div>
 
                   {/* Seller & CTA bar */}
-                  <div className="mt-4 pt-3 border-t-[2px] border-[#0F1E3D]/12 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="mt-3 flex items-center justify-between gap-3 border-t border-[#EEEAE3] pt-3">
+                    <div className="flex min-w-0 items-center gap-2">
                       <div
-                        className="relative h-8 w-8 shrink-0 overflow-visible rounded-full border-[1.5px] border-[#0F1E3D] font-bold text-[11px] flex items-center justify-center text-[#0F1E3D]"
+                        className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-visible rounded-full border border-[#E7E2D9] font-bold text-[11px] text-[#0F1E3D]"
                         style={{ backgroundColor: i % 3 === 0 ? "#FFC83D" : i % 3 === 1 ? "#F8C9D8" : "#CFEFE6" }}
                       >
                         <div className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-full">
@@ -726,12 +731,12 @@ export default function ExplorerFeed({
                         <ShopVerificationBadge plan={getEffectivePlan(shop.plan, shop.planExpiresAt)} size={15} />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#5B6785] leading-none">Vendu par</p>
-                        <p className="truncate font-bricolage font-bold text-xs text-[#0F1E3D] leading-tight mt-0.5">{shop.name}</p>
+                        <p className="text-[10px] font-medium leading-none text-[#7A8295]">Vendu par</p>
+                        <p className="mt-0.5 truncate text-xs font-semibold leading-tight text-[#46536F]">{shop.name}</p>
                       </div>
                     </div>
 
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full border-[1.5px] border-[#0F1E3D] bg-[#FFC83D] px-3 py-1 font-bricolage text-[11px] font-black text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] group-hover:bg-[#0F1E3D] group-hover:text-[#FFC83D] transition-colors">
+                    <span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[#0E7C66] transition-colors group-hover:text-[#C8265A]">
                       Voir <ArrowRight size={12} strokeWidth={2.5} />
                     </span>
                   </div>
@@ -799,8 +804,8 @@ export default function ExplorerFeed({
         )}
 
         {view === "shops" && shops.length > 0 && (
-          <div className={`grid grid-cols-1 gap-4 transition-opacity duration-150 sm:grid-cols-2 md:grid-cols-3 md:gap-6 ${isLoading ? "opacity-60" : "opacity-100"}`}>
-            {/* Desktop card for shops (Mobile-inspired high-craft neo-brutalist) */}
+          <div className={`grid grid-cols-1 gap-4 transition-opacity duration-150 sm:grid-cols-2 md:grid-cols-2 md:gap-5 lg:grid-cols-3 ${isLoading ? "opacity-60" : "opacity-100"}`}>
+            {/* Desktop shop cards */}
             {shops.map((shop, index) => {
               const effectivePlan = getEffectivePlan(shop.plan, shop.planExpiresAt);
               const deliveryFees = shop.deliveryZones?.map((zone) => zone.fee) ?? [];
@@ -814,13 +819,13 @@ export default function ExplorerFeed({
                     onFocus={() => { void router.prefetch(`/${shop.slug}`); }}
                     onTouchStart={() => { void router.prefetch(`/${shop.slug}`); }}
                     onClick={() => sessionStorage.setItem("jaayma:explorer-return", String(Date.now()))}
-                    className="group flex flex-col justify-between rounded-[26px] border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-6 shadow-[5px_5px_0_#0F1E3D] transition-all duration-200 hover:-translate-y-1.5 hover:shadow-[7px_7px_0_#0F1E3D]"
+                    className="group flex flex-col justify-between rounded-2xl border border-[#E7E2D9] bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
                   >
                     <div>
                       {/* Top Shop Info */}
                       <div className="flex items-start gap-4">
                         <div
-                          className="relative h-16 w-16 shrink-0 overflow-visible rounded-2xl border-[2.5px] border-[#0F1E3D] bg-white font-bricolage font-black text-2xl text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D]"
+                          className="relative h-14 w-14 shrink-0 overflow-visible rounded-xl border border-[#E7E2D9] bg-[#F5F3ED] font-bricolage text-xl font-black text-[#0F1E3D]"
                           style={{ backgroundColor: index % 3 === 0 ? "#FFC83D" : index % 3 === 1 ? "#F8C9D8" : "#CFEFE6" }}
                         >
                           <div className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-2xl bg-white">
@@ -835,7 +840,7 @@ export default function ExplorerFeed({
 
                         <div className="min-w-0 flex-1">
                           <div className="flex items-baseline justify-between gap-2">
-                            <h3 className="truncate font-bricolage text-[20px] font-black leading-tight text-[#0F1E3D] group-hover:text-[#C8265A] transition-colors">
+                            <h3 className="truncate font-bricolage text-lg font-bold leading-tight text-[#0F1E3D] transition-colors group-hover:text-[#0E7C66]">
                               {shop.name}
                             </h3>
                             <div className="text-right shrink-0">
@@ -846,20 +851,20 @@ export default function ExplorerFeed({
                             </div>
                           </div>
 
-                          <p className="mt-1.5 text-xs text-[#46536F] line-clamp-2 leading-relaxed">
+                          <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#69738A]">
                             {shop.headline || shop.description || "Découvrez la boutique et commandez en quelques clics."}
                           </p>
 
                           {/* Chips */}
                           <div className="mt-2.5 flex flex-wrap gap-1.5">
                             {shop.category && (
-                              <span className="rounded-full border-[1.5px] border-[#0F1E3D]/30 bg-[#FFC83D]/45 px-2.5 py-0.5 text-[10px] font-extrabold text-[#0F1E3D]">
+                              <span className="rounded-full bg-[#F5F3ED] px-2.5 py-1 text-[10px] font-bold text-[#46536F]">
                                 {shop.category}
                               </span>
                             )}
                             {(shop.area || shop.quartier) && (
-                              <span className="rounded-full border-[1.5px] border-[#0F1E3D]/20 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#0F1E3D] flex items-center gap-1">
-                                <MapPin size={11} className="text-[#C8265A]" />
+                              <span className="flex items-center gap-1 rounded-full bg-[#F5F3ED] px-2.5 py-1 text-[10px] font-medium text-[#69738A]">
+                                <MapPin size={11} className="text-[#0E7C66]" />
                                 <span>{shop.area || shop.quartier}</span>
                               </span>
                             )}
@@ -869,7 +874,7 @@ export default function ExplorerFeed({
                     </div>
 
                     {/* Bottom Preview + CTA */}
-                    <div className="mt-5 flex items-center justify-between border-t-[2px] border-[#0F1E3D]/12 pt-4">
+                    <div className="mt-5 flex items-center justify-between border-t border-[#EEEAE3] pt-4">
                       <div className="flex items-center gap-2">
                         {shop.products && shop.products.length > 0 ? (
                           <div className="flex -space-x-2">
@@ -879,7 +884,7 @@ export default function ExplorerFeed({
                               return (
                                 <div
                                   key={product.id}
-                                  className="h-9 w-9 overflow-hidden rounded-full border-2 border-[#0F1E3D] bg-white shadow-[1.5px_1.5px_0_#0F1E3D]"
+                                  className="h-9 w-9 overflow-hidden rounded-full border border-white bg-white shadow-sm"
                                   style={{ zIndex: 3 - productIndex }}
                                 >
                                   {imageUrl ? (
@@ -899,7 +904,7 @@ export default function ExplorerFeed({
                         </span>
                       </div>
 
-                      <span className="inline-flex items-center gap-1.5 rounded-full border-[2px] border-[#0F1E3D] bg-[#FFC83D] px-4 py-1.5 font-bricolage text-xs font-black text-[#0F1E3D] shadow-[2.5px_2.5px_0_#0F1E3D] group-hover:bg-[#0F1E3D] group-hover:text-[#FFC83D] transition-colors">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0E7C66] transition-colors group-hover:text-[#C8265A]">
                         Visiter <ArrowRight size={13} strokeWidth={2.5} />
                       </span>
                     </div>
