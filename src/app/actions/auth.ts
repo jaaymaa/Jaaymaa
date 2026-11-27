@@ -3,6 +3,10 @@
 import { normalizePhone } from "@/lib/phone";
 import { setSessionCookie, clearSessionCookie } from "@/lib/auth";
 import { registerUser, loginUser } from "@/services/auth.service";
+import { createShop } from "@/services/shop.service";
+import { isAvailableSlug, suggestSlug } from "@/lib/slug";
+import { getDb, shops } from "@/db";
+import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import {
@@ -23,7 +27,9 @@ export async function registerSeller(
 ): Promise<AuthResult> {
   const rawPhone = formData.get("phone") as string;
   const password = formData.get("password") as string;
-  const name = (formData.get("name") as string) || "Vendeur";
+  const shopName = (formData.get("shopName") as string)?.trim() || "";
+  const rawSlug = (formData.get("slug") as string)?.trim() || "";
+  const name = (formData.get("name") as string)?.trim() || shopName || "Vendeur";
 
   if (!rawPhone || !password) {
     return { error: "Tous les champs sont obligatoires." };
@@ -41,6 +47,30 @@ export async function registerSeller(
   try {
     const res = await registerUser({ phone, password, name });
     if (res?.token) {
+      if (res?.user?.id && shopName) {
+        try {
+          const baseSlug = suggestSlug(rawSlug || shopName) || "ma-boutique";
+          let slug = isAvailableSlug(baseSlug) ? baseSlug : `${baseSlug}-${Math.floor(100 + Math.random() * 900)}`;
+          const db = await getDb();
+          let counter = 1;
+          while (await db.select({ id: shops.id }).from(shops).where(eq(shops.slug, slug)).get()) {
+            slug = `${baseSlug}-${counter}`;
+            counter++;
+          }
+          await createShop(
+            {
+              name: shopName,
+              slug,
+              whatsapp: phone,
+            },
+            res.user.id,
+            db
+          );
+        } catch (shopErr) {
+          console.error("Erreur création boutique lors de l'inscription:", shopErr);
+        }
+      }
+
       await setSessionCookie(res.token);
       return { success: true };
     }
