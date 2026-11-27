@@ -77,7 +77,7 @@ export default function ConnexionForm({ sessionNotice = false }: { sessionNotice
             </Link>
             <Link href="/" className="inline-flex items-center gap-3 active:scale-95 transition-transform">
               <JaymaLogo />
-              <span className="font-bricolage text-2xl font-black tracking-tight text-white">Jaaymaa</span>
+              <span className="font-bricolage text-2xl font-black tracking-tight text-white">jaayma</span>
             </Link>
           </div>
           <Link
@@ -88,121 +88,123 @@ export default function ConnexionForm({ sessionNotice = false }: { sessionNotice
           </Link>
         </div>
 
-        {/* Grille 2 colonnes desktop : Héro gauche + Carte crème droite */}
-        <div className="my-auto py-8 lg:py-6 grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] items-center gap-10 lg:gap-12">
+        {/* Grille responsive : Héro gauche (ou haut sur mobile) + Carte crème */}
+        <div className="my-auto py-6 sm:py-8 lg:py-6 grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] items-center gap-6 sm:gap-8 lg:gap-12">
           {/* Colonne gauche : Héro typo */}
-          <div>
-            <h1 className="font-bricolage font-black leading-[0.95] tracking-[-0.02em] text-white text-[clamp(2.7rem,7vw,5.75rem)]">
+          <div className="text-left">
+            <h1 className="font-bricolage font-black leading-[0.98] tracking-[-0.02em] text-white text-[38px] min-[360px]:text-[42px] sm:text-5xl lg:text-[clamp(2.7rem,7vw,5.75rem)]">
               Content de<br />
               <span className="text-[#FFC83D]">te revoir.</span>
             </h1>
-            <p className="mt-4 sm:mt-5 text-lg sm:text-xl lg:text-2xl font-medium text-[#FBE0EA]">
+            <p className="hidden lg:block mt-4 sm:mt-5 text-lg sm:text-xl lg:text-2xl font-medium text-[#FBE0EA]">
               Tes commandes t&apos;attendent.
             </p>
           </div>
 
-          {/* Colonne droite : Carte crème néo-brutaliste */}
-          <div className="w-full max-w-[464px] mx-auto lg:ml-auto lg:mr-0 rounded-[32px] border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-6 sm:p-8 shadow-[6px_6px_0_#0F1E3D]">
-            <h2 className="font-bricolage text-2xl sm:text-[30px] font-black text-[#0F1E3D] mb-5">
-              Connexion
-            </h2>
+          {/* Colonne droite : Carte crème néo-brutaliste (Écran 09 maquette) */}
+          <div className="w-full max-w-[344px] min-[400px]:max-w-[380px] sm:max-w-[420px] lg:max-w-[464px] mx-auto lg:ml-auto lg:mr-0">
+            <div className="rounded-[28px] border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-5 sm:p-7 lg:p-8 shadow-[5px_5px_0_#0F1E3D]">
+              <h2 className="hidden lg:block font-bricolage text-2xl sm:text-[30px] font-black text-[#0F1E3D] mb-5">
+                Connexion
+              </h2>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {sessionNotice && (
-                <div
-                  role="status"
-                  className="rounded-2xl border-2 px-4 py-3 text-sm font-medium bg-[#FEF3D6] border-[#D9A928] text-[#3F4B69]"
-                >
-                  Ta session a expiré. Reconnecte-toi pour retrouver ton espace vendeur.
+              <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4">
+                {sessionNotice && (
+                  <div
+                    role="status"
+                    className="rounded-2xl border-2 px-4 py-3 text-sm font-medium bg-[#FEF3D6] border-[#D9A928] text-[#3F4B69]"
+                  >
+                    Ta session a expiré. Reconnecte-toi pour retrouver ton espace vendeur.
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-[12.5px] sm:text-sm font-semibold text-[#5B6785] mb-1.5">
+                    Numéro de téléphone
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm sm:text-base font-bold text-[#0F1E3D]">
+                      +221
+                    </span>
+                    <input
+                      name="phone"
+                      type="tel"
+                      autoComplete="tel"
+                      required
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      disabled={isLoading}
+                      placeholder="77 123 45 67"
+                      className="w-full pl-16 pr-4 py-3 sm:py-3.5 rounded-2xl text-base font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-white text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] focus:border-[#C8265A] disabled:opacity-80 transition-all"
+                    />
+                  </div>
                 </div>
-              )}
 
-              <div>
-                <label className="block text-xs sm:text-sm font-semibold text-[#5B6785] mb-1.5">
-                  Numéro de téléphone
-                </label>
-                <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm sm:text-base font-bold text-[#0F1E3D]">
-                    +221
-                  </span>
+                <div>
+                  <label className="block text-[12.5px] sm:text-sm font-semibold text-[#5B6785] mb-1.5">
+                    Mot de passe
+                  </label>
                   <input
-                    name="phone"
-                    type="tel"
-                    autoComplete="tel"
+                    name="password"
+                    type="password"
+                    autoComplete="current-password"
                     required
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
                     disabled={isLoading}
-                    placeholder="77 123 45 67"
-                    className="w-full pl-16 pr-4 py-3.5 rounded-2xl text-base font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D] focus:border-[#C8265A] disabled:opacity-80 transition-all"
+                    placeholder="••••••••"
+                    className="w-full px-4 py-3 sm:py-3.5 rounded-2xl text-base font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-white text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] focus:border-[#C8265A] disabled:opacity-80 transition-all"
                   />
                 </div>
-              </div>
 
-              <div>
-                <label className="block text-xs sm:text-sm font-semibold text-[#5B6785] mb-1.5">
-                  Mot de passe
-                </label>
-                <input
-                  name="password"
-                  type="password"
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={isLoading}
-                  placeholder="••••••••"
-                  className="w-full px-4 py-3.5 rounded-2xl text-base font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D] focus:border-[#C8265A] disabled:opacity-80 transition-all"
-                />
-              </div>
+                {error && (
+                  <div className="px-4 py-3 rounded-xl border-2 border-[#C8265A] bg-[#C8265A]/10 text-[#C8265A] text-sm font-semibold">
+                    {error}
+                  </div>
+                )}
 
-              {error && (
-                <div className="px-4 py-3 rounded-xl border-2 border-[#C8265A] bg-[#C8265A]/10 text-[#C8265A] text-sm font-semibold">
-                  {error}
+                <div className="pt-2">
+                  <button
+                    type="submit"
+                    disabled={isLoading}
+                    className="w-full py-3.5 sm:py-4 rounded-full font-bricolage font-black text-base sm:text-lg border-[2.5px] border-[#0F1E3D] bg-[#FFC83D] text-[#0F1E3D] shadow-[4px_4px_0_#0F1E3D] hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2 transition-all disabled:opacity-80"
+                  >
+                    {isLoading ? (
+                      <>
+                        <JaaymaLoader variant="mini-ink" size={26} />
+                        <span>Connexion en cours...</span>
+                      </>
+                    ) : (
+                      "Se connecter"
+                    )}
+                  </button>
                 </div>
-              )}
-
-              <div className="pt-2">
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="w-full py-4 rounded-full font-bricolage font-black text-lg sm:text-xl border-[2.5px] border-[#0F1E3D] bg-[#FFC83D] text-[#0F1E3D] shadow-[4px_4px_0_#0F1E3D] hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2 transition-all disabled:opacity-80"
-                >
-                  {isLoading ? (
-                    <>
-                      <JaaymaLoader variant="mini-ink" size={28} />
-                      <span>Connexion en cours...</span>
-                    </>
-                  ) : (
-                    "Se connecter"
-                  )}
-                </button>
-              </div>
-            </form>
-
-            <div className="mt-6 text-center space-y-1">
-              <p className="text-sm font-bold text-[#0F1E3D]">
-                Mot de passe oublié ?
-              </p>
-              <p className="text-sm font-medium text-[#5B6785]">
-                Écris-nous sur WhatsApp, on t&apos;aide.
-              </p>
+              </form>
             </div>
 
-            <div className="mt-5 pt-4 border-t border-[#0F1E3D]/15 text-center">
-              <Link href="/inscription" className="text-sm font-bold text-[#0F1E3D] underline underline-offset-4 hover:text-[#C8265A] transition-colors">
-                Pas encore inscrit(e) ? Créer ma boutique
-              </Link>
+            {/* Assistance WhatsApp & Inscription sous la carte (fidèle Écran 09 maquette) */}
+            <div className="mt-5 text-center space-y-1">
+              <a
+                href="https://wa.me/221770000000?text=Bonjour%20Jaayma%2C%20j%27ai%20oubli%C3%A9%20mon%20mot%20de%20passe"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block text-[13.5px] font-semibold text-[#FFE3EC] hover:text-white transition-colors"
+              >
+                Mot de passe oublié ? Écris-nous<br />
+                <span className="underline underline-offset-2">sur WhatsApp, on t&apos;aide.</span>
+              </a>
+              <div className="pt-3">
+                <Link
+                  href="/inscription"
+                  className="text-xs sm:text-sm font-bold text-white/90 underline underline-offset-4 hover:text-[#FFC83D] transition-colors"
+                >
+                  Pas encore de compte ? Créer ma boutique
+                </Link>
+              </div>
             </div>
           </div>
         </div>
       </div>
-
-      {/* Bande wax unique en bas (masquée en mode desktop) */}
-      <div
-        className="relative z-10 w-full h-[31px] border-t-[3px] border-[#0F1E3D] wax-hibiscus shrink-0 md:hidden"
-        style={{ backgroundSize: "28px 28px" }}
-      />
     </div>
   );
 }

@@ -188,8 +188,6 @@ export default function CheckoutPage({
 
   return (
     <div className="relative isolate min-h-screen overflow-hidden bg-[#0F1E3D] pb-10 md:pb-16 selection:bg-[#FFC83D] selection:text-[#0F1E3D]">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 circle-grid-light opacity-70" />
-      
       {/* ─── HEADER ─── */}
       <div className="relative z-10 mx-auto max-w-xl px-5 pt-6 md:max-w-6xl md:px-8 md:pt-10">
         {/* Retour */}

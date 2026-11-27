@@ -94,9 +94,6 @@ export default async function OrderSuccessPage({
 
   return (
     <div className="min-h-screen bg-[#FFC83D] relative overflow-hidden flex flex-col justify-between py-6 sm:py-10 px-4 sm:px-6 md:px-10 selection:bg-[#0F1E3D] selection:text-[#FFC83D]">
-      {/* Texture d'arrière-plan cercles subtile */}
-      <div className="absolute inset-0 circle-grid-light opacity-70 pointer-events-none" />
-
       <AutoRefresh
         intervalMs={30000}
         stopIfFinished={currentStatus === "delivered" || currentStatus === "cancelled"}
