@@ -9,54 +9,14 @@ import { useState, useEffect } from "react";
 import { createOrder } from "../../actions/checkout";
 import { Trash2 } from "lucide-react";
 import ConfirmModal from "@/components/ConfirmModal";
+import TicketCard from "@/components/TicketCard";
 import { trackAnalyticsEvent } from "@/lib/analytics";
 import type { DeliveryZone } from "@/types/schema";
-
-/* ─── Ticket shape (haut du reçu sur mobile, carte propre sur desktop) ─── */
-function TicketShape({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="relative md:overflow-hidden md:rounded-2xl md:border md:border-[#0F1E3D] md:bg-[#FFFBF2] md:shadow-[5px_5px_0_#0F1E3D]">
-      {/* Dents de scie en haut (inversées) */}
-      <svg
-        viewBox="0 0 344 18"
-        preserveAspectRatio="none"
-        className="md:hidden"
-        style={{ width: "100%", height: 18, display: "block" }}
-      >
-        <path
-          d="M0 18H344V0L334.6 9L325.1 0L315.7 9L306.3 0L296.9 9L287.4 0L278.0 9L268.6 0L259.1 9L249.7 0L240.3 9L230.9 0L221.4 9L212.0 0L202.6 9L193.1 0L183.7 9L174.3 0L164.9 9L155.4 0L146.0 9L136.6 0L127.1 9L117.7 0L108.3 9L98.9 0L89.4 9L80.0 0L70.6 9L61.1 0L51.7 9L42.3 0L32.9 9L23.4 0L14.0 9L4.6 0L0 9Z"
-          fill="#FFFBF2"
-          stroke="#0F1E3D"
-          strokeWidth="2"
-          strokeLinejoin="round"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
-      <div className="bg-[#FFFBF2] md:bg-[#FFFBF2] md:p-2">{children}</div>
-      {/* Dents de scie en bas */}
-      <svg
-        viewBox="0 0 344 18"
-        preserveAspectRatio="none"
-        className="md:hidden"
-        style={{ width: "100%", height: 18, display: "block" }}
-      >
-        <path
-          d="M0 0H344V18L334.6 9L325.1 18L315.7 9L306.3 18L296.9 9L287.4 18L278.0 9L268.6 18L259.1 9L249.7 18L240.3 9L230.9 18L221.4 9L212.0 18L202.6 9L193.1 18L183.7 9L174.3 18L164.9 9L155.4 18L146.0 9L136.6 18L127.1 9L117.7 18L108.3 9L98.9 18L89.4 9L80.0 18L70.6 9L61.1 18L51.7 9L42.3 18L32.9 9L23.4 18L14.0 9L4.6 18L0 9Z"
-          fill="#FFFBF2"
-          stroke="#0F1E3D"
-          strokeWidth="2"
-          strokeLinejoin="round"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
-    </div>
-  );
-}
 
 /* ─── Divider pointillé ─── */
 function DottedDivider() {
   return (
-    <div className="my-3" style={{ borderTop: "1.5px dashed rgba(91,103,133,0.4)" }} />
+    <div className="my-3" style={{ borderTop: "1.5px dashed rgba(91,103,133,0.5)" }} />
   );
 }
 
@@ -77,6 +37,9 @@ export default function CheckoutPage({
   const [mounted, setMounted] = useState(false);
   const { items, shopId, getCartTotal, removeItem, clearCart } = useCartStore();
 
+  const [phone, setPhone] = useState("");
+  const [name, setName] = useState("");
+  const [address, setAddress] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [showClearCartModal, setShowClearCartModal] = useState(false);
@@ -143,17 +106,31 @@ export default function CheckoutPage({
       setError("Le panier ne correspond pas à cette boutique. Retourne à la boutique et ajoute de nouveau tes articles.");
       return;
     }
+
+    const formData = new FormData(e.currentTarget);
+    const customerPhone = phone.trim() || (formData.get("phone") as string)?.trim() || (formData.get("phone_mobile") as string)?.trim() || "";
+    const customerName = name.trim() || (formData.get("name") as string)?.trim() || (formData.get("name_mobile") as string)?.trim() || "";
+    const customerAddress = address.trim() || (formData.get("address") as string)?.trim() || (formData.get("address_mobile") as string)?.trim() || "";
+
+    if (!customerPhone) {
+      setError("Veuillez renseigner votre numéro de téléphone.");
+      return;
+    }
+    if (!customerAddress) {
+      setError("Veuillez renseigner votre quartier et point de repère pour la livraison.");
+      return;
+    }
+
     setIsSubmitting(true);
     setError("");
 
-    const formData = new FormData(e.currentTarget);
     const data = {
       shopId: shopId!,
-      deliveryZoneId: (formData.get("deliveryZoneId") as string) || "",
-      customerName: formData.get("name") as string,
-      customerPhone: formData.get("phone") as string,
-      customerAddress: formData.get("address") as string,
-      note: formData.get("note") as string,
+      deliveryZoneId: selectedDeliveryZoneId || (formData.get("deliveryZoneId") as string) || "",
+      customerName: customerName || "Client",
+      customerPhone: customerPhone,
+      customerAddress: customerAddress,
+      note: (formData.get("note") as string) || "",
       paymentMethod: paymentMethod as "wave" | "orange_money" | "cash",
       items: items.map((item) => ({
         productId: item.product.id,
@@ -199,65 +176,87 @@ export default function CheckoutPage({
         </Link>
       </div>
 
-      <form onSubmit={handleSubmit} className="relative z-10 mx-auto max-w-xl px-4 sm:px-5 md:max-w-6xl md:px-8 lg:grid lg:grid-cols-[1.05fr_0.95fr] lg:items-start lg:gap-12">
+      <form onSubmit={handleSubmit} className="relative z-10 mx-auto max-w-xl px-4 sm:px-5 md:max-w-6xl md:px-8">
         {/* Honeypot */}
         <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
 
-        {/* ─── COLONNE GAUCHE (Ta commande + Récapitulatif Articles) ─── */}
-        <div className="mb-6 lg:mb-0">
-          <h1 className="mb-1 font-bricolage font-black text-white text-[clamp(2.2rem,6vw,3.25rem)] leading-tight tracking-tight">
-            Ta commande
-          </h1>
-          <p className="mb-6 text-base text-[#9AA6C6]">Vérifie tout avant de confirmer.</p>
+        {/* ═════════════════════════════════════════════════════════════════
+            VUE MOBILE ULTRA-FIDÈLE (Écran 05 Maquette : Ticket Unique Reçu)
+            ═════════════════════════════════════════════════════════════════ */}
+        <div className="lg:hidden mx-auto max-w-[344px] min-[390px]:max-w-[380px] sm:max-w-[420px]">
+          <div className="mb-4 text-left">
+            <h1 className="font-bricolage font-black text-white text-[31px] min-[360px]:text-[34px] leading-[1.05] tracking-tight">
+              Ta commande
+            </h1>
+            <p className="mt-1 text-[13.5px] font-medium text-[#9AA6C6]">
+              Vérifie tout avant de confirmer.
+            </p>
+          </div>
 
-          <TicketShape>
-            <div className="px-5 sm:px-6 py-5">
-              {/* Entête ticket boutique */}
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-lg flex items-center justify-center bg-[#FFC83D] border border-[#0F1E3D]">
-                    <span className="font-bricolage font-black text-xs text-[#0F1E3D]">j</span>
+          {/* Ticket Reçu Unique Écran 05 */}
+          <TicketCard
+            className="w-full"
+            roundedTop="rounded-t-[22px]"
+            teethHeight={14}
+            shadowOffset={5}
+            bg="#FFFBF2"
+            borderColor="#0F1E3D"
+          >
+            <div className="px-4 min-[360px]:px-5 pt-4 pb-2">
+              {/* En-tête ticket : Logo Jaayma + Nom boutique + Réf */}
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  <div className="w-6 h-6 rounded-md flex items-center justify-center bg-[#FFC83D] border border-[#0F1E3D]">
+                    <span className="font-bricolage font-black text-[11px] text-[#0F1E3D]">j</span>
                   </div>
-                  <span className="font-bricolage font-black text-ink text-base">
+                  <span className="font-bricolage font-black text-[#0F1E3D] text-[15px] sm:text-base">
                     {shop.name}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowClearCartModal(true)}
-                  className="text-xs font-bold underline underline-offset-2 hover:opacity-80 transition-opacity"
-                  style={{ color: "#C8265A" }}
-                >
-                  Vider le panier
-                </button>
+                <div className="flex items-center gap-2">
+                  <span className="text-[12.5px] font-semibold text-[#5B6785]">
+                    JY-{shopSlug.slice(0, 4).toUpperCase()}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowClearCartModal(true)}
+                    className="text-[11px] font-bold text-[#C8265A] underline underline-offset-2 ml-1"
+                  >
+                    Vider
+                  </button>
+                </div>
               </div>
 
               <DottedDivider />
 
-              {/* Articles listés */}
-              <div className="space-y-3 py-1">
+              {/* Liste des articles */}
+              <div className="space-y-2.5 py-1">
                 {items.map((item) => {
                   const itemKey = `${item.product.id}-${item.optionsString || ""}`;
                   return (
-                    <div key={itemKey} className="flex items-start justify-between gap-3 text-sm">
+                    <div key={itemKey} className="flex items-start justify-between gap-2.5 text-sm">
                       <div className="min-w-0 flex-1">
-                        <p className="font-bold text-ink leading-snug">{item.product.name}</p>
-                        {item.optionsString && (
-                          <p className="text-xs font-semibold text-[#0E7C66] mt-0.5">{item.optionsString}</p>
-                        )}
-                        <p className="text-xs text-[#5B6785] mt-0.5">x{item.quantity}</p>
-                      </div>
-                      <div className="flex items-center gap-2.5 shrink-0">
-                        <p className="font-bricolage font-black text-ink text-sm sm:text-base">
-                          {formatFcfa(item.product.price * item.quantity)}
+                        <p className="font-bold text-[#0F1E3D] text-[14px] min-[360px]:text-[15px] leading-snug">
+                          {item.product.name}
                         </p>
+                        <div className="flex items-center gap-2 mt-0.5 text-[12px] text-[#5B6785]">
+                          {item.optionsString && (
+                            <span className="font-semibold text-[#0E7C66]">{item.optionsString}</span>
+                          )}
+                          <span>x{item.quantity}</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="font-bricolage font-black text-[#0F1E3D] text-[14px] min-[360px]:text-[15px]">
+                          {formatFcfa(item.product.price * item.quantity)}
+                        </span>
                         <button
                           type="button"
                           onClick={() => removeItem(item.product.id, item.optionsString)}
-                          aria-label={`Retirer ${item.product.name} du panier`}
-                          className="w-8 h-8 rounded-full flex items-center justify-center text-[#C8265A] hover:bg-[#C8265A]/10 transition-colors"
+                          aria-label={`Retirer ${item.product.name}`}
+                          className="w-5 h-5 rounded-full flex items-center justify-center text-[#C8265A] hover:bg-[#C8265A]/10 transition-colors"
                         >
-                          <Trash2 size={15} aria-hidden="true" />
+                          <Trash2 size={13} />
                         </button>
                       </div>
                     </div>
@@ -267,157 +266,383 @@ export default function CheckoutPage({
 
               <DottedDivider />
 
-              {/* Livraison */}
-              <div className="flex justify-between items-center py-1 text-sm font-semibold text-[#5B6785]">
-                <span>
-                  {selectedDeliveryZone ? `Livraison · ${selectedDeliveryZone.name}` : "Livraison"}
-                </span>
-                <span>
-                  {shop.deliveryZones.length > 0 && !selectedDeliveryZone ? "Choisis une zone" : deliveryFee === 0 ? "Gratuite" : formatFcfa(deliveryFee)}
+              {/* Frais de livraison */}
+              <div className="py-0.5 space-y-1.5">
+                <div className="flex justify-between items-center text-[13.5px] font-medium text-[#5B6785]">
+                  <span>Livraison</span>
+                  <span className="font-semibold">
+                    {shop.deliveryZones.length > 0 && !selectedDeliveryZone
+                      ? "Choisis une zone"
+                      : deliveryFee === 0
+                      ? "Gratuite"
+                      : formatFcfa(deliveryFee)}
+                  </span>
+                </div>
+                {shop.deliveryZones.length > 0 && (
+                  <select
+                    value={selectedDeliveryZoneId}
+                    onChange={(e) => setSelectedDeliveryZoneId(e.target.value)}
+                    className="w-full text-xs font-bold text-[#0F1E3D] bg-white border-[1.5px] border-[#0F1E3D] rounded-xl px-2.5 py-1.5 outline-none shadow-[2px_2px_0_#0F1E3D]"
+                  >
+                    {shop.deliveryZones.map((z) => (
+                      <option key={z.id} value={z.id}>
+                        {z.name} · {z.fee === 0 ? "Gratuit" : formatFcfa(z.fee)}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+
+              <DottedDivider />
+
+              {/* Total commande */}
+              <div className="flex items-center justify-between py-1">
+                <span className="font-bricolage font-bold text-base text-[#0F1E3D]">Total</span>
+                <span className="font-bricolage font-black text-[#0F1E3D] text-[26px] min-[360px]:text-[29px] tracking-tight">
+                  {formatFcfa(subtotal + deliveryFee)}
                 </span>
               </div>
 
               <DottedDivider />
 
-              {/* Total */}
-              <div className="flex items-center justify-between pt-1">
-                <span className="font-bricolage font-black text-lg text-ink">Total</span>
-                <span className="font-bricolage font-black text-ink text-2xl sm:text-3xl tracking-tight">
-                  {formatFcfa(subtotal + deliveryFee)}
-                </span>
+              {/* Coordonnées intégrées dans le ticket (Écran 05) */}
+              <div className="space-y-3 py-1">
+                <div>
+                  <label className="block text-[12px] font-semibold text-[#5B6785] mb-1">
+                    Téléphone
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[#0F1E3D]">
+                      +221
+                    </span>
+                    <input
+                      name="phone_mobile"
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="77 123 45 67"
+                      className="w-full pl-12 pr-3 py-2 rounded-xl text-sm font-semibold outline-none border-[1.5px] border-[#0F1E3D] bg-white text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[12px] font-semibold text-[#5B6785] mb-1">
+                    Nom complet
+                  </label>
+                  <input
+                    name="name_mobile"
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Prénom Nom"
+                    className="w-full px-3 py-2 rounded-xl text-sm font-semibold outline-none border-[1.5px] border-[#0F1E3D] bg-white text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[12px] font-semibold text-[#5B6785] mb-1">
+                    Quartier et point de repère
+                  </label>
+                  <textarea
+                    name="address_mobile"
+                    rows={2}
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder="Sacré-Cœur 3, près de la pharmacie…"
+                    className="w-full px-3 py-2 rounded-xl text-sm font-semibold outline-none border-[1.5px] border-[#0F1E3D] bg-white text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] resize-none"
+                  />
+                </div>
+              </div>
+
+              <DottedDivider />
+
+              {/* Mode de paiement sous forme de pilules (Écran 05) */}
+              <div className="py-1">
+                <label className="block text-[12px] font-semibold text-[#5B6785] mb-1.5">
+                  Paiement
+                </label>
+                <div className="flex gap-2">
+                  {PAYMENT_METHODS.map((pm) => {
+                    const selected = paymentMethod === pm.value;
+                    return (
+                      <button
+                        key={pm.value}
+                        type="button"
+                        onClick={() => setPaymentMethod(pm.value)}
+                        className={`flex-1 py-1.5 px-2 rounded-full text-xs font-bold border-[2px] border-[#0F1E3D] transition-all text-center ${
+                          selected
+                            ? "bg-[#FFC83D] text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D]"
+                            : "bg-transparent text-[#0F1E3D] opacity-80 hover:opacity-100"
+                        }`}
+                      >
+                        {pm.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
-          </TicketShape>
+          </TicketCard>
 
-          <p className="mt-4 text-xs font-bold text-[#9AA6C6] flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#0E7C66]" />
-            Paiement sécurisé par Wave ou Orange Money
-          </p>
+          {/* Erreur éventuelle mobile */}
+          {error && (
+            <div className="mt-4 p-3 rounded-xl border-2 border-[#C8265A] bg-[#C8265A]/20 text-[#FF85A5] text-xs font-semibold text-center">
+              {error}
+            </div>
+          )}
+
+          {/* Bouton Confirmer la commande (Écran 05) */}
+          <div className="mt-6 mb-8 text-center">
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full py-4 rounded-full font-bricolage font-black text-base text-[#0F1E3D] bg-[#FFC83D] border-[2.5px] border-[#0F1E3D] shadow-[4px_4px_0_#0F1E3D] hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center gap-2 disabled:opacity-75"
+            >
+              {isSubmitting ? (
+                <>
+                  <JaaymaLoader variant="mini-ink" size={24} />
+                  <span>Envoi de la commande…</span>
+                </>
+              ) : (
+                "Confirmer la commande"
+              )}
+            </button>
+            <p className="text-center text-xs text-[#9AA6C6] mt-2.5 font-medium">
+              {shop.name} recevra ta commande sur WhatsApp.
+            </p>
+          </div>
         </div>
 
-        {/* ─── COLONNE DROITE (Card Formulaire de livraison & Paiement) ─── */}
-        <div className="rounded-[28px] border-2 border-[#25365F] bg-[#101B3D] p-6 sm:p-8 text-white shadow-xl">
-          <h2 className="font-bricolage font-black text-xl sm:text-2xl text-white mb-6">
-            Coordonnées de livraison
-          </h2>
+        {/* ═════════════════════════════════════════════════════════════════
+            VUE DESKTOP (Split 2 colonnes : Reçu gauche + Carte Formulaire droite)
+            ═════════════════════════════════════════════════════════════════ */}
+        <div className="hidden lg:grid lg:grid-cols-[1.05fr_0.95fr] lg:items-start lg:gap-12">
+          {/* Colonne gauche : Récapitulatif Articles */}
+          <div className="mb-6 lg:mb-0">
+            <h1 className="mb-1 font-bricolage font-black text-white text-[clamp(2.2rem,6vw,3.25rem)] leading-tight tracking-tight">
+              Ta commande
+            </h1>
+            <p className="mb-6 text-base text-[#9AA6C6]">Vérifie tout avant de confirmer.</p>
 
-          <div className="space-y-4">
-            {shop.deliveryZones.length > 0 && (
-              <div>
-                <label htmlFor="deliveryZoneId" className="block text-xs font-bold uppercase tracking-wider text-[#9AA6C6] mb-1.5">
-                  Zone de livraison *
-                </label>
-                <select
-                  required
-                  id="deliveryZoneId"
-                  name="deliveryZoneId"
-                  value={selectedDeliveryZoneId}
-                  onChange={(event) => setSelectedDeliveryZoneId(event.target.value)}
-                  className="w-full rounded-2xl border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] px-4 py-3.5 text-sm sm:text-base font-bold text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D] outline-none focus:border-[#FFC83D]"
-                >
-                  {shop.deliveryZones.map((zone) => (
-                    <option key={zone.id} value={zone.id}>{zone.name} · {zone.fee === 0 ? "Gratuit" : formatFcfa(zone.fee)}</option>
-                  ))}
-                </select>
+            <TicketCard
+              className="w-full"
+              roundedTop="rounded-t-[24px]"
+              teethHeight={14}
+              shadowOffset={5}
+              bg="#FFFBF2"
+              borderColor="#0F1E3D"
+            >
+              <div className="px-6 py-5">
+                {/* Entête ticket boutique */}
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-7 h-7 rounded-lg flex items-center justify-center bg-[#FFC83D] border border-[#0F1E3D]">
+                      <span className="font-bricolage font-black text-xs text-[#0F1E3D]">j</span>
+                    </div>
+                    <span className="font-bricolage font-black text-ink text-base">
+                      {shop.name}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowClearCartModal(true)}
+                    className="text-xs font-bold underline underline-offset-2 hover:opacity-80 transition-opacity"
+                    style={{ color: "#C8265A" }}
+                  >
+                    Vider le panier
+                  </button>
+                </div>
+
+                <DottedDivider />
+
+                {/* Articles listés */}
+                <div className="space-y-3 py-1">
+                  {items.map((item) => {
+                    const itemKey = `${item.product.id}-${item.optionsString || ""}`;
+                    return (
+                      <div key={itemKey} className="flex items-start justify-between gap-3 text-sm">
+                        <div className="min-w-0 flex-1">
+                          <p className="font-bold text-ink leading-snug">{item.product.name}</p>
+                          {item.optionsString && (
+                            <p className="text-xs font-semibold text-[#0E7C66] mt-0.5">{item.optionsString}</p>
+                          )}
+                          <p className="text-xs text-[#5B6785] mt-0.5">x{item.quantity}</p>
+                        </div>
+                        <div className="flex items-center gap-2.5 shrink-0">
+                          <p className="font-bricolage font-black text-ink text-base">
+                            {formatFcfa(item.product.price * item.quantity)}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => removeItem(item.product.id, item.optionsString)}
+                            aria-label={`Retirer ${item.product.name} du panier`}
+                            className="w-8 h-8 rounded-full flex items-center justify-center text-[#C8265A] hover:bg-[#C8265A]/10 transition-colors"
+                          >
+                            <Trash2 size={15} aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <DottedDivider />
+
+                {/* Livraison */}
+                <div className="flex justify-between items-center py-1 text-sm font-semibold text-[#5B6785]">
+                  <span>
+                    {selectedDeliveryZone ? `Livraison · ${selectedDeliveryZone.name}` : "Livraison"}
+                  </span>
+                  <span>
+                    {shop.deliveryZones.length > 0 && !selectedDeliveryZone ? "Choisis une zone" : deliveryFee === 0 ? "Gratuite" : formatFcfa(deliveryFee)}
+                  </span>
+                </div>
+
+                <DottedDivider />
+
+                {/* Total */}
+                <div className="flex items-center justify-between pt-1">
+                  <span className="font-bricolage font-black text-lg text-ink">Total</span>
+                  <span className="font-bricolage font-black text-ink text-3xl tracking-tight">
+                    {formatFcfa(subtotal + deliveryFee)}
+                  </span>
+                </div>
               </div>
-            )}
+            </TicketCard>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#9AA6C6] mb-1.5">
-                Numéro de téléphone *
-              </label>
-              <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-[#0F1E3D]">
-                  +221
-                </span>
+            <p className="mt-4 text-xs font-bold text-[#9AA6C6] flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[#0E7C66]" />
+              Paiement sécurisé par Wave ou Orange Money
+            </p>
+          </div>
+
+          {/* Colonne droite : Card Formulaire de livraison & Paiement */}
+          <div className="rounded-[28px] border-2 border-[#25365F] bg-[#101B3D] p-6 sm:p-8 text-white shadow-xl">
+            <h2 className="font-bricolage font-black text-xl sm:text-2xl text-white mb-6">
+              Coordonnées de livraison
+            </h2>
+
+            <div className="space-y-4">
+              {shop.deliveryZones.length > 0 && (
+                <div>
+                  <label htmlFor="deliveryZoneId" className="block text-xs font-bold uppercase tracking-wider text-[#9AA6C6] mb-1.5">
+                    Zone de livraison *
+                  </label>
+                  <select
+                    id="deliveryZoneId"
+                    name="deliveryZoneId"
+                    value={selectedDeliveryZoneId}
+                    onChange={(event) => setSelectedDeliveryZoneId(event.target.value)}
+                    className="w-full rounded-2xl border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] px-4 py-3.5 text-sm sm:text-base font-bold text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D] outline-none focus:border-[#FFC83D]"
+                  >
+                    {shop.deliveryZones.map((zone) => (
+                      <option key={zone.id} value={zone.id}>{zone.name} · {zone.fee === 0 ? "Gratuit" : formatFcfa(zone.fee)}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#9AA6C6] mb-1.5">
+                  Numéro de téléphone *
+                </label>
+                <div className="relative">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-[#0F1E3D]">
+                    +221
+                  </span>
+                  <input
+                    name="phone"
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="77 123 45 67"
+                    className="w-full pl-16 pr-4 py-3.5 rounded-2xl text-base font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D] focus:border-[#FFC83D]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#9AA6C6] mb-1.5">
+                  Nom complet *
+                </label>
                 <input
-                  required
-                  name="phone"
-                  type="tel"
-                  placeholder="77 123 45 67"
-                  className="w-full pl-16 pr-4 py-3.5 rounded-2xl text-base font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D] focus:border-[#FFC83D]"
+                  name="name"
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Prénom Nom"
+                  className="w-full px-4 py-3.5 rounded-2xl text-base font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D] focus:border-[#FFC83D]"
                 />
               </div>
-            </div>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#9AA6C6] mb-1.5">
-                Nom complet *
-              </label>
-              <input
-                required
-                name="name"
-                type="text"
-                placeholder="Prénom Nom"
-                className="w-full px-4 py-3.5 rounded-2xl text-base font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D] focus:border-[#FFC83D]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#9AA6C6] mb-1.5">
-                Quartier et point de repère *
-              </label>
-              <textarea
-                required
-                name="address"
-                rows={2}
-                placeholder="Sacré-Cœur 3, près de la pharmacie…"
-                className="w-full px-4 py-3.5 rounded-2xl text-base font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D] focus:border-[#FFC83D] resize-none"
-              />
-            </div>
-
-            {/* Mode de paiement */}
-            <div className="pt-2">
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#9AA6C6] mb-2">
-                Paiement
-              </label>
-              <div className="grid grid-cols-3 gap-2.5">
-                {PAYMENT_METHODS.map((pm) => {
-                  const selected = paymentMethod === pm.value;
-                  return (
-                    <button
-                      key={pm.value}
-                      type="button"
-                      onClick={() => setPaymentMethod(pm.value)}
-                      className={`py-3 px-2 rounded-full text-xs sm:text-sm font-black border-[2.5px] border-[#0F1E3D] transition-all text-center ${
-                        selected
-                          ? "bg-[#FFC83D] text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D]"
-                          : "bg-[#FFFBF2] text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] opacity-90 hover:opacity-100"
-                      }`}
-                    >
-                      {pm.label}
-                    </button>
-                  );
-                })}
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#9AA6C6] mb-1.5">
+                  Quartier et point de repère *
+                </label>
+                <textarea
+                  name="address"
+                  rows={2}
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="Sacré-Cœur 3, près de la pharmacie…"
+                  className="w-full px-4 py-3.5 rounded-2xl text-base font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D] focus:border-[#FFC83D] resize-none"
+                />
               </div>
-            </div>
 
-            {/* Erreur éventuelle */}
-            {error && (
-              <div className="p-3.5 rounded-xl border-2 border-[#C8265A] bg-[#C8265A]/20 text-[#FF85A5] text-sm font-semibold">
-                {error}
+              {/* Mode de paiement */}
+              <div className="pt-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#9AA6C6] mb-2">
+                  Paiement
+                </label>
+                <div className="grid grid-cols-3 gap-2.5">
+                  {PAYMENT_METHODS.map((pm) => {
+                    const selected = paymentMethod === pm.value;
+                    return (
+                      <button
+                        key={pm.value}
+                        type="button"
+                        onClick={() => setPaymentMethod(pm.value)}
+                        className={`py-3 px-2 rounded-full text-xs sm:text-sm font-black border-[2.5px] border-[#0F1E3D] transition-all text-center ${
+                          selected
+                            ? "bg-[#FFC83D] text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D]"
+                            : "bg-[#FFFBF2] text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] opacity-90 hover:opacity-100"
+                        }`}
+                      >
+                        {pm.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            )}
 
-            {/* Bouton de confirmation */}
-            <div className="pt-4">
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full py-4.5 px-6 rounded-full font-bricolage font-black text-lg sm:text-xl text-[#0F1E3D] bg-[#FFC83D] border-[2.5px] border-[#0F1E3D] shadow-[4px_4px_0_#FFC83D] hover:shadow-[2px_2px_0_#FFC83D] hover:translate-x-0.5 hover:translate-y-0.5 active:translate-x-1 active:translate-y-1 transition-all flex items-center justify-center gap-2 disabled:opacity-75"
-              >
-                {isSubmitting ? (
-                  <>
-                    <JaaymaLoader variant="mini-ink" size={32} label="Envoi de la commande" />
-                    <span>Envoi de la commande…</span>
-                  </>
-                ) : (
-                  "Confirmer la commande"
-                )}
-              </button>
-              <p className="text-center text-xs text-[#9AA6C6] mt-3 font-medium">
-                {shop.name} recevra ta commande sur WhatsApp.
-              </p>
+              {/* Erreur éventuelle desktop */}
+              {error && (
+                <div className="p-3.5 rounded-xl border-2 border-[#C8265A] bg-[#C8265A]/20 text-[#FF85A5] text-sm font-semibold">
+                  {error}
+                </div>
+              )}
+
+              {/* Bouton de confirmation desktop */}
+              <div className="pt-4">
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="w-full py-4.5 px-6 rounded-full font-bricolage font-black text-lg sm:text-xl text-[#0F1E3D] bg-[#FFC83D] border-[2.5px] border-[#0F1E3D] shadow-[4px_4px_0_#FFC83D] hover:shadow-[2px_2px_0_#FFC83D] hover:translate-x-0.5 hover:translate-y-0.5 active:translate-x-1 active:translate-y-1 transition-all flex items-center justify-center gap-2 disabled:opacity-75"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <JaaymaLoader variant="mini-ink" size={32} label="Envoi de la commande" />
+                      <span>Envoi de la commande…</span>
+                    </>
+                  ) : (
+                    "Confirmer la commande"
+                  )}
+                </button>
+                <p className="text-center text-xs text-[#9AA6C6] mt-3 font-medium">
+                  {shop.name} recevra ta commande sur WhatsApp.
+                </p>
+              </div>
             </div>
           </div>
         </div>
