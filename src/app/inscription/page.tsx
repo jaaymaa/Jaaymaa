@@ -145,9 +145,6 @@ export default function InscriptionPage() {
 
           <div className="hidden lg:block" />
         </div>
-
-        {/* Bande wax unique en bas (1 seule rangée de vagues) */}
-        <div className="relative z-10 w-full h-[27px] border-t-[3px] border-[#0F1E3D] wax-vague shrink-0" />
       </div>
 
       {/* ─── COLONNE DROITE NUIT FULL-SCREEN (Formulaire Inscription & Boutique) ─── */}
