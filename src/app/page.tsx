@@ -37,10 +37,10 @@ function LogoMark({ size = 22 }: { size?: number }) {
   );
 }
 
-/*  SVG Wordmark "jaayma"  */
+/*  SVG Wordmark "jaaymaa"  */
 function Wordmark({ color = "#0F1E3D", size = 1 }: { color?: string; size?: number }) {
   return (
-    <svg width={Math.round(360 * size)} height={Math.round(88 * size)} viewBox="0 0 360 88" fill="none">
+    <svg width={Math.round(440 * size)} height={Math.round(88 * size)} viewBox="0 0 440 88" fill="none">
       <g stroke={color} strokeWidth="10" fill="none" strokeLinecap="round" strokeLinejoin="round">
         <path d="M22 20V64C22 78 16 84 8 84" />
         <circle cx="66" cy="40" r="20" />
@@ -51,11 +51,20 @@ function Wordmark({ color = "#0F1E3D", size = 1 }: { color?: string; size?: numb
         <path d="M234 20V60M234 33A13 13 0 0 1 260 33V60M260 33A13 13 0 0 1 286 33V60" />
         <circle cx="330" cy="40" r="20" />
         <path d="M350 20V60" />
+        <circle cx="390" cy="40" r="20" />
+        <path d="M410 20V60" />
       </g>
       <circle cx="22" cy="4" r="6.5" fill="#C8265A" />
     </svg>
   );
 }
+
+/*  Wax swatch  */
+const WAX_STYLES = [
+  { bg: "#0E7C66", inner: "radial-gradient(circle, #FFC83D 28%, transparent 28%), radial-gradient(circle, #C8265A 12%, transparent 12%)" },
+  { bg: "#0F1E3D", inner: "none", losange: true },
+  { bg: "#C8265A", inner: "radial-gradient(circle, transparent 37%, #FFC83D 37%, #FFC83D 55%, transparent 55%)" },
+];
 
 export default async function LandingPage() {
   const [sellerId, explorerEnabled, productResults, subscriptionPrices] = await Promise.all([
@@ -74,32 +83,32 @@ export default async function LandingPage() {
 
   return (
     <>
-      {/* ─── MOBILE LANDING (identique à la maquette) ─── */}
+      {/* ─── MOBILE LANDING (inchangé) ─── */}
       <div className="min-h-screen overflow-x-hidden md:hidden" style={{ backgroundColor: "#0E7C66" }}>
         <header className="flex min-h-screen flex-col" style={{ backgroundColor: "#0E7C66", minHeight: "100dvh" }}>
           {/*  NAVBAR  */}
           <nav
-            className="w-full px-5 pb-2 flex items-center justify-between max-w-sm sm:max-w-md mx-auto"
+            className="w-full px-5 pb-2 flex items-center justify-between max-w-2xl mx-auto"
             style={{ paddingTop: "calc(1.25rem + env(safe-area-inset-top))" }}
           >
-            <div className="flex items-center gap-2">
-              <LogoMark size={28} />
-              <Wordmark color="#fff" size={0.24} />
+            <div className="flex items-center gap-2.5">
+              <LogoMark size={30} />
+              <Wordmark color="#fff" size={0.28} />
             </div>
 
             {sellerId ? (
               <Link
                 href="/espace"
-                className="shrink-0 whitespace-nowrap rounded-full border-[2.5px] border-[#0F1E3D] px-4 py-1.5 text-xs font-black text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D] active:scale-95 transition-transform"
-                style={{ backgroundColor: "#FFC83D" }}
+                className="shrink-0 whitespace-nowrap rounded-full border-[2.5px] border-ink px-3 py-2.5 text-xs font-bold min-[360px]:px-5 min-[360px]:text-sm"
+                style={{ backgroundColor: "#FFC83D", color: "#0F1E3D", boxShadow: "3px 3px 0 #0F1E3D" }}
               >
                 Mon Espace
               </Link>
             ) : (
               <Link
                 href="/connexion"
-                className="shrink-0 whitespace-nowrap rounded-full border-[2.5px] border-[#0F1E3D] px-4 py-1.5 text-xs font-black text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D] active:scale-95 transition-transform"
-                style={{ backgroundColor: "#FFC83D" }}
+                className="shrink-0 whitespace-nowrap rounded-full border-[2.5px] border-ink px-3 py-2.5 text-xs font-bold min-[360px]:px-5 min-[360px]:text-sm"
+                style={{ backgroundColor: "#FFC83D", color: "#0F1E3D", boxShadow: "3px 3px 0 #0F1E3D" }}
               >
                 Connexion
               </Link>
@@ -108,141 +117,123 @@ export default async function LandingPage() {
 
           {/*  HERO  */}
           <section
-            className="mx-auto flex w-full max-w-sm sm:max-w-md flex-1 flex-col justify-center px-5 pt-3 pb-6"
+            className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 pt-7"
             style={{ paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
           >
-            <h1
-              className="font-bricolage font-black text-white leading-[0.98] mb-1"
-              style={{ fontSize: "clamp(2.75rem, 12vw, 3.25rem)", letterSpacing: "-0.02em" }}
-            >
-              Ta boutique,
-            </h1>
-            <h1
-              className="font-bricolage font-black leading-[0.98] mb-3"
-              style={{ fontSize: "clamp(2.75rem, 12vw, 3.25rem)", letterSpacing: "-0.02em", color: "#FFC83D" }}
-            >
-              en un lien.
-            </h1>
-            <p className="text-[14px] min-[360px]:text-[15px] font-medium leading-[1.35] mb-5" style={{ color: "#CFEFE6" }}>
-              Montre tes produits, reçois les commandes<br />et suis chaque livraison.
-            </p>
+          <h1 className="font-bricolage font-black text-white leading-none mb-1" style={{ fontSize: "clamp(2.8rem, 12vw, 4.5rem)", letterSpacing: "-0.02em" }}>
+            Ta boutique,
+          </h1>
+          <h1 className="font-bricolage font-black leading-none mb-4" style={{ fontSize: "clamp(2.8rem, 12vw, 4.5rem)", letterSpacing: "-0.02em", color: "#FFC83D" }}>
+            en un lien.
+          </h1>
+          <p className="text-sm font-medium mb-8" style={{ color: "#CFEFE6" }}>
+            Montre tes produits, reçois les commandes<br />et suis chaque livraison.
+          </p>
 
-            {/*  Boutique preview card (ticket Awa Couture fidèle à la maquette)  */}
-            <div className="my-3 flex justify-center">
-              <div
-                className="relative w-[280px] min-[360px]:w-[292px] select-none"
-                style={{ transform: "rotate(-4deg)", transformOrigin: "center" }}
+          {/*  Boutique preview card (ticket Awa Couture fidèle à la maquette)  */}
+          <div className="mb-8 w-full max-w-[285px] -rotate-3 sm:-rotate-4 origin-left">
+            <svg
+              viewBox="38 288 268 154"
+              className="w-full h-auto block drop-shadow-[0_2px_8px_rgba(0,0,0,0.06)] select-none"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              role="img"
+              aria-label="Aperçu boutique Awa Couture"
+            >
+              <defs>
+                <pattern id="hero-awa-p1" width="40" height="40" patternUnits="userSpaceOnUse">
+                  <rect width="40" height="40" fill="#0E7C66" />
+                  <circle cx="20" cy="20" r="11" fill="#FFC83D" />
+                  <circle cx="20" cy="20" r="5" fill="#C8265A" />
+                  <circle r="5" fill="#0B5E4E" />
+                  <circle cx="40" cy="40" r="5" fill="#0B5E4E" />
+                </pattern>
+                <pattern id="hero-awa-p2" width="36" height="24" patternUnits="userSpaceOnUse">
+                  <rect width="36" height="24" fill="#0F1E3D" />
+                  <path d="M18 3L31 12 18 21 5 12Z" fill="#FFC83D" />
+                </pattern>
+                <pattern id="hero-awa-p3" width="40" height="40" patternUnits="userSpaceOnUse">
+                  <rect width="40" height="40" fill="#C8265A" />
+                  <circle cx="20" cy="20" r="15" fill="none" stroke="#FFC83D" strokeWidth="4" />
+                  <circle cx="20" cy="20" r="6" fill="#0F1E3D" />
+                </pattern>
+              </defs>
+              <path
+                d="M40 290H304V440L294.6 431L285.1 440L275.7 431L266.3 440L256.9 431L247.4 440L238.0 431L228.6 440L219.1 431L209.7 440L200.3 431L190.9 440L181.4 431L172.0 440L162.6 431L153.1 440L143.7 431L134.3 440L124.9 431L115.4 440L106.0 431L96.6 440L87.1 431L77.7 440L68.3 431L58.9 440L49.4 431L40.0 440Z"
+                fill="#FFFBF2"
+                stroke="#0F1E3D"
+                strokeWidth="2.5"
+                strokeLinejoin="round"
+              />
+              <text
+                x="56"
+                y="322"
+                style={{ fontFamily: "var(--font-bricolage, 'Bricolage Grotesque', sans-serif)" }}
+                fontSize="16"
+                fontWeight="800"
+                fill="#0F1E3D"
               >
-                <svg
-                  viewBox="0 0 264 150"
-                  className="w-full h-auto block drop-shadow-sm"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <defs>
-                    <pattern id="awa-p1" width="40" height="40" patternUnits="userSpaceOnUse">
-                      <rect width="40" height="40" fill="#0E7C66" />
-                      <circle cx="20" cy="20" r="11" fill="#FFC83D" />
-                      <circle cx="20" cy="20" r="5" fill="#C8265A" />
-                      <circle r="5" fill="#0B5E4E" />
-                      <circle cx="40" cy="40" r="5" fill="#0B5E4E" />
-                    </pattern>
-                    <pattern id="awa-p2" width="36" height="24" patternUnits="userSpaceOnUse">
-                      <rect width="36" height="24" fill="#0F1E3D" />
-                      <path d="M18 3L31 12 18 21 5 12Z" fill="#FFC83D" />
-                    </pattern>
-                    <pattern id="awa-p3" width="40" height="40" patternUnits="userSpaceOnUse">
-                      <rect width="40" height="40" fill="#C8265A" />
-                      <circle cx="20" cy="20" r="15" fill="none" stroke="#FFC83D" strokeWidth="4" />
-                      <circle cx="20" cy="20" r="6" fill="#0F1E3D" />
-                    </pattern>
-                  </defs>
-                  <path
-                    d="M 0,0 H 264 V 150 L 254.6,141 L 245.1,150 L 235.7,141 L 226.3,150 L 216.9,141 L 207.4,150 L 198.0,141 L 188.6,150 L 179.1,141 L 169.7,150 L 160.3,141 L 150.9,150 L 141.4,141 L 132.0,150 L 122.6,141 L 113.1,150 L 103.7,141 L 94.3,150 L 84.9,141 L 75.4,150 L 66.0,141 L 56.6,150 L 47.1,141 L 37.7,150 L 28.3,141 L 18.9,150 L 9.4,141 L 0,150 Z"
-                    fill="#FFFBF2"
-                    stroke="#0F1E3D"
-                    strokeWidth="2.5"
-                    strokeLinejoin="round"
-                  />
-                  <text
-                    x="16"
-                    y="32"
-                    fill="#0F1E3D"
-                    fontSize="16"
-                    fontWeight="800"
-                    style={{ fontFamily: "var(--font-bricolage, 'Bricolage Grotesque', sans-serif)", letterSpacing: "-0.02em" }}
-                  >
-                    Awa Couture
-                  </text>
-                  <text
-                    x="16"
-                    y="50"
-                    fill="#0E7C66"
-                    fontSize="12"
-                    fontWeight="700"
-                    style={{ fontFamily: "var(--font-instrument, 'Instrument Sans', sans-serif)" }}
-                  >
-                    jaayma.sn/awa-couture
-                  </text>
-                  <rect x="16" y="64" width="64" height="64" rx="14" fill="url(#awa-p1)" stroke="#0F1E3D" strokeWidth="2" />
-                  <rect x="90" y="64" width="64" height="64" rx="14" fill="url(#awa-p2)" stroke="#0F1E3D" strokeWidth="2" />
-                  <rect x="164" y="64" width="64" height="64" rx="14" fill="url(#awa-p3)" stroke="#0F1E3D" strokeWidth="2" />
-                </svg>
-              </div>
-            </div>
+                Awa Couture
+              </text>
+              <text
+                x="56"
+                y="340"
+                style={{ fontFamily: "var(--font-instrument, 'Instrument Sans', sans-serif)" }}
+                fontSize="12"
+                fontWeight="700"
+                fill="#0E7C66"
+              >
+                jaayma.sn/awa-couture
+              </text>
+              <rect x="56" y="354" width="64" height="64" rx="14" fill="url(#hero-awa-p1)" stroke="#0F1E3D" strokeWidth="2" />
+              <rect x="130" y="354" width="64" height="64" rx="14" fill="url(#hero-awa-p2)" stroke="#0F1E3D" strokeWidth="2" />
+              <rect x="204" y="354" width="64" height="64" rx="14" fill="url(#hero-awa-p3)" stroke="#0F1E3D" strokeWidth="2" />
+            </svg>
+          </div>
 
-            {/*  Badges / Chips  */}
-            <div className="flex flex-col items-center gap-2.5 mb-6">
-              <div className="flex items-center justify-center gap-2.5 w-full max-w-[310px]">
-                <span
-                  className="flex-1 text-center text-xs min-[360px]:text-[13px] font-bold py-2 px-3 rounded-full border-[2.5px] border-[#0F1E3D] whitespace-nowrap shadow-[3px_3px_0_#0F1E3D]"
-                  style={{ backgroundColor: "#FFC83D", color: "#0F1E3D" }}
-                >
-                  Wave et Orange Money
-                </span>
-                <span
-                  className="text-center text-xs min-[360px]:text-[13px] font-bold py-2 px-3.5 rounded-full border-[2.5px] border-[#0F1E3D] whitespace-nowrap shadow-[3px_3px_0_#0F1E3D]"
-                  style={{ backgroundColor: "#C8265A", color: "#FFFFFF" }}
-                >
-                  Suivi livraison
-                </span>
-              </div>
+          {/*  Feature chips  */}
+          <div className="flex flex-wrap gap-3 mb-6" style={{ transform: "rotate(0deg)" }}>
+            {[
+              { label: "Wave et Orange Money", bg: "#FFC83D", color: "#0F1E3D" },
+              { label: "Suivi livraison", bg: "#C8265A", color: "#fff" },
+              { label: "Gratuit pour démarrer", bg: "#FFFBF2", color: "#0F1E3D" },
+            ].map((chip) => (
               <span
-                className="text-center text-xs min-[360px]:text-[13px] font-bold py-2 px-5 rounded-full border-[2.5px] border-[#0F1E3D] whitespace-nowrap shadow-[3px_3px_0_#0F1E3D]"
-                style={{ backgroundColor: "#FFFBF2", color: "#0F1E3D" }}
+                key={chip.label}
+                className="text-xs font-bold px-4 py-2 rounded-full border-[2.5px] border-ink"
+                style={{ backgroundColor: chip.bg, color: chip.color, boxShadow: "3px 3px 0 #0F1E3D" }}
               >
-                Gratuit pour démarrer
+                {chip.label}
               </span>
-            </div>
+            ))}
+          </div>
 
-            {/*  CTA principale  */}
-            {sellerId ? (
-              <div className="w-full max-w-[310px] mx-auto mb-2">
-                <Link
-                  href="/espace"
-                  className="block w-full text-center font-bricolage font-black text-base min-[360px]:text-[17px] py-4 rounded-full border-[2.5px] border-[#0F1E3D] transition-transform active:scale-95 shadow-[4px_4px_0_#0F1E3D]"
-                  style={{ backgroundColor: "#FFC83D", color: "#0F1E3D" }}
-                >
-                  Mon espace vendeur
+          {/*  CTA principale  */}
+          {sellerId ? (
+            <Link
+              href="/espace"
+              className="block w-full text-center font-bold text-base py-4 rounded-full border-[2.5px] border-ink mb-4 transition-transform active:scale-95"
+              style={{ backgroundColor: "#FFC83D", color: "#0F1E3D", boxShadow: "4px 4px 0 #0F1E3D" }}
+            >
+              Mon espace vendeur
+            </Link>
+          ) : (
+            <>
+              <Link
+                href="/inscription"
+                className="block w-full text-center font-bold text-base py-4 rounded-full border-[2.5px] border-ink mb-4 transition-transform active:scale-95"
+                style={{ backgroundColor: "#FFC83D", color: "#0F1E3D", boxShadow: "4px 4px 0 #0F1E3D" }}
+              >
+                Créer ma boutique
+              </Link>
+              <p className="text-center text-sm font-semibold text-white mb-2">
+                Déjà un compte ?{" "}
+                <Link href="/connexion" className="underline underline-offset-2" style={{ color: "#FFC83D" }}>
+                  Connecte-toi
                 </Link>
-              </div>
-            ) : (
-              <div className="w-full max-w-[310px] mx-auto mb-2">
-                <Link
-                  href="/inscription"
-                  className="block w-full text-center font-bricolage font-black text-base min-[360px]:text-[17px] py-4 rounded-full border-[2.5px] border-[#0F1E3D] transition-transform active:scale-95 shadow-[4px_4px_0_#0F1E3D]"
-                  style={{ backgroundColor: "#FFC83D", color: "#0F1E3D" }}
-                >
-                  Créer ma boutique
-                </Link>
-                <p className="mt-3 text-center text-[13.5px] font-semibold text-white">
-                  Déjà un compte ?{" "}
-                  <Link href="/connexion" className="underline underline-offset-2 hover:text-[#FFC83D] transition-colors font-bold">
-                    Connecte-toi
-                  </Link>
-                </p>
-              </div>
-            )}
+              </p>
+            </>
+          )}
           </section>
         </header>
 
