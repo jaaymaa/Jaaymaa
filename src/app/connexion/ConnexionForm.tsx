@@ -65,9 +65,6 @@ export default function ConnexionForm({ sessionNotice = false }: { sessionNotice
 
   return (
     <div className="min-h-screen w-full relative overflow-hidden flex flex-col justify-between bg-[#C8265A] selection:bg-[#FFC83D] selection:text-[#0F1E3D]">
-      {/* Texture cercles légère */}
-      <div className="absolute inset-0 circle-grid-light opacity-60 pointer-events-none" />
-
       {/* ─── CONTENU PRINCIPAL PLEIN ÉCRAN ─── */}
       <div className="relative z-10 flex-1 flex flex-col w-full max-w-[1280px] mx-auto px-5 pt-6 pb-8 sm:px-10 md:px-14 lg:px-16">
         {/* Header Logo + Retour */}
@@ -201,9 +198,9 @@ export default function ConnexionForm({ sessionNotice = false }: { sessionNotice
         </div>
       </div>
 
-      {/* Bande wax unique en bas (1 seule rangée d'hibiscus) */}
+      {/* Bande wax unique en bas (masquée en mode desktop) */}
       <div
-        className="relative z-10 w-full h-[31px] border-t-[3px] border-[#0F1E3D] wax-hibiscus shrink-0"
+        className="relative z-10 w-full h-[31px] border-t-[3px] border-[#0F1E3D] wax-hibiscus shrink-0 md:hidden"
         style={{ backgroundSize: "28px 28px" }}
       />
     </div>
