@@ -269,33 +269,30 @@ export default async function LandingPage() {
               Pour les vendeurs
             </p>
             <h2 className="font-bricolage font-black text-white leading-tight mb-8" style={{ fontSize: "clamp(1.8rem, 6vw, 2.5rem)", letterSpacing: "-0.02em" }}>
-              Simple, puissant,<br /><span style={{ color: "#FFC83D" }}>sénégalais.</span>
+              Simple, puissant,<br />sénégalais.
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {[
-                { num: "01", title: "Prêt en 2 minutes", desc: "Nom, produits, lien. Aucune compétence technique requise.", accent: false, shadow: "#FFC83D" },
-                { num: "02", title: "Pensé pour mobile", desc: "Partage ton lien sur WhatsApp. Tes clients commandent depuis leur téléphone.", accent: false, shadow: "#0E7C66" },
-                { num: "03", title: "Paiement à ta façon", desc: "Wave, Orange Money, espèces. Tu choisis ce qui marche pour toi.", accent: true, shadow: "#C8265A" },
-                { num: "04", title: "Suivi en temps réel", desc: "Chaque commande arrive instantanément. Gère tout depuis un écran.", accent: false, shadow: "#C8265A" },
+                { num: "01", title: "Prêt en 2 minutes", desc: "Nom, produits, lien. Aucune compétence technique requise.", accent: false },
+                { num: "02", title: "Pensé pour mobile", desc: "Partage ton lien sur WhatsApp. Tes clients commandent depuis leur téléphone.", accent: false },
+                { num: "03", title: "Paiement à ta façon", desc: "Wave, Orange Money, espèces. Tu choisis ce qui marche pour toi.", accent: true },
+                { num: "04", title: "Suivi en temps réel", desc: "Chaque commande arrive instantanément. Gère tout depuis un écran.", accent: false },
               ].map((f) => (
                 <div
                   key={f.num}
-                  className="relative overflow-hidden rounded-[22px] border-[2.5px] border-ink p-6"
-                  style={{
-                    backgroundColor: f.accent ? "#FFC83D" : "#FFFBF2",
-                    boxShadow: `4px 4px 0 ${f.shadow}`,
-                  }}
+                  className="p-6 rounded-2xl border-2 border-ink relative overflow-hidden"
+                  style={{ backgroundColor: f.accent ? "#FFC83D" : "rgba(255,255,255,0.06)" }}
                 >
                   <span
                     className="font-bricolage font-black text-6xl absolute -top-2 -right-2 select-none"
-                    style={{ color: f.accent ? "rgba(15,30,61,0.08)" : "rgba(200,38,90,0.07)" }}
+                    style={{ color: f.accent ? "rgba(15,30,61,0.08)" : "rgba(255,255,255,0.06)" }}
                   >
                     {f.num}
                   </span>
-                  <h3 className="font-bricolage font-bold text-base mb-2 text-ink">
+                  <h3 className="font-bricolage font-bold text-base mb-2" style={{ color: f.accent ? "#0F1E3D" : "#fff" }}>
                     {f.title}
                   </h3>
-                  <p className="text-sm leading-relaxed" style={{ color: f.accent ? "rgba(15,30,61,0.72)" : "#3F4B69" }}>
+                  <p className="text-sm leading-relaxed" style={{ color: f.accent ? "rgba(15,30,61,0.65)" : "rgba(255,255,255,0.5)" }}>
                     {f.desc}
                   </p>
                 </div>
