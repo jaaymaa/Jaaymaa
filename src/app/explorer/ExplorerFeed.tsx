@@ -235,6 +235,17 @@ export default function ExplorerFeed({
   const [shops, setShops] = useState<Shop[]>(initialShops);
   const [page, setPage] = useState(initialPage);
   const [hasNextPage, setHasNextPage] = useState(initialHasNextPage);
+  const visiblePageNumbers = Array.from(new Set([
+    1,
+    ...(page > 1 ? [page - 1] : []),
+    page,
+    ...(hasNextPage ? [page + 1] : []),
+  ])).sort((a, b) => a - b);
+  const paginationItems: Array<number | "ellipsis"> = [];
+  visiblePageNumbers.forEach((pageNumber, index) => {
+    if (index > 0 && pageNumber - visiblePageNumbers[index - 1] > 1) paginationItems.push("ellipsis");
+    paginationItems.push(pageNumber);
+  });
   const [isLoading, setIsLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<ExploreItem | null>(null);
@@ -1011,29 +1022,46 @@ export default function ExplorerFeed({
           </div>
         )}
 
-        {/*  Pagination  */}
+        {/* Pagination matching the boutique product catalogue */}
         {(page > 1 || hasNextPage) && (
-          <div className="flex items-center justify-center gap-3 mt-8">
-            {page > 1 && (
+          <nav className="mt-8 flex flex-wrap items-center justify-center gap-2" aria-label="Pages Explorer">
+            <button
+              type="button"
+              onClick={() => handlePageChange(Math.max(1, page - 1))}
+              disabled={page === 1 || isLoading}
+              className="h-10 rounded-full border-2 border-ink px-4 text-sm font-bold text-ink transition-transform active:scale-95 disabled:opacity-40"
+              style={{ backgroundColor: "#FFFBF2" }}
+            >
+              Précédent
+            </button>
+            {paginationItems.map((item, index) => item === "ellipsis" ? (
+              <span key={`ellipsis-${index}`} aria-hidden="true" className="px-1 text-sm font-black text-[#5B6785]">…</span>
+            ) : (
               <button
+                key={`page-${item}`}
                 type="button"
+                aria-current={item === page ? "page" : undefined}
                 disabled={isLoading}
-                onClick={() => handlePageChange(page - 1)}
-                className="px-6 py-2.5 rounded-full border-[2.5px] border-[#0F1E3D] bg-[#0F1E3D] text-[#FFC83D] font-black text-sm shadow-[3px_3px_0_#0F1E3D] hover:-translate-y-0.5 active:translate-y-0 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-              >Précédent</button>
-            )}
-            <span className="text-sm font-black text-[#0F1E3D]">Page {page}</span>
-            {hasNextPage && (
-              <button
-                type="button"
-                disabled={isLoading}
-                onClick={() => handlePageChange(page + 1)}
-                className="px-6 py-2.5 rounded-full border-[2.5px] border-[#0F1E3D] bg-[#0F1E3D] text-[#FFC83D] font-black text-sm shadow-[3px_3px_0_#0F1E3D] hover:-translate-y-0.5 active:translate-y-0 transition-all disabled:opacity-50 disabled:cursor-wait"
+                onClick={() => handlePageChange(item)}
+                className="h-10 min-w-10 rounded-full border-2 border-ink px-3 text-sm font-black transition-transform active:scale-95 disabled:opacity-50"
+                style={{
+                  backgroundColor: item === page ? "#FFC83D" : "#FFFBF2",
+                  color: "#0F1E3D",
+                  boxShadow: item === page ? "2px 2px 0 #0F1E3D" : "none",
+                }}
               >
-                Suivant
+                {item}
               </button>
-            )}
-          </div>
+            ))}
+            <button
+              type="button"
+              onClick={() => handlePageChange(page + 1)}
+              disabled={!hasNextPage || isLoading}
+              className="h-10 rounded-full border-2 border-ink bg-[#0F1E3D] px-4 text-sm font-bold text-[#FFC83D] transition-transform active:scale-95 disabled:opacity-40 md:bg-[#FFFBF2] md:text-[#0F1E3D]"
+            >
+              Suivant
+            </button>
+          </nav>
         )}
 
         {selectedProduct && (
