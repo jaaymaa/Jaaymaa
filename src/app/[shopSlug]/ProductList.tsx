@@ -126,6 +126,7 @@ function ProductModal({
   const closeTimeoutRef = useRef<number | null>(null);
   const isClosingRef = useRef(false);
   const sheetRef = useRef<HTMLDivElement>(null);
+  const releaseBodyScrollLockRef = useRef<(() => void) | null>(null);
   const dragOffsetYRef = useRef(0);
   const onCloseRef = useRef(onClose);
   useEffect(() => {
@@ -175,12 +176,14 @@ function ProductModal({
     isClosingRef.current = true;
     setIsDragging(false);
     setIsClosing(true);
+    releaseBodyScrollLockRef.current?.();
     closeTimeoutRef.current = window.setTimeout(() => onCloseRef.current(), 260);
   }, []);
 
   useEffect(() => {
     const openingFrame = window.requestAnimationFrame(() => setIsOpening(false));
     const releaseBodyScrollLock = acquireBodyScrollLock();
+    releaseBodyScrollLockRef.current = releaseBodyScrollLock;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") requestClose();
@@ -266,6 +269,9 @@ function ProductModal({
       sheet?.removeEventListener("touchend", handleTouchEnd);
       sheet?.removeEventListener("touchcancel", handleTouchCancel);
       if (closeTimeoutRef.current !== null) window.clearTimeout(closeTimeoutRef.current);
+      if (releaseBodyScrollLockRef.current === releaseBodyScrollLock) {
+        releaseBodyScrollLockRef.current = null;
+      }
       releaseBodyScrollLock();
     };
   }, [requestClose]);

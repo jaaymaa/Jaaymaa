@@ -144,7 +144,7 @@ export default async function ShopPage({ params, searchParams }: {
       {/* ═════════════════════════════════════════════════════════════════ */}
       {/* ─── DESKTOP VIEW (Identique à jaayma-desktop.svg - 03 Boutique avec toutes les infos) ─── */}
       {/* ═════════════════════════════════════════════════════════════════ */}
-      <div className="hidden md:block relative min-h-screen w-full overflow-hidden" style={{ backgroundColor: themeColor }}>
+      <div className="hidden md:block relative min-h-screen w-full" style={{ backgroundColor: themeColor }}>
         <section className="relative isolate overflow-hidden">
           <div className="absolute inset-0" aria-hidden="true">
             <div className="absolute inset-0 circle-grid-light" style={{ backgroundColor: themeColor }} />
