@@ -269,30 +269,33 @@ export default async function LandingPage() {
               Pour les vendeurs
             </p>
             <h2 className="font-bricolage font-black text-white leading-tight mb-8" style={{ fontSize: "clamp(1.8rem, 6vw, 2.5rem)", letterSpacing: "-0.02em" }}>
-              Simple, puissant,<br />sénégalais.
+              Simple, puissant,<br /><span style={{ color: "#FFC83D" }}>sénégalais.</span>
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {[
-                { num: "01", title: "Prêt en 2 minutes", desc: "Nom, produits, lien. Aucune compétence technique requise.", accent: false },
-                { num: "02", title: "Pensé pour mobile", desc: "Partage ton lien sur WhatsApp. Tes clients commandent depuis leur téléphone.", accent: false },
-                { num: "03", title: "Paiement à ta façon", desc: "Wave, Orange Money, espèces. Tu choisis ce qui marche pour toi.", accent: true },
-                { num: "04", title: "Suivi en temps réel", desc: "Chaque commande arrive instantanément. Gère tout depuis un écran.", accent: false },
+                { num: "01", title: "Prêt en 2 minutes", desc: "Nom, produits, lien. Aucune compétence technique requise.", accent: false, shadow: "#FFC83D" },
+                { num: "02", title: "Pensé pour mobile", desc: "Partage ton lien sur WhatsApp. Tes clients commandent depuis leur téléphone.", accent: false, shadow: "#0E7C66" },
+                { num: "03", title: "Paiement à ta façon", desc: "Wave, Orange Money, espèces. Tu choisis ce qui marche pour toi.", accent: true, shadow: "#C8265A" },
+                { num: "04", title: "Suivi en temps réel", desc: "Chaque commande arrive instantanément. Gère tout depuis un écran.", accent: false, shadow: "#C8265A" },
               ].map((f) => (
                 <div
                   key={f.num}
-                  className="p-6 rounded-2xl border-2 border-ink relative overflow-hidden"
-                  style={{ backgroundColor: f.accent ? "#FFC83D" : "rgba(255,255,255,0.06)" }}
+                  className="relative overflow-hidden rounded-[22px] border-[2.5px] border-ink p-6"
+                  style={{
+                    backgroundColor: f.accent ? "#FFC83D" : "#FFFBF2",
+                    boxShadow: `4px 4px 0 ${f.shadow}`,
+                  }}
                 >
                   <span
                     className="font-bricolage font-black text-6xl absolute -top-2 -right-2 select-none"
-                    style={{ color: f.accent ? "rgba(15,30,61,0.08)" : "rgba(255,255,255,0.06)" }}
+                    style={{ color: f.accent ? "rgba(15,30,61,0.08)" : "rgba(200,38,90,0.07)" }}
                   >
                     {f.num}
                   </span>
-                  <h3 className="font-bricolage font-bold text-base mb-2" style={{ color: f.accent ? "#0F1E3D" : "#fff" }}>
+                  <h3 className="font-bricolage font-bold text-base mb-2 text-ink">
                     {f.title}
                   </h3>
-                  <p className="text-sm leading-relaxed" style={{ color: f.accent ? "rgba(15,30,61,0.65)" : "rgba(255,255,255,0.5)" }}>
+                  <p className="text-sm leading-relaxed" style={{ color: f.accent ? "rgba(15,30,61,0.72)" : "#3F4B69" }}>
                     {f.desc}
                   </p>
                 </div>
@@ -645,18 +648,18 @@ export default async function LandingPage() {
         )}
 
         {/* ─── FONCTIONNALITÉS VENDEURS DESKTOP (présentes sur mobile, ajoutées sur desktop) ─── */}
-        <section className="relative z-10 border-b-[3px] border-[#0F1E3D] bg-[#0F1E3D] px-6 py-14 text-white sm:px-10 lg:px-12 lg:py-16 xl:py-20">
+        <section className="relative z-10 border-b-[5px] border-[#FFC83D] bg-[#0F1E3D] px-6 py-14 text-white sm:px-10 lg:px-12 lg:py-16 xl:py-20">
           <div className="mx-auto grid max-w-[1280px] grid-cols-1 items-start gap-9 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-4 lg:pt-2">
               <p className="text-xs font-black uppercase tracking-[0.18em] text-[#FFC83D]">Pour les vendeurs</p>
               <h2 className="mt-4 max-w-md font-bricolage text-4xl font-black leading-[1.04] tracking-tight text-white sm:text-5xl">
-                Simple, puissant, sénégalais.
+                Simple, puissant,<br /><span className="text-[#FFC83D]">sénégalais.</span>
               </h2>
-              <p className="mt-4 max-w-md text-base font-medium leading-7 text-[#B6C0D9] xl:text-lg">
+              <p className="mt-4 max-w-md text-base font-medium leading-7 text-[#FFFBF2]/80 xl:text-lg">
                 Tout ce qu’il te faut pour vendre en ligne sans friction ni complications.
               </p>
-              <div className="mt-7 flex items-center gap-3 text-sm font-bold text-white/80">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/5 text-[#FFC83D]">
+              <div className="mt-7 flex items-center gap-3 text-sm font-bold text-[#FFFBF2]">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#0F1E3D] bg-[#FFC83D] text-[#0F1E3D] shadow-[2px_2px_0_#C8265A]">
                   <Check size={17} strokeWidth={3} />
                 </span>
                 Une boutique prête à partager
@@ -665,31 +668,31 @@ export default async function LandingPage() {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-8 lg:gap-5">
               {[
-                { num: "01", title: "Prêt en 2 minutes", desc: "Nom, produits, lien. Aucune compétence technique requise.", accent: false, icon: Clock3 },
-                { num: "02", title: "Pensé pour mobile", desc: "Partage ton lien sur WhatsApp. Tes clients commandent depuis leur téléphone.", accent: false, icon: Smartphone },
-                { num: "03", title: "Paiement à ta façon", desc: "Wave, Orange Money, espèces. Tu choisis ce qui marche pour toi.", accent: true, icon: CreditCard },
-                { num: "04", title: "Suivi en temps réel", desc: "Chaque commande arrive instantanément. Gère tout depuis un écran.", accent: false, icon: BellRing },
+                { num: "01", title: "Prêt en 2 minutes", desc: "Nom, produits, lien. Aucune compétence technique requise.", accent: false, shadow: "#FFC83D", icon: Clock3 },
+                { num: "02", title: "Pensé pour mobile", desc: "Partage ton lien sur WhatsApp. Tes clients commandent depuis leur téléphone.", accent: false, shadow: "#0E7C66", icon: Smartphone },
+                { num: "03", title: "Paiement à ta façon", desc: "Wave, Orange Money, espèces. Tu choisis ce qui marche pour toi.", accent: true, shadow: "#C8265A", icon: CreditCard },
+                { num: "04", title: "Suivi en temps réel", desc: "Chaque commande arrive instantanément. Gère tout depuis un écran.", accent: false, shadow: "#C8265A", icon: BellRing },
               ].map((f) => (
                 <div
                   key={f.num}
-                  className="group relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-[24px] border-2 p-6 transition-transform duration-200 hover:-translate-y-1 xl:p-7"
+                  className="group relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-[22px] border-[2.5px] p-6 transition-transform duration-200 hover:-translate-y-1 xl:p-7"
                   style={{
-                    backgroundColor: f.accent ? "#FFC83D" : "rgba(255,255,255,0.045)",
-                    borderColor: f.accent ? "#FFC83D" : "rgba(255,255,255,0.14)",
-                    boxShadow: f.accent ? "4px 4px 0 #C8265A" : undefined,
+                    backgroundColor: f.accent ? "#FFC83D" : "#FFFBF2",
+                    borderColor: "#0F1E3D",
+                    boxShadow: `4px 4px 0 ${f.shadow}`,
                   }}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-current/10 bg-black/[0.04]" style={{ color: f.accent ? "#0F1E3D" : "#FFC83D" }}>
+                    <span className="flex h-11 w-11 items-center justify-center rounded-[14px] border-2 border-[#0F1E3D] bg-white shadow-[2px_2px_0_#0F1E3D]" style={{ color: f.accent ? "#C8265A" : "#0F1E3D" }}>
                       <f.icon size={21} strokeWidth={2.4} />
                     </span>
-                    <span className="font-bricolage text-sm font-black tracking-[0.14em]" style={{ color: f.accent ? "rgba(15,30,61,0.55)" : "rgba(255,255,255,0.38)" }}>{f.num} / 04</span>
+                    <span className="rounded-full border border-[#0F1E3D]/15 bg-white/90 px-2.5 py-1 font-bricolage text-xs font-black tracking-[0.12em]" style={{ color: f.accent ? "#0F1E3D" : "#C8265A" }}>{f.num} / 04</span>
                   </div>
                   <div>
-                    <h3 className="mb-2 mt-7 font-bricolage text-lg font-black text-white xl:text-xl" style={{ color: f.accent ? "#0F1E3D" : "#fff" }}>
+                    <h3 className="mb-2 mt-7 font-bricolage text-lg font-black text-[#0F1E3D] xl:text-xl">
                       {f.title}
                     </h3>
-                    <p className="max-w-sm text-sm font-medium leading-6" style={{ color: f.accent ? "rgba(15,30,61,0.75)" : "#B6C0D9" }}>
+                    <p className="max-w-sm text-sm font-medium leading-6" style={{ color: f.accent ? "rgba(15,30,61,0.75)" : "#3F4B69" }}>
                       {f.desc}
                     </p>
                   </div>
