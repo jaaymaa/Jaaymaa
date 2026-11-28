@@ -644,11 +644,6 @@ export default function ExplorerFeed({
                 ? query ? `Boutiques pour « ${query} »` : "Toutes les boutiques"
                 : selectedCat !== "Tous" ? selectedCat : query ? `Résultats pour « ${query} »` : "Près de toi"}
             </h2>
-            <p className="mt-1 text-sm font-medium text-[#69738A]">
-              {view === "shops"
-                ? `${shops.length} boutique${shops.length > 1 ? "s" : ""} disponible${shops.length > 1 ? "s" : ""}`
-                : `${products.length} produit${products.length > 1 ? "s" : ""} disponible${products.length > 1 ? "s" : ""}`}
-            </p>
           </div>
           <div className="flex items-center gap-3">
             <div className="inline-flex items-center rounded-full border-[2.5px] border-[#0F1E3D] bg-[#0F1E3D] p-1 shadow-[3px_3px_0_#0F1E3D]">
@@ -661,7 +656,7 @@ export default function ExplorerFeed({
                     : "text-white/80 hover:text-white"
                 }`}
               >
-                Produits ({products.length})
+                Produits
               </button>
               <button
                 type="button"
@@ -672,7 +667,7 @@ export default function ExplorerFeed({
                     : "text-white/80 hover:text-white"
                 }`}
               >
-                Boutiques ({shops.length})
+                Boutiques
               </button>
             </div>
           </div>
@@ -680,13 +675,13 @@ export default function ExplorerFeed({
 
         {/* Mobile Feed Header */}
         <div className="mb-6 flex items-center justify-between md:hidden">
-          <div>
+          {(view === "shops" || selectedCat !== "Tous" || query) && (
             <h2 className="font-bricolage font-black text-2xl tracking-tight text-[#0F1E3D]">
               {view === "shops"
-                ? query ? `Boutiques pour « ${query} »` : "Près de toi"
-                : selectedCat !== "Tous" ? selectedCat : query ? `Résultats pour « ${query} »` : "Près de toi"}
+                ? query ? `Boutiques pour « ${query} »` : "Boutiques"
+                : selectedCat !== "Tous" ? selectedCat : `Résultats pour « ${query} »`}
             </h2>
-          </div>
+          )}
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -954,9 +949,6 @@ export default function ExplorerFeed({
                             })}
                           </div>
                         ) : null}
-                        <span className="text-xs font-bold text-[#5B6785]">
-                          {shop.products?.length || 0} produit{shop.products && shop.products.length > 1 ? "s" : ""}
-                        </span>
                       </div>
 
                       <span className="inline-flex items-center gap-1.5 text-xs font-black text-[#0F1E3D] transition-colors group-hover:text-[#C8265A]">

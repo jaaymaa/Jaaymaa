@@ -6,8 +6,8 @@ export async function GET(req: NextRequest) {
   const q = searchParams.get("q")?.trim() || "";
   const cat = searchParams.get("cat") || "";
   const page = parseInt(searchParams.get("page") || "1", 10) || 1;
-  const rawLimit = parseInt(searchParams.get("limit") || "16", 10);
-  const limit = Math.max(1, Math.min(30, Number.isFinite(rawLimit) ? rawLimit : 16));
+  const rawLimit = parseInt(searchParams.get("limit") || "12", 10);
+  const limit = Math.max(1, Math.min(30, Number.isFinite(rawLimit) ? rawLimit : 12));
 
   try {
     const res = await exploreProducts({

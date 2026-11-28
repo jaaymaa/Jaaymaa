@@ -12,7 +12,7 @@ export const metadata = {
 // Cache les résultats 30s côté Next.js
 export const revalidate = 30;
 
-const ITEMS_PER_PAGE = 20;
+const ITEMS_PER_PAGE = 12;
 
 export default async function ExplorerPage({
   searchParams,
