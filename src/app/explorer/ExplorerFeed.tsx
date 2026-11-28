@@ -449,7 +449,7 @@ export default function ExplorerFeed({
               {spotlightProduct ? (
                 <button type="button" onClick={() => openProduct(spotlightProduct)} className="block w-full text-left group">
                   <div className="h-[230px] overflow-hidden rounded-2xl border-[2px] border-[#0F1E3D] bg-white">
-                    <ProductImageFrame imageUrl={spotlightProduct.imageUrl} alt={spotlightProduct.product.name} wax={WAX_PATTERNS[0]} height={230} loading="eager" fillContainer desktopClean />
+                    <ProductImageFrame imageUrl={spotlightProduct.imageUrl} alt={spotlightProduct.product.name} wax={WAX_PATTERNS[0]} height={230} loading="eager" fillContainer desktopClean cover />
                   </div>
                   <div className="flex items-start justify-between gap-4 px-1 pb-1 pt-4">
                     <div className="min-w-0">
@@ -727,6 +727,7 @@ export default function ExplorerFeed({
                         loading={i < 3 ? "eager" : "lazy"}
                         fetchPriority={i === 0 ? "high" : "auto"}
                         desktopClean
+                        cover
                       />
                     </div>
                   </div>
@@ -787,6 +788,7 @@ export default function ExplorerFeed({
                     loading={i === 0 ? "eager" : "lazy"}
                     fetchPriority={i === 0 ? "high" : "auto"}
                     desktopClean
+                    cover
                   />
                 </div>
                 <div className="px-3 pt-2.5 pb-3">
