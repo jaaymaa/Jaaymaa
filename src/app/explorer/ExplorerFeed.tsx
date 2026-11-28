@@ -74,7 +74,7 @@ function ExploreProductSheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby="explore-product-title"
-        className="relative max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-[30px] border-[2.5px] border-ink bg-[#FFFBF2] pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-[0_-12px_48px_rgba(15,30,61,0.25)] animate-slide-up sm:rounded-[30px] md:grid md:h-[min(88dvh,820px)] md:max-h-[calc(100dvh-40px)] md:max-w-6xl md:grid-rows-[auto_minmax(0,1fr)_auto] md:overflow-hidden md:border-[2.5px] md:border-[#0F1E3D] md:bg-[#FFFBF2] md:pb-0 md:shadow-[10px_10px_0_#0F1E3D]"
+        className="relative max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-[30px] border-[2.5px] border-ink bg-[#FFFBF2] pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-[0_-12px_48px_rgba(15,30,61,0.25)] animate-slide-up sm:rounded-[30px] md:grid md:h-[min(88dvh,820px)] md:max-h-[calc(100dvh-40px)] md:max-w-6xl md:grid-rows-[auto_minmax(0,1fr)] md:overflow-hidden md:border-[2.5px] md:border-[#0F1E3D] md:bg-[#FFFBF2] md:pb-0 md:shadow-[10px_10px_0_#0F1E3D]"
         onClick={(event) => event.stopPropagation()}
       >
         <div
@@ -124,39 +124,64 @@ function ExploreProductSheet({
               </div>
             )}
           </div>
-          <div className="px-1 pb-2 pt-5 md:flex md:min-h-0 md:flex-col md:overflow-y-auto md:overscroll-contain md:pr-2 md:pt-1">
-            <div className="mb-2 flex items-start justify-between gap-3">
-              <h2 id="explore-product-title" className="font-bricolage text-2xl font-black leading-tight text-ink">{product.name}</h2>
-              {shop.category && <span className="shrink-0 rounded-full border border-ink/20 bg-[#FFC83D]/50 px-3 py-1 text-[10px] font-black text-ink">{shop.category}</span>}
+          <div className="md:flex md:min-h-0 md:flex-col">
+            <div className="px-1 pb-2 pt-5 md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto md:overscroll-contain md:pr-2 md:pt-1">
+              <div className="mb-2 flex items-start justify-between gap-3">
+                <h2 id="explore-product-title" className="font-bricolage text-2xl font-black leading-tight text-ink">{product.name}</h2>
+                {shop.category && <span className="shrink-0 rounded-full border border-ink/20 bg-[#FFC83D]/50 px-3 py-1 text-[10px] font-black text-ink">{shop.category}</span>}
+              </div>
+              <PriceDisplay amount={product.price} className="text-[30px] leading-tight text-[#C8265A] md:text-[34px]" />
+              {product.description && (
+                <section className="mt-5 border-t border-ink/10 pt-4" aria-label="Description du produit">
+                  <div className="mb-2.5 flex items-center gap-2">
+                    <span aria-hidden="true" className="h-4 w-1 rounded-full bg-[#C8265A]" />
+                    <h3 className="font-bricolage text-[13px] font-black tracking-[-0.01em] text-ink">À propos de cet article</h3>
+                  </div>
+                  <FormattedDescription text={product.description} className="space-y-2 text-[14px] leading-[1.8] text-[#46536F]" />
+                </section>
+              )}
+              <div className="mt-5 flex items-center gap-3 rounded-2xl border border-ink/15 bg-white p-3 md:mt-auto md:bg-[#F8FAFC]">
+                <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-visible rounded-full border border-ink/20 bg-[#FFC83D]/35 font-bricolage font-black text-ink">
+                  <div className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-full">
+                    {shop.logoKey ? <Image src={getImageUrl(shop.logoKey)!} alt="" width={44} height={44} className="h-full w-full bg-white object-contain" unoptimized /> : shop.name.slice(0, 1).toUpperCase()}
+                  </div>
+                  <ShopVerificationBadge plan={effectivePlan} size={20} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-[#6A748B]">Vendu par</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="truncate font-bricolage font-black text-ink">{shop.name}</p>
+                  </div>
+                  {(shop.area || shop.quartier) && <p className="truncate text-xs text-[#3F4B69]">{shop.area || shop.quartier}</p>}
+                </div>
+              </div>
             </div>
-            <PriceDisplay amount={product.price} className="text-[30px] leading-tight text-[#C8265A] md:text-[34px]" />
-            {product.description && (
-              <section className="mt-5 border-t border-ink/10 pt-4" aria-label="Description du produit">
-                <div className="mb-2.5 flex items-center gap-2">
-                  <span aria-hidden="true" className="h-4 w-1 rounded-full bg-[#C8265A]" />
-                  <h3 className="font-bricolage text-[13px] font-black tracking-[-0.01em] text-ink">À propos de cet article</h3>
-                </div>
-                <FormattedDescription text={product.description} className="space-y-2 text-[14px] leading-[1.8] text-[#46536F]" />
-              </section>
-            )}
-            <div className="mt-5 flex items-center gap-3 rounded-2xl border border-ink/15 bg-white p-3 md:mt-auto md:bg-[#F8FAFC]">
-              <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-visible rounded-full border border-ink/20 bg-[#FFC83D]/35 font-bricolage font-black text-ink">
-                <div className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-full">
-                  {shop.logoKey ? <Image src={getImageUrl(shop.logoKey)!} alt="" width={44} height={44} className="h-full w-full bg-white object-contain" unoptimized /> : shop.name.slice(0, 1).toUpperCase()}
-                </div>
-                <ShopVerificationBadge plan={effectivePlan} size={20} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-bold uppercase tracking-wide text-[#6A748B]">Vendu par</p>
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="truncate font-bricolage font-black text-ink">{shop.name}</p>
-                </div>
-                {(shop.area || shop.quartier) && <p className="truncate text-xs text-[#3F4B69]">{shop.area || shop.quartier}</p>}
-              </div>
+            <div className="hidden shrink-0 pt-4 md:block">
+              <button
+                type="button"
+                disabled={isNavigating}
+                onClick={() => {
+                  setIsNavigating(true);
+                  onOpenShop();
+                }}
+                className="flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFC83D] px-5 text-base font-black text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D] transition-all hover:-translate-y-0.5 hover:bg-[#FFD24D] active:translate-y-0 active:shadow-none disabled:cursor-wait disabled:opacity-80"
+              >
+                {isNavigating ? (
+                  <>
+                    <JaaymaLoader variant="mini-ink" size={32} />
+                    <span>Ouverture de la boutique...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Ouvrir dans la boutique</span>
+                    <span aria-hidden="true">→</span>
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </div>
-        <div className="sticky bottom-0 border-t border-ink/10 bg-[#FFFBF2]/95 px-4 py-3 backdrop-blur sm:rounded-b-[28px] md:bg-white md:px-6 md:py-4">
+        <div className="sticky bottom-0 border-t border-ink/10 bg-[#FFFBF2]/95 px-4 py-3 backdrop-blur sm:rounded-b-[28px] md:hidden">
           <button
             type="button"
             disabled={isNavigating}
@@ -164,7 +189,7 @@ function ExploreProductSheet({
               setIsNavigating(true);
               onOpenShop();
             }}
-            className="flex min-h-14 w-full items-center justify-center gap-2 rounded-full border-[2.5px] border-ink px-5 text-sm font-black text-[#FFC83D] shadow-[3px_3px_0_#0F1E3D] transition-all active:scale-[0.98] disabled:opacity-80 md:min-h-12 md:rounded-xl md:border md:border-transparent md:shadow-sm md:hover:bg-[#192F5C]"
+            className="flex min-h-14 w-full items-center justify-center gap-2 rounded-full border-[2.5px] border-ink px-5 text-sm font-black text-[#FFC83D] shadow-[3px_3px_0_#0F1E3D] transition-all active:scale-[0.98] disabled:opacity-80"
             style={{ backgroundColor: "#0F1E3D" }}
           >
             {isNavigating ? (
