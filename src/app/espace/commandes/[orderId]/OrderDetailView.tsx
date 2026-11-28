@@ -53,7 +53,7 @@ export default function OrderDetailView({ order }: { order: Order }) {
   return (
     <div className="mx-auto min-h-screen max-w-xl p-5 bg-[#0F1E3D] md:min-h-0 md:bg-transparent md:max-w-5xl md:px-8 md:py-7">
       {/* ─── HEADER ─── */}
-      <div className="flex items-center gap-3 mb-6">
+      <div className="flex items-center gap-3 mb-6 md:mb-4">
         <Link
           href="/espace/commandes"
           prefetch={true}
@@ -102,11 +102,11 @@ export default function OrderDetailView({ order }: { order: Order }) {
         </svg>
 
         {/* Corps du ticket */}
-        <div className="px-5 py-2 bg-[#FFFBF2] md:bg-white md:p-6">
+        <div className="px-5 py-2 bg-[#FFFBF2] md:bg-white md:p-4 lg:p-5">
           {/* Client */}
-          <div className="flex items-center gap-4 mb-6">
+          <div className="flex items-center gap-4 mb-6 md:gap-3 md:mb-4">
             <div
-              className="w-14 h-14 rounded-full flex items-center justify-center shrink-0 border-[2px] border-ink shadow-sm md:border-0"
+              className="w-14 h-14 rounded-full flex items-center justify-center shrink-0 border-[2px] border-ink shadow-sm md:w-12 md:h-12 md:border-0"
               style={{
                 backgroundColor:
                   ["#FFC83D", "#F6C3D2", "#CFEFE6", "#DCE5FF"][
@@ -117,16 +117,16 @@ export default function OrderDetailView({ order }: { order: Order }) {
               <span className="font-bricolage font-black text-ink text-xl">{initials}</span>
             </div>
             <div className="flex-1">
-              <p className="font-bricolage font-black text-ink text-lg leading-tight">{order.customerName}</p>
+              <p className="font-bricolage font-black text-ink text-lg leading-tight md:text-base">{order.customerName}</p>
               <p className="text-xs font-medium mt-0.5" style={{ color: "#3F4B69" }}>{timeStr}</p>
             </div>
             <div className="flex gap-2">
-              <a href={`tel:${order.customerPhone}`} className="w-11 h-11 rounded-full flex items-center justify-center border-[2px] border-ink bg-sun shadow-[2px_2px_0_#0F1E3D] active:scale-95 transition-transform md:border-0 md:shadow-sm" aria-label="Appeler le client">
+              <a href={`tel:${order.customerPhone}`} className="w-11 h-11 rounded-full flex items-center justify-center border-[2px] border-ink bg-sun shadow-[2px_2px_0_#0F1E3D] active:scale-95 transition-transform md:w-10 md:h-10 md:border-0 md:shadow-sm" aria-label="Appeler le client">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F1E3D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
                 </svg>
               </a>
-              <a href={customerWhatsAppHref} target="_blank" rel="noreferrer" className="w-11 h-11 rounded-full flex items-center justify-center border-[2px] border-ink bg-[#0E7C66] shadow-[2px_2px_0_#0F1E3D] active:scale-95 transition-transform md:border-0 md:shadow-sm" aria-label="Contacter sur WhatsApp">
+              <a href={customerWhatsAppHref} target="_blank" rel="noreferrer" className="w-11 h-11 rounded-full flex items-center justify-center border-[2px] border-ink bg-[#0E7C66] shadow-[2px_2px_0_#0F1E3D] active:scale-95 transition-transform md:w-10 md:h-10 md:border-0 md:shadow-sm" aria-label="Contacter sur WhatsApp">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
                 </svg>
@@ -134,21 +134,21 @@ export default function OrderDetailView({ order }: { order: Order }) {
             </div>
           </div>
 
-          <div className="h-px border-b-[1.5px] border-dashed border-ink/20 w-full mb-4" />
+          <div className="h-px border-b-[1.5px] border-dashed border-ink/20 w-full mb-4 md:mb-3" />
 
           {/* Adresse */}
-          <div className="mb-4">
+          <div className="mb-4 md:mb-3">
             <p className="text-xs font-bold mb-1" style={{ color: "#3F4B69" }}>Livraison</p>
             {order.deliveryZone && <p className="text-sm font-bold text-[#0E7C66]">Zone : {order.deliveryZone}</p>}
             <p className="text-[15px] font-bold text-ink">{order.customerAddress || "Adresse non spécifiée"}</p>
           </div>
 
-          <div className="h-px border-b-[1.5px] border-dashed border-ink/20 w-full mb-4" />
+          <div className="h-px border-b-[1.5px] border-dashed border-ink/20 w-full mb-4 md:mb-3" />
 
           {/* Articles */}
-          <div className="space-y-2 mb-4">
+          <div className="space-y-2 mb-4 md:space-y-1.5 md:mb-3">
             {items.map((item) => (
-              <div key={item.id} className="flex justify-between items-start text-[15px] font-bold">
+              <div key={item.id} className="flex justify-between items-start text-[15px] font-bold md:text-sm">
                 <div className="min-w-0 pr-4">
                   <p className="break-words text-ink">{item.name} {item.quantity > 1 && `(x${item.quantity})`}</p>
                   {item.options && (
@@ -158,29 +158,29 @@ export default function OrderDetailView({ order }: { order: Order }) {
                 <p className="text-ink shrink-0">{formatFcfa(item.unitPrice * item.quantity)}</p>
               </div>
             ))}
-            <div className="flex justify-between items-center text-[15px] font-bold">
+            <div className="flex justify-between items-center text-[15px] font-bold md:text-sm">
               <p className="text-ink">Livraison</p>
               <p className="text-ink">{order.deliveryFee === 0 ? "Gratuit" : formatFcfa(order.deliveryFee)}</p>
             </div>
           </div>
 
-          <div className="h-px border-b-[1.5px] border-dashed border-ink/20 w-full mb-4" />
+          <div className="h-px border-b-[1.5px] border-dashed border-ink/20 w-full mb-4 md:mb-3" />
 
           {/* Total */}
-          <div className="flex justify-between items-end mb-4">
-            <p className="font-bold text-ink text-base mb-1">Total</p>
-            <p className="font-bricolage font-black text-ink leading-none" style={{ fontSize: "1.75rem", letterSpacing: "-0.02em" }}>
+          <div className="flex justify-between items-end mb-4 md:mb-3">
+            <p className="font-bold text-ink text-base mb-1 md:text-sm">Total</p>
+            <p className="font-bricolage font-black text-ink leading-none text-[1.75rem] md:text-2xl" style={{ letterSpacing: "-0.02em" }}>
               {formatFcfa(order.total)}
             </p>
           </div>
 
-          <div className="h-px border-b-[1.5px] border-dashed border-ink/20 w-full mb-4" />
+          <div className="h-px border-b-[1.5px] border-dashed border-ink/20 w-full mb-4 md:mb-3" />
 
           {/* Paiement avec bascule optimiste 0ms */}
-          <div className="relative mb-2 flex items-center justify-between">
+          <div className="relative mb-2 flex items-center justify-between md:mb-0">
             <div>
               <p className="text-xs font-bold mb-1" style={{ color: "#3F4B69" }}>Paiement</p>
-              <p className="text-[15px] font-bold text-ink mb-1">
+              <p className="text-[15px] font-bold text-ink mb-1 md:text-sm">
                 {order.paymentMethod === "wave" ? "Wave" : order.paymentMethod === "orange_money" ? "Orange Money" : "Espèces"}, {isPaid ? "payé" : "en attente"}
               </p>
             </div>
@@ -207,7 +207,7 @@ export default function OrderDetailView({ order }: { order: Order }) {
       </div>
 
       {/* ─── BOUTONS D'ACTION SYNCHRONISÉS À 0ms ─── */}
-      <div className="mt-6 flex flex-col gap-3 md:mt-0 md:rounded-2xl md:border md:border-[#E2E8F0] md:bg-white md:p-6 md:shadow-sm">
+      <div className="mt-6 flex flex-col gap-3 md:mt-0 md:rounded-2xl md:border md:border-[#E2E8F0] md:bg-white md:p-4 md:shadow-sm lg:p-5">
         <p className="hidden md:block text-xs font-extrabold uppercase tracking-wider text-[#64748B]">
           Actions sur la commande
         </p>
