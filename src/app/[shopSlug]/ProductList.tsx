@@ -10,6 +10,7 @@ import ConfirmModal from "@/components/ConfirmModal";
 import FormattedDescription from "@/components/FormattedDescription";
 import { trackAnalyticsEvent } from "@/lib/analytics";
 import { getImageUrl } from "@/lib/images";
+import { acquireBodyScrollLock } from "@/lib/body-scroll-lock";
 import { Video, Play, ShoppingBag } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -179,26 +180,7 @@ function ProductModal({
 
   useEffect(() => {
     const openingFrame = window.requestAnimationFrame(() => setIsOpening(false));
-    const body = document.body;
-    const scrollY = window.scrollY;
-    const previousBodyStyles = {
-      position: body.style.position,
-      top: body.style.top,
-      left: body.style.left,
-      right: body.style.right,
-      width: body.style.width,
-      overflow: body.style.overflow,
-      overscrollBehavior: body.style.overscrollBehavior,
-    };
-
-    // Lock the page behind the sheet, including mobile Safari where overflow:hidden alone can leak scroll.
-    body.style.position = "fixed";
-    body.style.top = `-${scrollY}px`;
-    body.style.left = "0";
-    body.style.right = "0";
-    body.style.width = "100%";
-    body.style.overflow = "hidden";
-    body.style.overscrollBehavior = "none";
+    const releaseBodyScrollLock = acquireBodyScrollLock();
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") requestClose();
@@ -284,14 +266,7 @@ function ProductModal({
       sheet?.removeEventListener("touchend", handleTouchEnd);
       sheet?.removeEventListener("touchcancel", handleTouchCancel);
       if (closeTimeoutRef.current !== null) window.clearTimeout(closeTimeoutRef.current);
-      body.style.position = previousBodyStyles.position;
-      body.style.top = previousBodyStyles.top;
-      body.style.left = previousBodyStyles.left;
-      body.style.right = previousBodyStyles.right;
-      body.style.width = previousBodyStyles.width;
-      body.style.overflow = previousBodyStyles.overflow;
-      body.style.overscrollBehavior = previousBodyStyles.overscrollBehavior;
-      window.scrollTo(0, scrollY);
+      releaseBodyScrollLock();
     };
   }, [requestClose]);
 

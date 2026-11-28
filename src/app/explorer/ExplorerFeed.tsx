@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -14,6 +14,7 @@ import ShopVerificationBadge from "@/components/ShopVerificationBadge";
 import type { Product, Shop } from "@/types/schema";
 import { getEffectivePlan } from "@/lib/plans";
 import { formatFcfa } from "@/lib/money";
+import { acquireBodyScrollLock } from "@/lib/body-scroll-lock";
 
 export interface ExploreItem {
   product: Product;
@@ -52,14 +53,13 @@ function ExploreProductSheet({
   };
 
   useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const releaseBodyScrollLock = acquireBodyScrollLock();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      releaseBodyScrollLock();
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [onClose]);
@@ -213,6 +213,7 @@ export default function ExplorerFeed({
   const [isLoading, setIsLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<ExploreItem | null>(null);
+  const closeSelectedProduct = useCallback(() => setSelectedProduct(null), []);
   const spotlightShop = view === "shops" ? shops[0] : products[0]?.shop ?? shops[0];
   const spotlightProduct = view === "products" ? products[0] : undefined;
 
@@ -1022,7 +1023,7 @@ export default function ExplorerFeed({
           <ExploreProductSheet
             key={selectedProduct.product.id}
             item={selectedProduct}
-            onClose={() => setSelectedProduct(null)}
+            onClose={closeSelectedProduct}
             onOpenShop={() => {
               sessionStorage.setItem("jaayma:explorer-return", String(Date.now()));
               router.push(`/${selectedProduct.shop.slug}?product=${encodeURIComponent(selectedProduct.product.id)}`, { scroll: true });

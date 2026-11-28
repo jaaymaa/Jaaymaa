@@ -59,6 +59,7 @@ import { Suspense } from "react";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import RefreshSubscriptionPrice from "@/components/RefreshSubscriptionPrice";
 import NavigationProgressBar from "@/components/NavigationProgressBar";
+import RouteScrollReset from "@/components/RouteScrollReset";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
 
 export default function RootLayout({
@@ -73,6 +74,9 @@ export default function RootLayout({
       >
         <Suspense fallback={null}>
           <NavigationProgressBar />
+        </Suspense>
+        <Suspense fallback={null}>
+          <RouteScrollReset />
         </Suspense>
         <ServiceWorkerRegister />
         <RefreshSubscriptionPrice />

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, LogOut, Trash2 } from "lucide-react";
 import { JaaymaLoader } from "@/components/JaaymaLoader";
+import { acquireBodyScrollLock } from "@/lib/body-scroll-lock";
 
 export interface ConfirmModalProps {
   isOpen: boolean;
@@ -54,46 +55,10 @@ export default function ConfirmModal({
   useEffect(() => {
     if (!isOpen) return;
 
-    const body = document.body;
-    const root = document.documentElement;
-    const scrollY = window.scrollY;
-    const originalHref = window.location.href;
-    const previousBodyStyles = {
-      position: body.style.position,
-      top: body.style.top,
-      left: body.style.left,
-      right: body.style.right,
-      width: body.style.width,
-      paddingRight: body.style.paddingRight,
-      overflow: body.style.overflow,
-    };
-    const previousRootStyles = {
-      overflow: root.style.overflow,
-      overscrollBehavior: root.style.overscrollBehavior,
-    };
-    const scrollbarWidth = Math.max(0, window.innerWidth - root.clientWidth);
-
-    body.style.position = "fixed";
-    body.style.top = `-${scrollY}px`;
-    body.style.left = "0";
-    body.style.right = "0";
-    body.style.width = "100%";
-    if (scrollbarWidth > 0) body.style.paddingRight = `${scrollbarWidth}px`;
-    body.style.overflow = "hidden";
-    root.style.overflow = "hidden";
-    root.style.overscrollBehavior = "none";
+    const releaseBodyScrollLock = acquireBodyScrollLock();
 
     return () => {
-      body.style.position = previousBodyStyles.position;
-      body.style.top = previousBodyStyles.top;
-      body.style.left = previousBodyStyles.left;
-      body.style.right = previousBodyStyles.right;
-      body.style.width = previousBodyStyles.width;
-      body.style.paddingRight = previousBodyStyles.paddingRight;
-      body.style.overflow = previousBodyStyles.overflow;
-      root.style.overflow = previousRootStyles.overflow;
-      root.style.overscrollBehavior = previousRootStyles.overscrollBehavior;
-      if (window.location.href === originalHref) window.scrollTo(0, scrollY);
+      releaseBodyScrollLock();
     };
   }, [isOpen]);
 
