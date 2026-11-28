@@ -740,7 +740,7 @@ export default function ProductList({
             <div className="hidden md:grid md:grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px] gap-8 items-start">
               {/* Colonne gauche : Produits desktop */}
               <div className="min-w-0">
-                <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                <div className="grid sm:grid-cols-2 xl:grid-cols-2 gap-5">
                   {visibleProducts.map((product, i) => {
                     const wax = WAX_PATTERNS[i % WAX_PATTERNS.length];
                     const qty = items
