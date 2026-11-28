@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { JaaymaLoader } from "@/components/JaaymaLoader";
 import { registerSeller } from "../actions/auth";
 import { trackAnalyticsEvent } from "@/lib/analytics";
-import { suggestSlug } from "@/lib/slug";
 import { Check } from "lucide-react";
 
 function JaaymaLogoDark() {
@@ -24,14 +23,12 @@ export default function InscriptionPage() {
   const router = useRouter();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [shopName, setShopName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPending, startTransition] = useTransition();
   const signupTracked = useRef(false);
 
   const isLoading = isSubmitting || isPending;
-  const currentSlug = shopName.trim() ? suggestSlug(shopName) : "awa-couture";
 
   useEffect(() => {
     router.prefetch("/espace");
@@ -47,11 +44,6 @@ export default function InscriptionPage() {
     const formData = new FormData();
     formData.append("phone", phone);
     formData.append("password", password);
-    if (shopName.trim()) {
-      formData.append("shopName", shopName.trim());
-      formData.append("slug", currentSlug);
-    }
-
     try {
       const res = await registerSeller(null, formData);
       if (res?.error) {
@@ -104,7 +96,7 @@ export default function InscriptionPage() {
           {/* Titre & Sous-titre Écran 08 */}
           <div>
             <h1 className="font-bricolage font-black text-[#0F1E3D] text-[34px] min-[360px]:text-[38px] leading-[1.02] tracking-tight">
-              Crée ta boutique
+              Crée ton espace vendeur
             </h1>
             <p className="text-[15px] font-medium text-[#0F1E3D] mt-1.5 mb-6">
               2 minutes, sans carte bancaire.
@@ -153,34 +145,6 @@ export default function InscriptionPage() {
                 />
               </div>
 
-              {/* Nom de ta boutique */}
-              <div>
-                <label className="block text-[12.5px] font-semibold text-[#5A4200] mb-1">
-                  Nom de ta boutique
-                </label>
-                <input
-                  name="shopName"
-                  type="text"
-                  required
-                  value={shopName}
-                  onChange={(e) => setShopName(e.target.value)}
-                  disabled={isLoading}
-                  placeholder="Awa Couture"
-                  className="w-full px-4 py-3 rounded-2xl text-[15px] font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-white text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] focus:border-[#0F1E3D] transition-all"
-                />
-              </div>
-
-              {/* Ton lien */}
-              <div>
-                <label className="block text-[12.5px] font-semibold text-[#5A4200] mb-1">
-                  Ton lien
-                </label>
-                <div className="w-full px-4 py-3 rounded-2xl text-[15px] font-semibold border-[2.5px] border-[#0F1E3D] bg-white text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] flex items-center select-all overflow-hidden text-ellipsis whitespace-nowrap">
-                  <span className="text-[#5B6785]">jaayma.sn/</span>
-                  <span className="font-bold text-[#0F1E3D]">{currentSlug}</span>
-                </div>
-              </div>
-
               {error && (
                 <div className="p-3 rounded-xl border-2 border-[#C8265A] bg-[#C8265A]/15 text-[#8A163B] text-sm font-semibold">
                   {error}
@@ -197,10 +161,10 @@ export default function InscriptionPage() {
                   {isLoading ? (
                     <>
                       <JaaymaLoader size={24} variant="mini-ink" />
-                      <span>Création de ta boutique…</span>
+                      <span>Création de ton espace…</span>
                     </>
                   ) : (
-                    "Créer ma boutique"
+                    "Créer mon espace vendeur"
                   )}
                 </button>
               </div>
@@ -241,7 +205,7 @@ export default function InscriptionPage() {
           {/* Héro Typo Desktop */}
           <div className="my-auto max-w-xl">
             <h1 className="font-bricolage font-black text-[#0F1E3D] text-[clamp(2.8rem,4.8vw,4.25rem)] leading-[0.94] tracking-[-0.02em]">
-              Crée ta<br />boutique.
+              Crée ton<br />espace vendeur.
             </h1>
             <svg viewBox="0 0 440 24" className="w-[320px] xl:w-[420px] h-6 mt-2 mb-5" fill="none">
               <path d="M4 16Q48 0 92 16T180 16T268 16T356 16T436 16" stroke="#C8265A" strokeWidth="7" strokeLinecap="round" />
@@ -335,32 +299,6 @@ export default function InscriptionPage() {
                 />
               </div>
 
-              <div>
-                <label className="block text-xs sm:text-sm font-semibold text-[#9AA6C6] mb-1.5">
-                  Nom de la boutique
-                </label>
-                <input
-                  name="shopName"
-                  type="text"
-                  required
-                  value={shopName}
-                  onChange={(e) => setShopName(e.target.value)}
-                  disabled={isLoading}
-                  placeholder="Awa Couture"
-                  className="w-full px-4 py-3.5 rounded-2xl text-base font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] text-[#0F1E3D] shadow-[3px_3px_0_#0A1530] focus:border-[#FFC83D] transition-all"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs sm:text-sm font-semibold text-[#9AA6C6] mb-1.5">
-                  Ton lien
-                </label>
-                <div className="w-full px-4 py-3.5 rounded-2xl text-base font-semibold border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] text-[#0F1E3D] shadow-[3px_3px_0_#0A1530] flex items-center select-all overflow-hidden text-ellipsis whitespace-nowrap">
-                  <span className="text-[#5B6785]">jaayma.sn/</span>
-                  <span className="font-bold text-[#0F1E3D]">{currentSlug}</span>
-                </div>
-              </div>
-
               {error && (
                 <div className="p-3.5 rounded-xl border-2 border-[#C8265A] bg-[#C8265A]/20 text-[#FF85A5] text-sm font-semibold">
                   {error}
@@ -376,10 +314,10 @@ export default function InscriptionPage() {
                   {isLoading ? (
                     <>
                       <JaaymaLoader size={26} />
-                      <span>Création de ta boutique…</span>
+                      <span>Création de ton espace…</span>
                     </>
                   ) : (
-                    "Créer ma boutique"
+                    "Créer mon espace vendeur"
                   )}
                 </button>
               </div>
