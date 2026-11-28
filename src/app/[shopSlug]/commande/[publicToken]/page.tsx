@@ -138,7 +138,7 @@ export default async function OrderSuccessPage({
           </div>
 
           {/* Titre héroïque fidèlement stylisé */}
-          <h1 className="font-bricolage font-black text-[#0F1E3D] text-[clamp(2.4rem,7vw,4.75rem)] leading-none tracking-tight">
+          <h1 className="font-bricolage font-black text-[#0F1E3D] text-[clamp(2.4rem,7vw,4.75rem)] md:text-[clamp(2.8rem,4.4vw,3.5rem)] leading-none tracking-tight">
             Commande envoyée !
           </h1>
 

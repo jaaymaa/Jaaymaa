@@ -168,7 +168,7 @@ export default function TrackingSheet({
             {etaTitle}
           </p>
           <p
-            className="font-bricolage font-extrabold text-[#0F1E3D] text-[54px] sm:text-[62px] leading-none tracking-tight mt-1"
+            className="font-bricolage font-extrabold text-[#0F1E3D] text-[54px] sm:text-[62px] md:text-[46px] lg:text-[50px] leading-none tracking-tight mt-1"
             style={{ letterSpacing: "-0.02em" }}
           >
             {etaValue}

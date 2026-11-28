@@ -240,7 +240,7 @@ export default function InscriptionPage() {
 
           {/* Héro Typo Desktop */}
           <div className="my-auto max-w-xl">
-            <h1 className="font-bricolage font-black text-[#0F1E3D] text-[clamp(2.8rem,6.5vw,5.75rem)] leading-[0.94] tracking-[-0.02em]">
+            <h1 className="font-bricolage font-black text-[#0F1E3D] text-[clamp(2.8rem,4.8vw,4.25rem)] leading-[0.94] tracking-[-0.02em]">
               Crée ta<br />boutique.
             </h1>
             <svg viewBox="0 0 440 24" className="w-[320px] xl:w-[420px] h-6 mt-2 mb-5" fill="none">

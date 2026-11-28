@@ -92,7 +92,7 @@ export default function ConnexionForm({ sessionNotice = false }: { sessionNotice
         <div className="my-auto py-6 sm:py-8 lg:py-6 grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] items-center gap-6 sm:gap-8 lg:gap-12">
           {/* Colonne gauche : Héro typo */}
           <div className="text-left">
-            <h1 className="font-bricolage font-black leading-[0.98] tracking-[-0.02em] text-white text-[38px] min-[360px]:text-[42px] sm:text-5xl lg:text-[clamp(2.7rem,7vw,5.75rem)]">
+            <h1 className="font-bricolage font-black leading-[0.98] tracking-[-0.02em] text-white text-[38px] min-[360px]:text-[42px] sm:text-5xl lg:text-[clamp(2.7rem,4.8vw,4.25rem)]">
               Content de<br />
               <span className="text-[#FFC83D]">te revoir.</span>
             </h1>
