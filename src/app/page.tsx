@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowRight, BellRing, Check, Clock3, CreditCard, Smartphone } from "lucide-react";
 import { getCurrentSellerId } from "@/lib/auth";
 import { getPublicFeatures } from "@/services/admin.service";
@@ -8,6 +9,7 @@ import PriceDisplay from "@/components/PriceDisplay";
 import { exploreProducts } from "@/services/product.service";
 import { getSubscriptionPrices } from "@/services/subscription.service";
 import { formatFcfa } from "@/lib/money";
+import { getImageUrl } from "@/lib/images";
 
 export const metadata = {
   title: "Jaaymaa — Ta boutique en ligne, en un lien",
@@ -499,6 +501,7 @@ export default async function LandingPage() {
                               loading={index === 0 ? "eager" : "lazy"}
                               fetchPriority={index === 0 ? "high" : "auto"}
                               desktopClean
+                              cover
                             />
                           </div>
                           <p className="mt-2 truncate text-[13px] font-bold text-[#0F1E3D]">{product.name}</p>
@@ -528,8 +531,12 @@ export default async function LandingPage() {
                   {showcaseShop ? (
                     <Link href={`/${showcaseShop.slug}`} className="flex items-center justify-between gap-4 p-4">
                       <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-[2px] border-[#0F1E3D]/15 bg-[#FFC83D] font-bricolage text-base font-black text-[#0F1E3D]">
-                          {showcaseShop.name.slice(0, 2).toUpperCase()}
+                        <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border-[2px] border-[#0F1E3D]/15 bg-[#FFC83D] font-bricolage text-base font-black text-[#0F1E3D]">
+                          {showcaseShop.logoKey ? (
+                            <Image src={getImageUrl(showcaseShop.logoKey)!} alt="" width={48} height={48} className="h-full w-full bg-white object-cover" unoptimized />
+                          ) : (
+                            showcaseShop.name.slice(0, 2).toUpperCase()
+                          )}
                         </div>
                         <div className="min-w-0">
                           <p className="truncate font-bricolage text-[17px] font-black leading-tight text-[#0F1E3D]">{showcaseShop.name}</p>
@@ -592,8 +599,12 @@ export default async function LandingPage() {
                     <div className="p-5 sm:p-6">
                       <div className="flex items-center justify-between gap-3 border-b border-[#0F1E3D]/10 pb-4">
                         <div className="flex min-w-0 items-center gap-3">
-                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-[#0F1E3D] bg-[#FFC83D] font-bricolage text-sm font-black text-[#0F1E3D]">
-                            {marketShop?.name.slice(0, 2).toUpperCase() ?? "JM"}
+                          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#0F1E3D] bg-[#FFC83D] font-bricolage text-sm font-black text-[#0F1E3D]">
+                            {marketShop?.logoKey ? (
+                              <Image src={getImageUrl(marketShop.logoKey)!} alt="" width={48} height={48} className="h-full w-full bg-white object-cover" unoptimized />
+                            ) : (
+                              marketShop?.name.slice(0, 2).toUpperCase() ?? "JM"
+                            )}
                           </div>
                           <div className="min-w-0">
                             <p className="truncate font-bricolage text-base font-black text-[#0F1E3D]">{marketShop?.name ?? "Produits des boutiques locales"}</p>
@@ -623,6 +634,7 @@ export default async function LandingPage() {
                                 height={104}
                                 loading="lazy"
                                 desktopClean
+                                cover
                               />
                             </div>
                             <p className="mt-2 truncate text-xs font-bold text-[#0F1E3D]">{product.name}</p>
