@@ -32,7 +32,7 @@ export default function ProductImageFrame({
   loading = "lazy",
   fetchPriority = "auto",
   desktopClean = false,
-  desktopCover = false,
+  cover = false,
   fillContainer = false,
 }: {
   imageUrl?: string | null;
@@ -42,7 +42,7 @@ export default function ProductImageFrame({
   loading?: "eager" | "lazy";
   fetchPriority?: "high" | "low" | "auto";
   desktopClean?: boolean;
-  desktopCover?: boolean;
+  cover?: boolean;
   fillContainer?: boolean;
 }) {
   return (
@@ -57,7 +57,7 @@ export default function ProductImageFrame({
     >
       {imageUrl ? (
         <div
-          className={`absolute overflow-hidden rounded-xl border border-ink/15 bg-white ${desktopCover ? "md:rounded-lg md:border-0 md:bg-transparent" : ""}`}
+          className={`absolute overflow-hidden ${cover ? "rounded-xl md:rounded-lg" : "rounded-xl border border-ink/15 bg-white"}`}
           style={{ inset: desktopClean ? 5 : height >= 200 ? 4 : 3 }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -67,11 +67,13 @@ export default function ProductImageFrame({
             loading={loading}
             fetchPriority={fetchPriority}
             decoding="async"
-            className={`h-full w-full object-contain p-2 ${desktopClean && !desktopCover ? "md:p-2.5" : ""} ${desktopCover ? "md:object-cover md:p-0" : ""}`}
+            className={cover
+              ? "h-full w-full object-cover p-0"
+              : `h-full w-full object-contain p-2 ${desktopClean ? "md:p-2.5" : ""}`}
           />
         </div>
       ) : (
-        !desktopCover && (
+        !cover && (
           <div
             className="absolute flex flex-col items-center justify-center rounded-xl border-[1.5px] border-ink shadow-[2px_2px_0_#0F1E3D] select-none"
             style={{ inset: height >= 160 ? 8 : 5, backgroundColor: "#FFFBF2" }}
