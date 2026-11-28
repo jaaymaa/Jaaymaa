@@ -322,7 +322,7 @@ export default function ExplorerFeed({
   return (
     <div className="min-h-screen bg-[#FFC83D] pb-20 sm:pb-24 md:pb-16">
       {/* ─── DESKTOP HEADER (Identique au design jaayma-desktop.svg - 02 Explorer) ─── */}
-      <header className="hidden w-full border-b border-[#E7E2D9] bg-[#FFC83D] md:block">
+      <header className="hidden w-full bg-[#FFC83D] md:block">
         <nav className="mx-auto flex max-w-[1200px] items-center justify-between px-10 py-4">
           <Link href="/" className="flex items-center gap-3">
             <svg width={34} height={34} viewBox="0 0 120 120" fill="none">
@@ -366,7 +366,7 @@ export default function ExplorerFeed({
       </header>
 
       {/* ─── DESKTOP HERO (Identique à jaayma-desktop.svg - 02 Explorer) ─── */}
-      <section className="hidden border-b-[2.5px] border-[#0F1E3D]/15 bg-[#FFC83D] md:block">
+      <section className="hidden bg-[#FFC83D] md:block">
         <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-10 px-10 py-11 lg:grid-cols-[1fr_0.82fr] lg:gap-16">
           <div>
             <p className="text-xs font-black uppercase tracking-[0.16em] text-[#0E7C66]">Le marché Jaaymaa</p>
