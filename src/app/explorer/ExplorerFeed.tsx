@@ -180,30 +180,30 @@ function ExploreProductSheet({
               </button>
             </div>
           </div>
-        </div>
-        <div className="sticky bottom-0 border-t border-ink/10 bg-[#FFFBF2]/95 px-4 py-3 backdrop-blur sm:rounded-b-[28px] md:hidden">
-          <button
-            type="button"
-            disabled={isNavigating}
-            onClick={() => {
-              setIsNavigating(true);
-              onOpenShop();
-            }}
-            className="flex min-h-14 w-full items-center justify-center gap-2 rounded-full border-[2.5px] border-ink px-5 text-sm font-black text-[#FFC83D] shadow-[3px_3px_0_#0F1E3D] transition-all active:scale-[0.98] disabled:opacity-80"
-            style={{ backgroundColor: "#0F1E3D" }}
-          >
-            {isNavigating ? (
-              <>
-                <JaaymaLoader size={36} />
-                <span>Ouverture de la boutique...</span>
-              </>
-            ) : (
-              <>
-                <span>Ouvrir dans la boutique</span>
-                <span aria-hidden="true">→</span>
-              </>
-            )}
-          </button>
+          <div className="mt-4 md:hidden">
+            <button
+              type="button"
+              disabled={isNavigating}
+              onClick={() => {
+                setIsNavigating(true);
+                onOpenShop();
+              }}
+              className="flex min-h-14 w-full items-center justify-center gap-2 rounded-full border-[2.5px] border-ink px-5 text-sm font-black text-[#FFC83D] shadow-[3px_3px_0_#0F1E3D] transition-all active:scale-[0.98] disabled:opacity-80"
+              style={{ backgroundColor: "#0F1E3D" }}
+            >
+              {isNavigating ? (
+                <>
+                  <JaaymaLoader size={36} />
+                  <span>Ouverture de la boutique...</span>
+                </>
+              ) : (
+                <>
+                  <span>Ouvrir dans la boutique</span>
+                  <span aria-hidden="true">→</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </section>
     </div>
