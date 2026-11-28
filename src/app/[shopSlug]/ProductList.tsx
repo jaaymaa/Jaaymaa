@@ -764,7 +764,7 @@ export default function ProductList({
                       >
                         {/* Image Frame identique au mobile */}
                         <div className="relative">
-                          <ProductImageFrame imageUrl={product.imageUrl} alt={product.name} wax={wax} height={190} desktopClean cover />
+                          <ProductImageFrame imageUrl={product.imageUrl} alt={product.name} wax={wax} height={300} desktopClean cover />
                           {/* Dot favori */}
                           <span
                             className="absolute top-2 right-2 w-3 h-3 rounded-full border-[2px] border-ink"
@@ -962,7 +962,7 @@ export default function ProductList({
             >
               {/* Wax pattern (mobile) / Galerie épurée (desktop) */}
               <div className="relative">
-                <ProductImageFrame imageUrl={product.imageUrl} alt={product.name} wax={wax} height={190} desktopClean cover />
+                <ProductImageFrame imageUrl={product.imageUrl} alt={product.name} wax={wax} height={300} desktopClean cover />
                 {/* Dot favori */}
                 <span
                   className="absolute top-2 right-2 w-3 h-3 rounded-full border-[2px] border-ink md:hidden"
