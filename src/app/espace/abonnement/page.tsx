@@ -91,8 +91,8 @@ export default async function AbonnementPage({
   // 1. CARTE GRATUIT
   const GratuitCard = () => (
     <div
-      className={`p-6 rounded-3xl border-[2.5px] border-ink flex items-center relative overflow-hidden transition-opacity md:rounded-2xl md:border md:border-[#E2E8F0] md:shadow-sm ${
-        isPaid ? "bg-[#FFFBF2]/90 opacity-75 md:bg-white md:opacity-90" : "bg-[#FFFBF2] md:bg-white"
+      className={`relative flex items-center overflow-hidden rounded-[1.5rem] border-[2.5px] border-ink p-6 shadow-[4px_4px_0_#0F1E3D] transition-opacity sm:rounded-[2rem] sm:shadow-[5px_5px_0_#0F1E3D] md:rounded-[28px] md:border-[2.5px] md:shadow-[6px_6px_0_#0F1E3D] ${
+        isPaid ? "bg-[#FFFBF2]/90 opacity-75 md:opacity-90" : "bg-[#FFFBF2]"
       }`}
     >
       {!isPaid && (
@@ -121,7 +121,7 @@ export default async function AbonnementPage({
 
   // 2. CARTE PRO (MENSUELLE)
   const ProCard = () => (
-    <div className="relative overflow-hidden rounded-[1.5rem] bg-[#EFCC6E] p-4 text-ink sm:rounded-[2rem] sm:p-6 md:rounded-2xl md:border md:border-[#D6B152] md:shadow-sm">
+    <div className="relative overflow-hidden rounded-[1.5rem] border-[2.5px] border-ink bg-[#FFC83D] p-4 text-ink shadow-[4px_4px_0_#0F1E3D] sm:rounded-[2rem] sm:p-6 sm:shadow-[5px_5px_0_#0F1E3D] md:rounded-[28px] md:border-[2.5px] md:shadow-[6px_6px_0_#0F1E3D]">
       <div className="flex items-start justify-between gap-2.5 sm:gap-3 md:flex-col md:items-start">
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3 md:w-full">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-[2.5px] border-ink bg-[#FDF9F2] sm:h-16 sm:w-16">
@@ -132,7 +132,7 @@ export default async function AbonnementPage({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <h2 className="font-bricolage text-xl font-black text-ink sm:text-2xl">PRO</h2>
-              <span className="inline-flex rounded-full border border-[#DCCB9B] bg-[#FBF1D6] px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.06em] text-ink sm:px-2.5 sm:py-1 sm:text-[10px]">
+              <span className="inline-flex rounded-full border border-ink/20 bg-[#FFFBF2] px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.06em] text-ink sm:px-2.5 sm:py-1 sm:text-[10px]">
                 Mensuel
               </span>
             </div>
@@ -143,7 +143,7 @@ export default async function AbonnementPage({
           </div>
         </div>
         {isPro && (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ink px-2.5 py-1.5 text-[11px] font-black text-[#EFCC6E] sm:px-3 sm:text-xs">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ink px-2.5 py-1.5 text-[11px] font-black text-[#FFC83D] sm:px-3 sm:text-xs">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="20 6 9 17 4 12" />
             </svg>
@@ -155,19 +155,19 @@ export default async function AbonnementPage({
       <div className="my-3 border-t border-ink/15 sm:my-4" aria-hidden="true" />
       <ul className="mb-4 space-y-2 sm:mb-6 sm:space-y-2.5">
         <li className="flex items-start gap-2.5 font-bold text-[13px] text-ink sm:text-sm">
-          <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#EFCC6E] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
+          <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#FFC83D] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
           Jusqu'à 75 produits en ligne
         </li>
         <li className="flex items-start gap-2.5 font-bold text-[13px] text-ink sm:text-sm">
-          <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#EFCC6E] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
+          <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#FFC83D] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
           Jusqu'à 3 photos par produit
         </li>
         <li className="flex items-start gap-2.5 font-bold text-[13px] text-ink sm:text-sm">
-          <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#EFCC6E] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
+          <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#FFC83D] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
           Badge vérifié Jaayma sur le logo de la boutique
         </li>
         <li className="flex items-start gap-2.5 font-bold text-[13px] text-ink sm:text-sm">
-          <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#EFCC6E] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
+          <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#FFC83D] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
           Outils marketing : pixels Meta/TikTok et catalogue XML
         </li>
       </ul>
@@ -273,7 +273,7 @@ export default async function AbonnementPage({
 
   // 3. CARTE PRO+ (MENSUELLE)
   const ProPlusCard = () => (
-    <div className="relative overflow-hidden rounded-[1.5rem] bg-[#EFCC6E] p-4 text-ink sm:rounded-[2rem] sm:p-6 md:rounded-2xl md:border md:border-[#D6B152] md:shadow-sm">
+    <div className="relative overflow-hidden rounded-[1.5rem] border-[2.5px] border-ink bg-[#FFC83D] p-4 text-ink shadow-[4px_4px_0_#0F1E3D] sm:rounded-[2rem] sm:p-6 sm:shadow-[5px_5px_0_#0F1E3D] md:rounded-[28px] md:border-[2.5px] md:shadow-[6px_6px_0_#0F1E3D]">
       <div className="flex items-start justify-between gap-2.5 sm:gap-3 md:flex-col md:items-start">
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3 md:w-full">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-[2.5px] border-ink bg-[#FDF9F2] sm:h-16 sm:w-16">
@@ -284,7 +284,7 @@ export default async function AbonnementPage({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <h2 className="font-bricolage text-xl font-black text-ink sm:text-2xl">PRO+</h2>
-              <span className="inline-flex rounded-full border border-[#DCCB9B] bg-[#FBF1D6] px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.06em] text-ink sm:px-2.5 sm:py-1 sm:text-[10px]">
+              <span className="inline-flex rounded-full border border-ink/20 bg-[#FFFBF2] px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.06em] text-ink sm:px-2.5 sm:py-1 sm:text-[10px]">
                 Mensuel
               </span>
             </div>
@@ -295,7 +295,7 @@ export default async function AbonnementPage({
           </div>
         </div>
         {isProPlus && (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ink px-2.5 py-1.5 text-[11px] font-black text-[#EFCC6E] sm:px-3 sm:text-xs md:mt-2">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ink px-2.5 py-1.5 text-[11px] font-black text-[#FFC83D] sm:px-3 sm:text-xs md:mt-2">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="20 6 9 17 4 12" />
             </svg>
@@ -307,27 +307,27 @@ export default async function AbonnementPage({
       <div className="my-3 border-t border-ink/15 sm:my-4" aria-hidden="true" />
       <ul className="mb-4 space-y-2 text-ink sm:mb-6 sm:space-y-2.5">
         <li className="flex items-start gap-2.5 font-bold text-[13px] sm:text-sm">
-          <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#EFCC6E] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
+          <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#FFC83D] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
           Jusqu'à 150 produits en ligne
         </li>
         <li className="flex items-start gap-2.5 font-bold text-[13px] sm:text-sm">
-          <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#EFCC6E] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
+          <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#FFC83D] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
           Jusqu'à 5 photos par produit + 1 vidéo
         </li>
         <li className="flex items-start gap-2.5 font-bold text-[13px] sm:text-sm">
-          <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#EFCC6E] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
+          <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#FFC83D] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
           Badge vérifié Jaayma Pro+ sur le logo de la boutique
         </li>
         <li className="flex items-start gap-2.5 font-bold text-[13px] sm:text-sm">
-          <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#EFCC6E] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
+          <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#FFC83D] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
           Boutique et produits mis en avant dans les recherches Explorer
         </li>
         <li className="flex items-start gap-2.5 font-bold text-[13px] sm:text-sm">
-          <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#EFCC6E] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
+          <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#FFC83D] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
           Outils marketing : pixels Meta/TikTok et catalogue XML
         </li>
         <li className="flex items-start gap-2.5 font-bold text-[13px] sm:text-sm">
-          <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#EFCC6E] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
+          <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#FFC83D] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
           Paiement mensuel · Accès valable 30 jours
         </li>
       </ul>
