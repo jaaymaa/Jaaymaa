@@ -18,7 +18,7 @@ export default async function EspaceLayout({ children }: { children: ReactNode }
     <div className="min-h-screen w-full bg-[#0F1E3D] text-white md:bg-[#F0EDE8] md:text-[#0F1E3D]">
       <RefreshOnResume />
       <EspaceNav />
-      <main className="min-w-0 pb-32 pt-2 md:min-h-screen md:pb-12 md:pt-6 md:pl-0 lg:pl-64">
+      <main className="min-w-0 pb-40 pt-2 md:min-h-screen md:pb-12 md:pt-6 md:pl-0 lg:pl-64">
         {children}
       </main>
     </div>

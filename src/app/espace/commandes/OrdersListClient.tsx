@@ -76,9 +76,9 @@ export default function OrdersListClient({ orders }: { orders: OrderListItem[] }
 
   return (
     <>
-      {/*  FILTRES + RECHERCHE DESKTOP  */}
+      {/* Filtres et recherche, accessibles sur toutes les tailles d’écran */}
       <div className="flex flex-col gap-3 pb-4 md:flex-row md:items-center md:justify-between md:pb-5">
-        <div className="flex gap-2 overflow-x-auto no-scrollbar">
+        <div className="flex flex-wrap gap-2">
           {FILTERS.map((f) => {
             const active = filter === f.key;
             return (
@@ -86,7 +86,7 @@ export default function OrdersListClient({ orders }: { orders: OrderListItem[] }
                 key={f.key}
                 type="button"
                 onClick={() => setFilter(f.key)}
-                className={`px-5 py-2 rounded-full font-bold text-[13px] border-[2px] shrink-0 transition-colors md:rounded-xl md:border md:px-4 md:py-2 md:text-xs ${
+                className={`px-4 py-2 rounded-full font-bold text-[13px] border-[2px] shrink-0 transition-colors md:rounded-xl md:border md:px-4 md:py-2 md:text-xs ${
                   active
                     ? "border-sun bg-[#FFC83D] text-[#0F1E3D] md:border-[#0F1E3D] md:bg-[#0F1E3D] md:text-[#FFC83D]"
                     : "border-[#3A4A75] text-white md:border-[#E2E8F0] md:bg-white md:text-[#475569] md:hover:bg-[#F8FAFC]"
@@ -98,14 +98,15 @@ export default function OrdersListClient({ orders }: { orders: OrderListItem[] }
           })}
         </div>
 
-        <label className="hidden md:flex md:w-72 md:items-center md:gap-2.5 md:rounded-xl md:border md:border-[#CBD5E1] md:bg-white md:px-3.5 md:py-2 md:shadow-sm md:focus-within:border-[#0F1E3D]">
-          <Search size={15} className="text-[#64748B] shrink-0" />
+        <label className="flex w-full items-center gap-2.5 rounded-xl border border-[#3A4A75] bg-[#16264D] px-3.5 py-3 focus-within:border-[#FFC83D] md:w-72 md:border-[#CBD5E1] md:bg-white md:px-3.5 md:py-2 md:shadow-sm md:focus-within:border-[#0F1E3D]">
+          <Search size={15} className="shrink-0 text-[#C3CCE6] md:text-[#64748B]" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Rechercher client ou réf..."
-            className="min-w-0 flex-1 bg-transparent text-xs font-semibold text-[#0F1E3D] outline-none placeholder:font-normal placeholder:text-[#94A3B8]"
+            aria-label="Rechercher une commande par client ou référence"
+            className="min-w-0 flex-1 bg-transparent text-xs font-semibold text-white outline-none placeholder:font-normal placeholder:text-[#94A3B8] md:text-[#0F1E3D]"
           />
         </label>
       </div>

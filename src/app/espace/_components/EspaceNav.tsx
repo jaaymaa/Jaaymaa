@@ -262,9 +262,14 @@ export default function EspaceNav() {
 
       <nav
         aria-label="Navigation espace vendeur"
-        className="fixed bottom-3 left-1/2 z-50 w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 md:hidden"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 pt-8 md:hidden"
+        style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
       >
-        <div className="flex items-center justify-between rounded-full border-[2.5px] border-ink bg-[#FFFBF2] p-1.5 text-ink shadow-[4px_4px_0_#0F1E3D]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#0F1E3D] via-[#0F1E3D]/95 to-transparent"
+        />
+        <div className="pointer-events-auto relative mx-auto flex w-full max-w-md items-center justify-between rounded-full border-[2.5px] border-ink bg-[#FFFBF2] p-1.5 text-ink shadow-[4px_4px_0_#0F1E3D]">
           {NAV.map((item) => {
             const active = isItemActive(item.href);
             return (

@@ -71,7 +71,7 @@ export default function OrderDetailView({ order }: { order: Order }) {
             </span>
           )}
           {status === "preparing" && (
-            <span className="text-[11px] font-black px-2.5 py-0.5 rounded border-[2px] border-[#0E7C66] text-[#0E7C66] bg-[#0E7C66]/10 md:rounded-full md:border-0 md:px-3 md:py-1">
+            <span className="shrink-0 whitespace-nowrap rounded border-[2px] border-[#0E7C66] bg-[#0E7C66]/10 px-2.5 py-0.5 text-[11px] font-black text-[#0E7C66] md:rounded-full md:border-0 md:px-3 md:py-1">
               EN PRÉP.
             </span>
           )}
@@ -116,8 +116,8 @@ export default function OrderDetailView({ order }: { order: Order }) {
             >
               <span className="font-bricolage font-black text-ink text-xl">{initials}</span>
             </div>
-            <div className="flex-1">
-              <p className="font-bricolage font-black text-ink text-lg leading-tight md:text-base">{order.customerName}</p>
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-bricolage text-lg font-black leading-tight text-ink md:text-base">{order.customerName}</p>
               <p className="text-xs font-medium mt-0.5" style={{ color: "#3F4B69" }}>{timeStr}</p>
             </div>
             <div className="flex gap-2">

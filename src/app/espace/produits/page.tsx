@@ -141,14 +141,14 @@ export default async function ProduitsPage() {
                 >
                   {/* Miniature / Placeholder moderne */}
                   {hasImage ? (
-                    <div className="w-14 h-14 rounded-2xl shrink-0 border-[2px] border-ink mr-3.5 overflow-hidden bg-white shadow-[2px_2px_0_#0F1E3D] flex items-center justify-center p-0.5 md:h-16 md:w-16 md:rounded-xl md:border-[#E2E8F0] md:shadow-none">
+                    <div className="w-16 h-16 rounded-2xl shrink-0 border-[2px] border-ink mr-3.5 overflow-hidden bg-white shadow-[2px_2px_0_#0F1E3D] flex items-center justify-center p-1 md:h-[4.5rem] md:w-[4.5rem] md:rounded-xl md:border-[#E2E8F0] md:shadow-none">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={imageUrls[product.id]}
                         alt={product.name}
                         loading="lazy"
                         decoding="async"
-                        className="w-full h-full object-cover rounded-xl"
+                        className="h-full w-full rounded-lg object-contain"
                       />
                     </div>
                   ) : (
@@ -165,7 +165,7 @@ export default async function ProduitsPage() {
 
                       return (
                         <div
-                          className="w-14 h-14 rounded-2xl shrink-0 border-[2px] border-ink mr-3.5 overflow-hidden shadow-[2px_2px_0_#0F1E3D] flex flex-col items-center justify-center relative select-none md:h-16 md:w-16 md:rounded-xl md:border md:border-[#E2E8F0] md:shadow-none"
+                          className="relative flex h-16 w-16 shrink-0 select-none flex-col items-center justify-center overflow-hidden rounded-2xl border-[2px] border-ink shadow-[2px_2px_0_#0F1E3D] mr-3.5 md:h-[4.5rem] md:w-[4.5rem] md:rounded-xl md:border md:border-[#E2E8F0] md:shadow-none"
                           style={{ backgroundColor: color.bg }}
                           title="Aucune photo pour cet article"
                         >

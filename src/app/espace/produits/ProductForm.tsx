@@ -85,10 +85,10 @@ export default function ProductForm({
             <span className="rounded-full bg-[#E8F5EF] px-2.5 py-1 text-[10px] font-black text-[#0E7C66]">APERÇU</span>
           </div>
           <div className="grid grid-cols-[1.05fr_0.95fr]">
-            <div className="relative aspect-square min-w-0 bg-[#F1F5F9]">
+            <div className="relative aspect-square min-w-0 bg-white">
               {previewImageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={previewImageUrl} alt={draftName || "Aperçu du produit"} className="h-full w-full object-cover" />
+                <img src={previewImageUrl} alt={draftName || "Aperçu du produit"} className="h-full w-full object-contain" />
               ) : (
                 <div className="flex h-full flex-col items-center justify-center gap-2 text-[#94A3B8]">
                   <Package size={34} strokeWidth={1.6} />
