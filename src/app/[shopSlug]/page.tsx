@@ -144,7 +144,7 @@ export default async function ShopPage({ params, searchParams }: {
       {/* ═════════════════════════════════════════════════════════════════ */}
       {/* ─── DESKTOP VIEW (Identique à jaayma-desktop.svg - 03 Boutique avec toutes les infos) ─── */}
       {/* ═════════════════════════════════════════════════════════════════ */}
-      <div className="hidden md:block relative min-h-screen w-full" style={{ backgroundColor: themeColor }}>
+      <div className="hidden md:block relative w-full" style={{ backgroundColor: themeColor }}>
         <section className="relative isolate overflow-hidden">
           <div className="absolute inset-0" aria-hidden="true">
             <div className="absolute inset-0 circle-grid-light" style={{ backgroundColor: themeColor }} />
@@ -256,26 +256,6 @@ export default async function ShopPage({ params, searchParams }: {
           <div className="relative z-10 h-[26px] w-full wax-losange border-y-[3px] border-[#0F1E3D]" />
         </section>
 
-        {/* Desktop Product Grid & Side Cart Container */}
-        <div className="mx-auto max-w-[1280px] px-12 pt-8 pb-16">
-          {activeProducts.length === 0 ? (
-            <div className="text-center py-16 rounded-[22px] border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] shadow-[4px_4px_0_#0F1E3D] max-w-xl mx-auto">
-              <div className="w-16 h-16 rounded-2xl bg-[#FFC83D]/20 border-2 border-[#0F1E3D] flex items-center justify-center mx-auto mb-3 shadow-[2px_2px_0_#0F1E3D]">
-                <ShoppingBag size={28} className="text-[#0F1E3D]" />
-              </div>
-              <p className="font-bricolage font-bold text-[#0F1E3D] text-lg">Aucun produit disponible</p>
-              <p className="text-sm mt-1 text-[#3F4B69]">Cette boutique n&apos;a pas encore de produits.</p>
-            </div>
-          ) : (
-            <ProductList
-              products={productsWithImages}
-              shopId={shop.id}
-              shopSlug={shop.slug}
-              themeColor={themeColor}
-              lowestDeliveryFee={lowestDeliveryFee}
-            />
-          )}
-        </div>
       </div>
 
       {/* ═════════════════════════════════════════════════════════════════ */}
@@ -396,20 +376,27 @@ export default async function ShopPage({ params, searchParams }: {
           </div>
         </div>
 
-        {/* Grille produits mobile */}
-        <div className="mx-auto max-w-xl px-4 pt-5">
-          {activeProducts.length === 0 ? (
-            <div className="text-center py-16 rounded-2xl border-[2.5px] border-ink bg-[#FFFBF2]">
-              <div className="w-16 h-16 rounded-2xl bg-[#FFC83D]/20 border-2 border-ink flex items-center justify-center mx-auto mb-3 shadow-[2px_2px_0_#0F1E3D]">
-                <ShoppingBag size={28} className="text-[#0F1E3D]" />
-              </div>
-              <p className="font-bricolage font-bold text-ink">Aucun produit disponible</p>
-              <p className="text-sm mt-1" style={{ color: "#3F4B69" }}>Cette boutique n&apos;a pas encore de produits.</p>
+      </div>
+
+      {/* Une seule instance interactive du catalogue pour les deux mises en page. */}
+      <div className="mx-auto max-w-xl px-4 pt-5 pb-0 md:max-w-[1280px] md:px-12 md:pt-8 md:pb-16">
+        {activeProducts.length === 0 ? (
+          <div className="mx-auto max-w-xl rounded-2xl border-[2.5px] border-ink bg-[#FFFBF2] py-16 text-center md:rounded-[22px] md:border-[#0F1E3D] md:shadow-[4px_4px_0_#0F1E3D]">
+            <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-ink bg-[#FFC83D]/20 shadow-[2px_2px_0_#0F1E3D] md:border-[#0F1E3D]">
+              <ShoppingBag size={28} className="text-[#0F1E3D]" />
             </div>
-          ) : (
-            <ProductList products={productsWithImages} shopId={shop.id} shopSlug={shop.slug} themeColor={themeColor} lowestDeliveryFee={lowestDeliveryFee} />
-          )}
-        </div>
+            <p className="font-bricolage font-bold text-ink md:text-lg">Aucun produit disponible</p>
+            <p className="mt-1 text-sm" style={{ color: "#3F4B69" }}>Cette boutique n&apos;a pas encore de produits.</p>
+          </div>
+        ) : (
+          <ProductList
+            products={productsWithImages}
+            shopId={shop.id}
+            shopSlug={shop.slug}
+            themeColor={themeColor}
+            lowestDeliveryFee={lowestDeliveryFee}
+          />
+        )}
       </div>
 
       {/* ─── Barre panier flottante (mobile uniquement) ─── */}
