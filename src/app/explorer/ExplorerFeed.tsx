@@ -218,6 +218,7 @@ export default function ExplorerFeed({
   initialHasNextPage,
   initialShops,
   initialView,
+  isSellerLoggedIn,
 }: {
   initialProducts: ExploreItem[];
   initialCategory: string;
@@ -226,6 +227,7 @@ export default function ExplorerFeed({
   initialHasNextPage: boolean;
   initialShops: Shop[];
   initialView: "products" | "shops";
+  isSellerLoggedIn: boolean;
 }) {
   const router = useRouter();
   const [selectedCat, setSelectedCat] = useState(initialCategory || "Tous");
@@ -252,6 +254,7 @@ export default function ExplorerFeed({
   const closeSelectedProduct = useCallback(() => setSelectedProduct(null), []);
   const spotlightShop = view === "shops" ? shops[0] : products[0]?.shop ?? shops[0];
   const spotlightProduct = view === "products" ? products[0] : undefined;
+  const accountHref = isSellerLoggedIn ? "/espace" : "/connexion";
 
   const cacheRef = useRef<Map<string, { products: ExploreItem[]; shops: Shop[]; hasNextPage: boolean }>>(new Map());
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -393,10 +396,10 @@ export default function ExplorerFeed({
 
           <div className="flex items-center gap-4">
             <Link
-              href="/connexion"
+              href={accountHref}
               className="rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] px-6 py-2 text-sm font-black text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D] hover:-translate-y-0.5 active:translate-y-0 transition-all"
             >
-              Connexion
+              {isSellerLoggedIn ? "Mon Espace" : "Connexion"}
             </Link>
           </div>
         </nav>
@@ -547,12 +550,12 @@ export default function ExplorerFeed({
           </Link>
 
           <Link
-            href="/connexion"
+            href={accountHref}
             prefetch={true}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border-[2px] border-ink bg-[#0F1E3D] text-[#FFC83D] text-xs font-black shadow-[2.5px_2.5px_0_#0F1E3D] active:scale-95 transition-all"
           >
             <Store size={14} />
-            <span>Vendre</span>
+            <span>{isSellerLoggedIn ? "Mon espace" : "Vendre"}</span>
           </Link>
         </div>
 
@@ -1111,13 +1114,13 @@ export default function ExplorerFeed({
 
           {/* Vendre */}
           <Link
-            href="/connexion"
+            href={accountHref}
             prefetch={true}
-            aria-label="Vendre"
+            aria-label={isSellerLoggedIn ? "Mon espace vendeur" : "Vendre"}
             className="flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-[#65708A] hover:bg-white hover:text-ink transition-colors active:scale-95"
           >
             <Store size={18} strokeWidth={2.4} />
-            <span className="font-bricolage text-[11px] font-bold leading-none">Vendre</span>
+            <span className="font-bricolage text-[11px] font-bold leading-none">{isSellerLoggedIn ? "Espace" : "Vendre"}</span>
           </Link>
         </div>
       </nav>

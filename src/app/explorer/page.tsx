@@ -1,6 +1,7 @@
 import { getPublicFeatures } from "@/services/admin.service";
 import { exploreProducts } from "@/services/product.service";
 import { exploreShops } from "@/services/shop.service";
+import { getCurrentSellerId } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import ExplorerFeed from "./ExplorerFeed";
 
@@ -29,7 +30,8 @@ export default async function ExplorerPage({
   const selectedCategory = params.cat && params.cat !== "Tous" ? params.cat : "";
   const currentPage = Math.max(1, parseInt(params.page || "1", 10) || 1);
   const initialView = params.view === "shops" ? "shops" : "products";
-  const [productResults, shopResults] = await Promise.all([
+  const [sellerId, productResults, shopResults] = await Promise.all([
+    getCurrentSellerId(),
     initialView === "products"
       ? exploreProducts({ q: query, category: selectedCategory, page: currentPage, limit: ITEMS_PER_PAGE })
       : Promise.resolve({ items: [], hasNextPage: false }),
@@ -47,6 +49,7 @@ export default async function ExplorerPage({
       initialHasNextPage={initialView === "products" ? productResults.hasNextPage : shopResults.hasNextPage}
       initialShops={shopResults.items}
       initialView={initialView}
+      isSellerLoggedIn={Boolean(sellerId)}
     />
   );
 }

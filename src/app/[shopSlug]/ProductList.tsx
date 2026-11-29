@@ -763,25 +763,25 @@ export default function ProductList({
                         onClick={() => handleTap(product)}
                       >
                         {/* Image Frame identique au mobile */}
-                        <div className="relative">
+                        <div className="relative isolate">
                           <ProductImageFrame imageUrl={product.imageUrl} alt={product.name} wax={wax} height={250} desktopClean cover />
                           {/* Dot favori */}
                           <span
-                            className="absolute top-3 right-3 z-10 w-3 h-3 rounded-full border-[2px] border-ink"
+                            className="absolute top-3 right-3 z-20 w-3 h-3 rounded-full border-[2px] border-ink"
                             style={{ backgroundColor: "#C8265A" }}
                           />
                           {(product.videoUrl || product.videoKey) ? (
-                            <span className="absolute top-3 left-3 z-10 rounded-full border border-ink bg-[#0F1E3D] px-2.5 py-0.5 text-[10px] font-black text-[#FFC83D] flex items-center gap-1 shadow-sm">
+                            <span className="absolute top-3 left-3 z-20 rounded-full border border-ink bg-[#0F1E3D] px-2.5 py-0.5 text-[10px] font-black text-[#FFC83D] flex items-center gap-1 shadow-sm">
                               <Video className="w-3 h-3" />
                               <span>{product.imageUrls && product.imageUrls.length > 0 ? `${product.imageUrls.length} photos · Vidéo` : "Vidéo"}</span>
                             </span>
                           ) : product.imageUrls && product.imageUrls.length > 1 ? (
-                            <span className="absolute top-3 left-3 z-10 rounded-full border border-ink bg-white/95 px-2 py-1 text-[10px] font-bold text-ink">
+                            <span className="absolute top-3 left-3 z-20 rounded-full border border-ink bg-white/95 px-2 py-1 text-[10px] font-bold text-ink">
                               {product.imageUrls.length} photos
                             </span>
                           ) : null}
                           {optionCount > 0 && (
-                            <span className="absolute bottom-3 left-3 z-10 rounded-full border border-ink px-2 py-0.5 text-[10px] font-bold shadow-sm" style={{ backgroundColor: themeColor, color: themeForeground }}>
+                            <span className="absolute bottom-3 left-3 z-20 rounded-full border border-ink px-2 py-0.5 text-[10px] font-bold shadow-sm" style={{ backgroundColor: themeColor, color: themeForeground }}>
                               Variantes
                             </span>
                           )}
@@ -961,25 +961,25 @@ export default function ProductList({
               onClick={() => handleTap(product)}
             >
               {/* Wax pattern (mobile) / Galerie épurée (desktop) */}
-              <div className="relative">
+              <div className="relative isolate">
                 <ProductImageFrame imageUrl={product.imageUrl} alt={product.name} wax={wax} height={190} desktopClean cover />
                 {/* Dot favori */}
                 <span
-                  className="absolute top-3 right-3 z-10 w-3 h-3 rounded-full border-[2px] border-ink md:hidden"
+                  className="absolute top-3 right-3 z-20 w-3 h-3 rounded-full border-[2px] border-ink md:hidden"
                   style={{ backgroundColor: "#C8265A" }}
                 />
                 {(product.videoUrl || product.videoKey) ? (
-                  <span className="absolute top-3 left-3 z-10 rounded-full border border-ink bg-[#0F1E3D] px-2.5 py-0.5 text-[10px] font-black text-[#FFC83D] flex items-center gap-1 shadow-sm md:border-0">
+                  <span className="absolute top-3 left-3 z-20 rounded-full border border-ink bg-[#0F1E3D] px-2.5 py-0.5 text-[10px] font-black text-[#FFC83D] flex items-center gap-1 shadow-sm md:border-0">
                     <Video className="w-3 h-3" />
                     <span>{product.imageUrls && product.imageUrls.length > 0 ? `${product.imageUrls.length} photos · Vidéo` : "Vidéo"}</span>
                   </span>
                 ) : product.imageUrls && product.imageUrls.length > 1 ? (
-                  <span className="absolute top-3 left-3 z-10 rounded-full border border-ink bg-white/95 px-2 py-1 text-[10px] font-bold text-ink md:border-[#E2E8F0] md:shadow-sm">
+                  <span className="absolute top-3 left-3 z-20 rounded-full border border-ink bg-white/95 px-2 py-1 text-[10px] font-bold text-ink md:border-[#E2E8F0] md:shadow-sm">
                     {product.imageUrls.length} photos
                   </span>
                 ) : null}
                 {optionCount > 0 && (
-                  <span className="absolute bottom-3 left-3 z-10 rounded-full border border-ink px-2 py-0.5 text-[10px] font-bold shadow-sm md:border-ink/10" style={{ backgroundColor: themeColor, color: themeForeground }}>
+                  <span className="absolute bottom-3 left-3 z-20 rounded-full border border-ink px-2 py-0.5 text-[10px] font-bold shadow-sm md:border-ink/10" style={{ backgroundColor: themeColor, color: themeForeground }}>
                     Variantes
                   </span>
                 )}
