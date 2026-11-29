@@ -191,15 +191,17 @@ export default async function ShopPage({ params, searchParams }: {
             <div className="min-w-0 py-2">
               <div className="mb-4 flex items-center gap-4">
                 {shop.logoKey && (
-                  <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border-[3px] border-[#0F1E3D] bg-[#FFFBF2] shadow-[3px_3px_0_#0F1E3D]">
-                    <Image
-                      src={getImageUrl(shop.logoKey)!}
-                      alt={`Logo de ${shop.name}`}
-                      fill
-                      sizes="64px"
-                      className="object-contain p-1"
-                      unoptimized
-                    />
+                  <div className="relative h-16 w-16 shrink-0 overflow-visible rounded-full border-[3px] border-[#0F1E3D] bg-[#FFFBF2] shadow-[3px_3px_0_#0F1E3D]">
+                    <div className="absolute inset-0 overflow-hidden rounded-full">
+                      <Image
+                        src={getImageUrl(shop.logoKey)!}
+                        alt={`Logo de ${shop.name}`}
+                        fill
+                        sizes="64px"
+                        className="object-contain p-1"
+                        unoptimized
+                      />
+                    </div>
                     <ShopVerificationBadge plan={effectivePlan} size={24} />
                   </div>
                 )}
