@@ -436,7 +436,7 @@ export default async function AbonnementPage({
   );
 
   return (
-    <div className="mx-auto min-h-screen max-w-xl p-5 pb-28 bg-[#0F1E3D] md:min-h-0 md:bg-transparent md:max-w-6xl md:px-8 md:py-7 xl:max-w-[1400px]">
+    <div className="mx-auto min-h-screen max-w-xl p-5 pb-28 bg-[#0F1E3D] md:min-h-0 md:bg-transparent md:max-w-[1500px] md:px-8 md:py-7">
       {/*  HEADER  */}
       <div className="mb-8 mt-4 md:mt-0 md:mb-6">
         <p className="text-sm font-medium mb-1 text-[#C3CCE6] md:text-[#64748B]">Ton plan</p>
@@ -461,7 +461,10 @@ export default async function AbonnementPage({
         />
       )}
 
-      <div className="space-y-5 md:grid md:grid-cols-2 md:items-start md:gap-6 md:space-y-0 lg:grid-cols-3">
+      <div
+        className="grid items-start gap-5 md:gap-6"
+        style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 420px), 1fr))" }}
+      >
         {/* L'ordre s'adapte à l'abonnement du vendeur */}
         {isProPlus ? (
           <>

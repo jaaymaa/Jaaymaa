@@ -51,7 +51,7 @@ export default function OrderDetailView({ order }: { order: Order }) {
   }
 
   return (
-    <div className="mx-auto min-h-screen max-w-xl p-5 bg-[#0F1E3D] md:min-h-0 md:bg-transparent md:max-w-5xl md:px-8 md:py-7">
+    <div className="mx-auto min-h-screen max-w-xl p-5 bg-[#0F1E3D] md:min-h-0 md:bg-transparent md:max-w-6xl md:px-8 md:py-7 xl:max-w-[1320px]">
       {/* ─── HEADER ─── */}
       <div className="flex items-center gap-3 mb-6 md:mb-4">
         <Link
@@ -93,16 +93,16 @@ export default function OrderDetailView({ order }: { order: Order }) {
         </div>
       </div>
 
-      <div className="md:grid md:grid-cols-[1.2fr_0.8fr] md:items-start md:gap-6">
+      <div className="md:grid md:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)] md:items-start md:gap-6 xl:gap-8">
       {/* ─── TICKET COMMANDE ─── */}
-      <div className="relative bg-[#0F1E3D] md:border-x-[2.5px] md:border-ink md:shadow-[5px_5px_0_#0F1E3D]">
+      <div className="relative bg-[#0F1E3D] md:bg-[#FFFBF2] md:border-x-[2.5px] md:border-ink md:shadow-[6px_6px_0_#0F1E3D]">
         {/* Dents haut */}
         <svg viewBox="0 0 344 18" preserveAspectRatio="none" aria-hidden="true" style={{ width: "100%", height: 18, display: "block" }}>
           <path d="M0 18H344V0L334.6 9L325.1 0L315.7 9L306.3 0L296.9 9L287.4 0L278.0 9L268.6 0L259.1 9L249.7 0L240.3 9L230.9 0L221.4 9L212.0 0L202.6 9L193.1 0L183.7 9L174.3 0L164.9 9L155.4 0L146.0 9L136.6 0L127.1 9L117.7 0L108.3 9L98.9 0L89.4 9L80.0 0L70.6 9L61.0 0L51.8 9L42.5 0L33.2 9L23.4 0L14.0 9L4.6 0L0 9Z" fill="#FFFBF2" stroke="#0F1E3D" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
         </svg>
 
         {/* Corps du ticket */}
-        <div className="px-5 py-2 bg-[#FFFBF2] md:p-4 lg:p-5">
+        <div className="px-5 py-2 bg-[#FFFBF2] md:p-6 xl:p-7">
           {/* Client */}
           <div className="flex items-center gap-4 mb-6 md:gap-3 md:mb-4">
             <div
@@ -207,8 +207,8 @@ export default function OrderDetailView({ order }: { order: Order }) {
       </div>
 
       {/* ─── BOUTONS D'ACTION SYNCHRONISÉS À 0ms ─── */}
-      <div className="mt-6 flex flex-col gap-3 md:mt-0 md:rounded-2xl md:border-[2.5px] md:border-ink md:bg-[#FFFBF2] md:p-5 md:shadow-[6px_6px_0_#0F1E3D]">
-        <p className="hidden text-xs font-extrabold uppercase tracking-wider text-[#3F4B69] md:block">
+      <div className="mt-6 flex flex-col gap-3 md:mt-0 md:rounded-[24px] md:border-[2.5px] md:border-ink md:bg-[#FFFBF2] md:p-6 md:shadow-[6px_6px_0_#0F1E3D]">
+        <p className="hidden font-bricolage text-base font-black text-ink md:block">
           Actions sur la commande
         </p>
         <OrderStatusButton
