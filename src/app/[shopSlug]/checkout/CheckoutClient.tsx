@@ -518,133 +518,142 @@ export default function CheckoutPage({
           </div>
 
           {/* Colonne droite : Card Formulaire de livraison & Paiement */}
-          <div className="rounded-[28px] border-2 border-[#25365F] bg-[#101B3D] p-6 sm:p-8 text-white shadow-xl">
-            <h2 className="font-bricolage font-black text-xl sm:text-2xl text-white mb-6">
-              Coordonnées de livraison
-            </h2>
+          <TicketCard
+            className="w-full"
+            roundedTop="rounded-t-[24px]"
+            teethHeight={14}
+            shadowOffset={5}
+            bg="#FFFBF2"
+            borderColor="#0F1E3D"
+          >
+            <div className="px-6 py-5 text-[#0F1E3D]">
+              <h2 className="font-bricolage font-black text-xl sm:text-2xl mb-6">
+                Coordonnées de livraison
+              </h2>
 
-            <div className="space-y-4">
-              {shop.deliveryZones.length > 0 && (
+              <div className="space-y-4">
+                {shop.deliveryZones.length > 0 && (
+                  <div>
+                    <label htmlFor="deliveryZoneId" className="block text-xs font-semibold text-[#5B6785] mb-1.5">
+                      Zone de livraison *
+                    </label>
+                    <select
+                      id="deliveryZoneId"
+                      name="deliveryZoneId"
+                      value={selectedDeliveryZoneId}
+                      onChange={(event) => setSelectedDeliveryZoneId(event.target.value)}
+                      className="w-full rounded-xl border-[1.5px] border-[#0F1E3D] bg-white px-4 py-3.5 text-sm sm:text-base font-bold text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] outline-none focus:border-[#FFC83D]"
+                    >
+                      {shop.deliveryZones.map((zone) => (
+                        <option key={zone.id} value={zone.id}>{zone.name} · {zone.fee === 0 ? "Gratuit" : formatFcfa(zone.fee)}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
                 <div>
-                  <label htmlFor="deliveryZoneId" className="block text-xs font-bold uppercase tracking-wider text-[#9AA6C6] mb-1.5">
-                    Zone de livraison *
+                  <label className="block text-xs font-semibold text-[#5B6785] mb-1.5">
+                    Numéro de téléphone *
                   </label>
-                  <select
-                    id="deliveryZoneId"
-                    name="deliveryZoneId"
-                    value={selectedDeliveryZoneId}
-                    onChange={(event) => setSelectedDeliveryZoneId(event.target.value)}
-                    className="w-full rounded-2xl border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] px-4 py-3.5 text-sm sm:text-base font-bold text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D] outline-none focus:border-[#FFC83D]"
-                  >
-                    {shop.deliveryZones.map((zone) => (
-                      <option key={zone.id} value={zone.id}>{zone.name} · {zone.fee === 0 ? "Gratuit" : formatFcfa(zone.fee)}</option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-[#0F1E3D]">
+                      +221
+                    </span>
+                    <input
+                      name="phone"
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="77 123 45 67"
+                      className="w-full pl-16 pr-4 py-3.5 rounded-xl text-base font-semibold outline-none border-[1.5px] border-[#0F1E3D] bg-white text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] focus:border-[#FFC83D]"
+                    />
+                  </div>
                 </div>
-              )}
 
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#9AA6C6] mb-1.5">
-                  Numéro de téléphone *
-                </label>
-                <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-[#0F1E3D]">
-                    +221
-                  </span>
+                <div>
+                  <label className="block text-xs font-semibold text-[#5B6785] mb-1.5">
+                    Nom complet *
+                  </label>
                   <input
-                    name="phone"
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="77 123 45 67"
-                    className="w-full pl-16 pr-4 py-3.5 rounded-2xl text-base font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D] focus:border-[#FFC83D]"
+                    name="name"
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Prénom Nom"
+                    className="w-full px-4 py-3.5 rounded-xl text-base font-semibold outline-none border-[1.5px] border-[#0F1E3D] bg-white text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] focus:border-[#FFC83D]"
                   />
                 </div>
-              </div>
 
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#9AA6C6] mb-1.5">
-                  Nom complet *
-                </label>
-                <input
-                  name="name"
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Prénom Nom"
-                  className="w-full px-4 py-3.5 rounded-2xl text-base font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D] focus:border-[#FFC83D]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#9AA6C6] mb-1.5">
-                  Quartier et point de repère *
-                </label>
-                <textarea
-                  name="address"
-                  rows={2}
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Sacré-Cœur 3, près de la pharmacie…"
-                  className="w-full px-4 py-3.5 rounded-2xl text-base font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D] focus:border-[#FFC83D] resize-none"
-                />
-              </div>
-
-              {/* Mode de paiement */}
-              <div className="pt-2">
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#9AA6C6] mb-2">
-                  Paiement
-                </label>
-                <div className="grid grid-cols-3 gap-2.5">
-                  {PAYMENT_METHODS.map((pm) => {
-                    const selected = paymentMethod === pm.value;
-                    return (
-                      <button
-                        key={pm.value}
-                        type="button"
-                        onClick={() => setPaymentMethod(pm.value)}
-                        className={`py-3 px-2 rounded-full text-xs sm:text-sm font-black border-[2.5px] border-[#0F1E3D] transition-all text-center ${
-                          selected
-                            ? "bg-[#FFC83D] text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D]"
-                            : "bg-[#FFFBF2] text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] opacity-90 hover:opacity-100"
-                        }`}
-                      >
-                        {pm.label}
-                      </button>
-                    );
-                  })}
+                <div>
+                  <label className="block text-xs font-semibold text-[#5B6785] mb-1.5">
+                    Quartier et point de repère *
+                  </label>
+                  <textarea
+                    name="address"
+                    rows={2}
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder="Sacré-Cœur 3, près de la pharmacie…"
+                    className="w-full px-4 py-3.5 rounded-xl text-base font-semibold outline-none border-[1.5px] border-[#0F1E3D] bg-white text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] focus:border-[#FFC83D] resize-none"
+                  />
                 </div>
-              </div>
 
-              {/* Erreur éventuelle desktop */}
-              {error && (
-                <div className="p-3.5 rounded-xl border-2 border-[#C8265A] bg-[#C8265A]/20 text-[#FF85A5] text-sm font-semibold">
-                  {error}
+                {/* Mode de paiement */}
+                <div className="pt-2">
+                  <label className="block text-xs font-semibold text-[#5B6785] mb-2">
+                    Paiement
+                  </label>
+                  <div className="grid grid-cols-3 gap-2.5">
+                    {PAYMENT_METHODS.map((pm) => {
+                      const selected = paymentMethod === pm.value;
+                      return (
+                        <button
+                          key={pm.value}
+                          type="button"
+                          onClick={() => setPaymentMethod(pm.value)}
+                          className={`py-3 px-2 rounded-full text-xs sm:text-sm font-bold border-[2px] border-[#0F1E3D] transition-all text-center ${
+                            selected
+                              ? "bg-[#FFC83D] text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D]"
+                              : "bg-transparent text-[#0F1E3D] opacity-80 hover:opacity-100"
+                          }`}
+                        >
+                          {pm.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              )}
 
-              {/* Bouton de confirmation desktop */}
-              <div className="pt-4">
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="w-full py-4.5 px-6 rounded-full font-bricolage font-black text-lg sm:text-xl text-[#0F1E3D] bg-[#FFC83D] border-[2.5px] border-[#0F1E3D] shadow-[4px_4px_0_#FFC83D] hover:shadow-[2px_2px_0_#FFC83D] hover:translate-x-0.5 hover:translate-y-0.5 active:translate-x-1 active:translate-y-1 transition-all flex items-center justify-center gap-2 disabled:opacity-75"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <JaaymaLoader variant="mini-ink" size={32} label="Envoi de la commande" />
-                      <span>Envoi de la commande…</span>
-                    </>
-                  ) : (
-                    "Confirmer la commande"
-                  )}
-                </button>
-                <p className="text-center text-xs text-[#9AA6C6] mt-3 font-medium">
-                  {shop.name} recevra ta commande sur WhatsApp.
-                </p>
+                {/* Erreur éventuelle desktop */}
+                {error && (
+                  <div className="p-3.5 rounded-xl border-2 border-[#C8265A] bg-[#C8265A]/10 text-[#C8265A] text-sm font-semibold">
+                    {error}
+                  </div>
+                )}
+
+                {/* Bouton de confirmation desktop */}
+                <div className="pt-4">
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="w-full px-6 py-4 rounded-full font-bricolage font-black text-lg text-[#0F1E3D] bg-[#FFC83D] border-[2.5px] border-[#0F1E3D] shadow-[4px_4px_0_#0F1E3D] hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center gap-2 disabled:opacity-75"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <JaaymaLoader variant="mini-ink" size={32} label="Envoi de la commande" />
+                        <span>Envoi de la commande…</span>
+                      </>
+                    ) : (
+                      "Confirmer la commande"
+                    )}
+                  </button>
+                  <p className="text-center text-xs text-[#5B6785] mt-3 font-medium">
+                    {shop.name} recevra ta commande sur WhatsApp.
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
+          </TicketCard>
         </div>
       </form>
 

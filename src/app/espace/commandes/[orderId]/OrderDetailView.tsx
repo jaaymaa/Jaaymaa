@@ -95,7 +95,7 @@ export default function OrderDetailView({ order }: { order: Order }) {
 
       <div className="md:grid md:grid-cols-[1.2fr_0.8fr] md:items-start md:gap-6">
       {/* ─── TICKET COMMANDE ─── */}
-      <div className="relative md:border-x-[2.5px] md:border-[#0F1E3D] md:bg-[#FFFBF2] md:shadow-[4px_4px_0_#0F1E3D]">
+      <div className="relative bg-[#0F1E3D]">
         {/* Dents haut */}
         <svg viewBox="0 0 344 18" preserveAspectRatio="none" aria-hidden="true" style={{ width: "100%", height: 18, display: "block" }}>
           <path d="M0 18H344V0L334.6 9L325.1 0L315.7 9L306.3 0L296.9 9L287.4 0L278.0 9L268.6 0L259.1 9L249.7 0L240.3 9L230.9 0L221.4 9L212.0 0L202.6 9L193.1 0L183.7 9L174.3 0L164.9 9L155.4 0L146.0 9L136.6 0L127.1 9L117.7 0L108.3 9L98.9 0L89.4 9L80.0 0L70.6 9L61.0 0L51.8 9L42.5 0L33.2 9L23.4 0L14.0 9L4.6 0L0 9Z" fill="#FFFBF2" stroke="#0F1E3D" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
@@ -207,7 +207,7 @@ export default function OrderDetailView({ order }: { order: Order }) {
       </div>
 
       {/* ─── BOUTONS D'ACTION SYNCHRONISÉS À 0ms ─── */}
-      <div className="mt-6 flex flex-col gap-3 md:mt-0 md:rounded-2xl md:border-[2.5px] md:border-[#0F1E3D] md:bg-[#FFFBF2] md:p-4 md:shadow-[4px_4px_0_#0F1E3D] lg:p-5">
+      <div className="mt-6 flex flex-col gap-3 md:mt-0">
         <p className="hidden md:block text-xs font-extrabold uppercase tracking-wider text-[#3F4B69]">
           Actions sur la commande
         </p>

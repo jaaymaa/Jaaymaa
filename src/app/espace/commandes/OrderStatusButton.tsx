@@ -152,7 +152,7 @@ export default function OrderStatusButton({
           type="button"
           onClick={handleTogglePayment}
           disabled={isPaymentSyncing}
-          className="w-full py-4 rounded-full font-bold text-[15px] border-[2.5px] border-ink flex items-center justify-center gap-2 active:scale-95 transition-all bg-sun text-ink shadow-[4px_4px_0_#0F1E3D] disabled:opacity-80 md:py-3 md:rounded-xl md:border md:border-ink/10 md:shadow-sm md:hover:bg-[#ffd25d]"
+          className="w-full py-4 rounded-full font-bold text-[15px] border-[2.5px] border-ink flex items-center justify-center gap-2 active:scale-95 transition-all bg-sun text-ink shadow-[4px_4px_0_#0F1E3D] disabled:opacity-80 md:hover:bg-[#ffd25d]"
         >
           {isPaymentSyncing ? (
             <>
@@ -168,7 +168,7 @@ export default function OrderStatusButton({
           type="button"
           onClick={handleTogglePayment}
           disabled={isPaymentSyncing}
-          className="w-full py-4 rounded-full font-bold text-[15px] border-[2.5px] flex items-center justify-center gap-2 active:scale-95 transition-all bg-baobab border-baobab text-white disabled:opacity-80 md:py-3 md:rounded-xl md:border-0 md:shadow-sm"
+          className="w-full py-4 rounded-full font-bold text-[15px] border-[2.5px] flex items-center justify-center gap-2 active:scale-95 transition-all bg-baobab border-baobab text-white disabled:opacity-80"
         >
           {isPaymentSyncing ? (
             <JaaymaLoader size={32} />
@@ -185,7 +185,7 @@ export default function OrderStatusButton({
           type="button"
           onClick={handleAdvance}
           disabled={isStatusSyncing}
-          className="w-full py-4 rounded-full font-bold text-[15px] border-[2px] flex items-center justify-center gap-2 active:scale-95 transition-all bg-white/5 hover:bg-white/10 border-white/20 text-white disabled:opacity-80 md:py-3 md:rounded-xl md:border-transparent md:bg-[#0F1E3D] md:text-white md:hover:bg-[#192F5C] md:shadow-sm"
+          className="w-full py-4 rounded-full font-bold text-[15px] border-[2px] flex items-center justify-center gap-2 active:scale-95 transition-all bg-white/5 hover:bg-white/10 border-white/20 text-white disabled:opacity-80 md:bg-[#0F1E3D] md:hover:bg-[#192F5C]"
         >
           {isStatusSyncing ? (
             <JaaymaLoader size={32} />
@@ -200,7 +200,7 @@ export default function OrderStatusButton({
           type="button"
           onClick={() => setShowCancelModal(true)}
           disabled={isStatusSyncing}
-          className="w-full py-3 rounded-full font-bold text-sm flex items-center justify-center gap-2 active:scale-95 transition-all mt-2 text-hibiscus hover:bg-hibiscus/15 disabled:opacity-60 md:mt-0 md:py-2.5 md:rounded-xl"
+          className="w-full py-3 rounded-full font-bold text-sm flex items-center justify-center gap-2 active:scale-95 transition-all mt-2 text-hibiscus hover:bg-hibiscus/15 disabled:opacity-60 md:mt-0"
           style={{ backgroundColor: "rgba(200,38,90,0.08)" }}
         >
           Annuler la commande
