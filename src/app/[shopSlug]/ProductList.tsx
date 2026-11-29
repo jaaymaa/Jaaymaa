@@ -764,19 +764,19 @@ export default function ProductList({
                       >
                         {/* Image Frame identique au mobile */}
                         <div className="relative isolate">
-                          <ProductImageFrame imageUrl={product.imageUrl} alt={product.name} wax={wax} height={250} desktopClean cover />
+                          <ProductImageFrame imageUrl={product.imageUrl} alt={product.name} wax={wax} height={270} desktopClean cover desktopContain />
                           {/* Dot favori */}
                           <span
                             className="absolute top-3 right-3 z-20 w-3 h-3 rounded-full border-[2px] border-ink"
                             style={{ backgroundColor: "#C8265A" }}
                           />
                           {(product.videoUrl || product.videoKey) ? (
-                            <span className="absolute top-3 left-3 z-20 rounded-full border border-ink bg-[#0F1E3D] px-2.5 py-0.5 text-[10px] font-black text-[#FFC83D] flex items-center gap-1 shadow-sm">
-                              <Video className="w-3 h-3" />
-                              <span>{product.imageUrls && product.imageUrls.length > 0 ? `${product.imageUrls.length} photos · Vidéo` : "Vidéo"}</span>
+                            <span className="absolute left-3 top-3 z-20 flex max-w-[82%] items-center gap-1 overflow-hidden rounded-full border border-ink bg-[#0F1E3D] px-2.5 py-1 text-[10px] font-black text-[#FFC83D] shadow-sm">
+                              <Video className="h-3 w-3 shrink-0" />
+                              <span className="truncate whitespace-nowrap">{product.imageUrls && product.imageUrls.length > 0 ? `Vidéo · ${product.imageUrls.length} photo${product.imageUrls.length > 1 ? "s" : ""}` : "Vidéo"}</span>
                             </span>
                           ) : product.imageUrls && product.imageUrls.length > 1 ? (
-                            <span className="absolute top-3 left-3 z-20 rounded-full border border-ink bg-white/95 px-2 py-1 text-[10px] font-bold text-ink">
+                            <span className="absolute left-3 top-3 z-20 max-w-[82%] truncate whitespace-nowrap rounded-full border border-ink bg-white/95 px-2.5 py-1 text-[10px] font-bold text-ink">
                               {product.imageUrls.length} photos
                             </span>
                           ) : null}
@@ -790,7 +790,7 @@ export default function ProductList({
                         {/* Infos identiques au mobile */}
                         <div className="px-3.5 pt-2.5 pb-3.5 flex items-end justify-between gap-2">
                           <div className="min-w-0 flex-1">
-                            <p className="text-sm font-bold text-ink truncate leading-tight">{product.name}</p>
+                            <p className="line-clamp-2 min-h-[2.5rem] text-sm font-bold leading-tight text-ink">{product.name}</p>
                             <PriceDisplay amount={product.price} className="text-xl font-black leading-tight text-ink mt-1" />
                           </div>
                           {/* Plus button identique au mobile */}
@@ -886,7 +886,7 @@ export default function ProductList({
                                 )}
                               </div>
                               <div className="min-w-0 flex-1">
-                                <p className="text-sm font-bold text-[#0F1E3D] truncate leading-tight">{item.product.name}</p>
+                                <p className="line-clamp-2 text-sm font-bold leading-tight text-[#0F1E3D]">{item.product.name}</p>
                                 <p className="text-[12px] text-[#5B6785] mt-0.5">
                                   {item.selectedOptions ? Object.values(item.selectedOptions).join(", ") + " · " : ""}x{item.quantity}
                                 </p>
@@ -969,12 +969,12 @@ export default function ProductList({
                   style={{ backgroundColor: "#C8265A" }}
                 />
                 {(product.videoUrl || product.videoKey) ? (
-                  <span className="absolute top-3 left-3 z-20 rounded-full border border-ink bg-[#0F1E3D] px-2.5 py-0.5 text-[10px] font-black text-[#FFC83D] flex items-center gap-1 shadow-sm md:border-0">
-                    <Video className="w-3 h-3" />
-                    <span>{product.imageUrls && product.imageUrls.length > 0 ? `${product.imageUrls.length} photos · Vidéo` : "Vidéo"}</span>
+                  <span className="absolute left-3 top-3 z-20 flex max-w-[82%] items-center gap-1 overflow-hidden rounded-full border border-ink bg-[#0F1E3D] px-2.5 py-1 text-[10px] font-black text-[#FFC83D] shadow-sm md:border-0">
+                    <Video className="h-3 w-3 shrink-0" />
+                    <span className="truncate whitespace-nowrap">{product.imageUrls && product.imageUrls.length > 0 ? `Vidéo · ${product.imageUrls.length} photo${product.imageUrls.length > 1 ? "s" : ""}` : "Vidéo"}</span>
                   </span>
                 ) : product.imageUrls && product.imageUrls.length > 1 ? (
-                  <span className="absolute top-3 left-3 z-20 rounded-full border border-ink bg-white/95 px-2 py-1 text-[10px] font-bold text-ink md:border-[#E2E8F0] md:shadow-sm">
+                  <span className="absolute left-3 top-3 z-20 max-w-[82%] truncate whitespace-nowrap rounded-full border border-ink bg-white/95 px-2.5 py-1 text-[10px] font-bold text-ink md:border-[#E2E8F0] md:shadow-sm">
                     {product.imageUrls.length} photos
                   </span>
                 ) : null}
@@ -987,8 +987,8 @@ export default function ProductList({
 
               {/* Infos */}
               <div className="px-2.5 pt-2 pb-3 flex items-end justify-between gap-1 md:px-4 md:py-3.5 md:gap-3">
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-ink truncate leading-tight md:text-sm md:font-semibold">{product.name}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="line-clamp-2 min-h-[2rem] text-xs font-semibold leading-tight text-ink md:min-h-[2.5rem] md:text-sm md:font-semibold">{product.name}</p>
                   <PriceDisplay amount={product.price} className="text-[clamp(1.125rem,6vw,1.5625rem)] leading-tight text-ink md:mt-1 md:text-lg" />
                 </div>
                 {/* Plus button */}

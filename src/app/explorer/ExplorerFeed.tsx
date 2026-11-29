@@ -360,7 +360,7 @@ export default function ExplorerFeed({
   };
 
   return (
-    <div className="min-h-screen bg-[#FFC83D] pb-20 sm:pb-24 md:pb-16">
+    <div className="min-h-screen bg-[#FFC83D] pb-32 sm:pb-36 md:pb-16">
       {/* ─── DESKTOP HEADER (Identique au design jaayma-desktop.svg - 02 Explorer) ─── */}
       <header className="hidden w-full bg-[#FFC83D] md:block">
         <nav className="mx-auto flex max-w-[1200px] items-center justify-between px-10 py-4">
@@ -453,7 +453,7 @@ export default function ExplorerFeed({
               </button>
             </form>
 
-            <div className="mt-5 flex flex-wrap items-center gap-2.5">
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
               {CATEGORIES.map((category) => {
                 const active = selectedCat.toLowerCase() === category.toLowerCase();
                 return (
@@ -489,7 +489,7 @@ export default function ExplorerFeed({
               {spotlightProduct ? (
                 <button type="button" onClick={() => openProduct(spotlightProduct)} className="block w-full text-left group">
                   <div className="h-[230px] overflow-hidden rounded-2xl border-[2px] border-[#0F1E3D] bg-white">
-                    <ProductImageFrame imageUrl={spotlightProduct.imageUrl} alt={spotlightProduct.product.name} wax={WAX_PATTERNS[0]} height={230} loading="eager" fillContainer desktopClean cover />
+                    <ProductImageFrame imageUrl={spotlightProduct.imageUrl} alt={spotlightProduct.product.name} wax={WAX_PATTERNS[0]} height={230} loading="eager" fillContainer desktopClean cover desktopContain />
                   </div>
                   <div className="flex items-start justify-between gap-4 px-1 pb-1 pt-4">
                     <div className="min-w-0">
@@ -628,7 +628,7 @@ export default function ExplorerFeed({
           </div>
 
           {/* Catégories scrollables */}
-          <div className="flex gap-2 overflow-x-auto scrollbar-none pb-2 mb-4">
+          <div className="mb-4 flex flex-wrap justify-center gap-2 pb-2">
             {CATEGORIES.map((cat) => {
               const isSelected = selectedCat === cat;
               return (
@@ -763,6 +763,7 @@ export default function ExplorerFeed({
                         fetchPriority={i === 0 ? "high" : "auto"}
                         desktopClean
                         cover
+                        desktopContain
                       />
                     </div>
                   </div>
@@ -1090,9 +1091,10 @@ export default function ExplorerFeed({
       {/* Bottom nav compacte inspirée de l'espace */}
       <nav
         aria-label="Navigation principale"
-        className="fixed bottom-3 left-1/2 z-50 w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-50 bg-gradient-to-t from-[#FFC83D] via-[#FFC83D]/95 to-transparent px-3 pt-2 md:hidden"
+        style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 0.75rem)" }}
       >
-        <div className="flex items-center justify-between rounded-full border-[2.5px] border-ink bg-[#FFFBF2] p-1.5 text-ink shadow-[4px_4px_0_#0F1E3D]">
+        <div className="mx-auto flex max-w-md items-center justify-between rounded-full border-[2.5px] border-ink bg-[#FFFBF2] p-1.5 text-ink shadow-[4px_4px_0_#0F1E3D]">
           {/* Accueil */}
           <Link
             href="/"

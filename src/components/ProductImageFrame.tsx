@@ -33,6 +33,7 @@ export default function ProductImageFrame({
   fetchPriority = "auto",
   desktopClean = false,
   cover = false,
+  desktopContain = false,
   fillContainer = false,
 }: {
   imageUrl?: string | null;
@@ -43,6 +44,7 @@ export default function ProductImageFrame({
   fetchPriority?: "high" | "low" | "auto";
   desktopClean?: boolean;
   cover?: boolean;
+  desktopContain?: boolean;
   fillContainer?: boolean;
 }) {
   return (
@@ -57,7 +59,7 @@ export default function ProductImageFrame({
     >
       {imageUrl ? (
         <div
-          className={`absolute overflow-hidden ${cover ? "rounded-xl md:rounded-lg" : "rounded-xl border border-ink/15 bg-white"}`}
+          className={`absolute overflow-hidden ${cover ? `rounded-xl md:rounded-lg ${desktopContain ? "bg-white" : ""}` : "rounded-xl border border-ink/15 bg-white"}`}
           style={{ inset: desktopClean ? 5 : height >= 200 ? 4 : 3 }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -68,7 +70,7 @@ export default function ProductImageFrame({
             fetchPriority={fetchPriority}
             decoding="async"
             className={cover
-              ? "h-full w-full object-cover p-0"
+              ? `h-full w-full object-cover p-0 ${desktopContain ? "md:object-contain md:p-2" : ""}`
               : `h-full w-full object-contain p-2 ${desktopClean ? "md:p-2.5" : ""}`}
           />
         </div>

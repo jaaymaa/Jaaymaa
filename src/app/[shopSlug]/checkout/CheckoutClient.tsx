@@ -26,6 +26,54 @@ const PAYMENT_METHODS = [
   { value: "cash",         label: "Espèces" },
 ];
 
+function DeliveryZonePicker({
+  zones,
+  selectedZoneId,
+  onChange,
+  compact = false,
+}: {
+  zones: DeliveryZone[];
+  selectedZoneId: string;
+  onChange: (zoneId: string) => void;
+  compact?: boolean;
+}) {
+  return (
+    <fieldset className="min-w-0">
+      <legend className="mb-1.5 block text-xs font-semibold text-[#5B6785]">Zone de livraison *</legend>
+      <div className={`grid grid-cols-1 gap-2 ${compact ? "" : "sm:grid-cols-2"}`}>
+        {zones.map((zone) => {
+          const selected = selectedZoneId === zone.id;
+          return (
+            <label
+              key={zone.id}
+              className={`flex min-w-0 cursor-pointer items-start justify-between gap-2 rounded-xl border-[1.5px] px-3 py-2.5 text-xs focus-within:ring-2 focus-within:ring-[#FFC83D] focus-within:ring-offset-1 ${
+                selected
+                  ? "border-[#0F1E3D] bg-[#FFC83D]/20 shadow-[2px_2px_0_#0F1E3D]"
+                  : "border-[#0F1E3D]/35 bg-white"
+              }`}
+            >
+              <span className="flex min-w-0 items-start gap-2">
+                <input
+                  type="radio"
+                  name="deliveryZoneId"
+                  value={zone.id}
+                  checked={selected}
+                  onChange={() => onChange(zone.id)}
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-[#0F1E3D]"
+                />
+                <span className="min-w-0 break-words font-semibold leading-snug text-[#0F1E3D]">{zone.name}</span>
+              </span>
+              <span className="shrink-0 pt-0.5 text-right font-black text-[#0F1E3D]">
+                {zone.fee === 0 ? "Gratuit" : formatFcfa(zone.fee)}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
 export default function CheckoutPage({
   shopSlug,
   shop,
@@ -279,17 +327,12 @@ export default function CheckoutPage({
                   </span>
                 </div>
                 {shop.deliveryZones.length > 0 && (
-                  <select
-                    value={selectedDeliveryZoneId}
-                    onChange={(e) => setSelectedDeliveryZoneId(e.target.value)}
-                    className="w-full text-xs font-bold text-[#0F1E3D] bg-white border-[1.5px] border-[#0F1E3D] rounded-xl px-2.5 py-1.5 outline-none shadow-[2px_2px_0_#0F1E3D]"
-                  >
-                    {shop.deliveryZones.map((z) => (
-                      <option key={z.id} value={z.id}>
-                        {z.name} · {z.fee === 0 ? "Gratuit" : formatFcfa(z.fee)}
-                      </option>
-                    ))}
-                  </select>
+                  <DeliveryZonePicker
+                    zones={shop.deliveryZones}
+                    selectedZoneId={selectedDeliveryZoneId}
+                    onChange={setSelectedDeliveryZoneId}
+                    compact
+                  />
                 )}
               </div>
 
@@ -362,7 +405,7 @@ export default function CheckoutPage({
                 <label className="block text-[12px] font-semibold text-[#5B6785] mb-1.5">
                   Paiement
                 </label>
-                <div className="flex gap-2">
+                <div className="grid grid-cols-[1fr_1.3fr_1fr] gap-2">
                   {PAYMENT_METHODS.map((pm) => {
                     const selected = paymentMethod === pm.value;
                     return (
@@ -370,7 +413,7 @@ export default function CheckoutPage({
                         key={pm.value}
                         type="button"
                         onClick={() => setPaymentMethod(pm.value)}
-                        className={`flex-1 py-1.5 px-2 rounded-full text-xs font-bold border-[2px] border-[#0F1E3D] transition-all text-center ${
+                        className={`min-h-9 min-w-0 whitespace-nowrap rounded-full border-[2px] border-[#0F1E3D] px-1 py-1.5 text-center text-[11px] font-bold transition-all ${
                           selected
                             ? "bg-[#FFC83D] text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D]"
                             : "bg-transparent text-[#0F1E3D] opacity-80 hover:opacity-100"
@@ -533,22 +576,11 @@ export default function CheckoutPage({
 
               <div className="space-y-4">
                 {shop.deliveryZones.length > 0 && (
-                  <div>
-                    <label htmlFor="deliveryZoneId" className="block text-xs font-semibold text-[#5B6785] mb-1.5">
-                      Zone de livraison *
-                    </label>
-                    <select
-                      id="deliveryZoneId"
-                      name="deliveryZoneId"
-                      value={selectedDeliveryZoneId}
-                      onChange={(event) => setSelectedDeliveryZoneId(event.target.value)}
-                      className="w-full rounded-xl border-[1.5px] border-[#0F1E3D] bg-white px-4 py-3.5 text-sm sm:text-base font-bold text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] outline-none focus:border-[#FFC83D]"
-                    >
-                      {shop.deliveryZones.map((zone) => (
-                        <option key={zone.id} value={zone.id}>{zone.name} · {zone.fee === 0 ? "Gratuit" : formatFcfa(zone.fee)}</option>
-                      ))}
-                    </select>
-                  </div>
+                  <DeliveryZonePicker
+                    zones={shop.deliveryZones}
+                    selectedZoneId={selectedDeliveryZoneId}
+                    onChange={setSelectedDeliveryZoneId}
+                  />
                 )}
 
                 <div>
@@ -603,7 +635,7 @@ export default function CheckoutPage({
                   <label className="block text-xs font-semibold text-[#5B6785] mb-2">
                     Paiement
                   </label>
-                  <div className="grid grid-cols-3 gap-2.5">
+                  <div className="grid grid-cols-[1fr_1.3fr_1fr] gap-2.5">
                     {PAYMENT_METHODS.map((pm) => {
                       const selected = paymentMethod === pm.value;
                       return (
@@ -611,7 +643,7 @@ export default function CheckoutPage({
                           key={pm.value}
                           type="button"
                           onClick={() => setPaymentMethod(pm.value)}
-                          className={`py-3 px-2 rounded-full text-xs sm:text-sm font-bold border-[2px] border-[#0F1E3D] transition-all text-center ${
+                          className={`min-h-11 min-w-0 whitespace-nowrap rounded-full border-[2px] border-[#0F1E3D] px-1.5 py-3 text-[11px] font-bold text-center transition-all sm:px-2 sm:text-sm ${
                             selected
                               ? "bg-[#FFC83D] text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D]"
                               : "bg-transparent text-[#0F1E3D] opacity-80 hover:opacity-100"
