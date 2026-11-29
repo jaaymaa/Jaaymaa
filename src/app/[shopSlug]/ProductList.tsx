@@ -737,7 +737,7 @@ export default function ProductList({
         ) : (
           <>
             {/* ─── DESKTOP VIEW (Produits identiques au mobile + Panier latéral propre) ─── */}
-            <div className="hidden md:grid md:grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px] gap-8 items-start">
+            <div className="hidden md:grid md:grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_340px] gap-8 items-start">
               {/* Colonne gauche : Produits desktop */}
               <div className="min-w-0">
                 <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">
@@ -764,7 +764,7 @@ export default function ProductList({
                       >
                         {/* Image Frame identique au mobile */}
                         <div className="relative">
-                          <ProductImageFrame imageUrl={product.imageUrl} alt={product.name} wax={wax} height={190} desktopClean cover />
+                          <ProductImageFrame imageUrl={product.imageUrl} alt={product.name} wax={wax} height={200} desktopClean cover />
                           {/* Dot favori */}
                           <span
                             className="absolute top-2 right-2 w-3 h-3 rounded-full border-[2px] border-ink"
@@ -854,7 +854,7 @@ export default function ProductList({
               </div>
 
               {/* Colonne droite : Panier Desktop (fixe, propre, sans dents de scie) */}
-              <div className="w-full lg:w-[340px] xl:w-[380px] shrink-0 sticky top-8">
+              <div className="w-full shrink-0 sticky top-8 lg:w-[340px]">
                 <div className="rounded-[26px] border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-6 shadow-[5px_5px_0_#0F1E3D]">
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="font-bricolage text-[24px] font-black text-[#0F1E3D]">Ton panier</h3>
