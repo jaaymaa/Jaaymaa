@@ -4,7 +4,7 @@ import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { Download, QrCode, Share2 } from "lucide-react";
 import { JaaymaLoader } from "@/components/JaaymaLoader";
-import { DEFAULT_SHOP_THEME, getShopThemeForeground, SHOP_THEMES } from "@/lib/shop-theme";
+import { DEFAULT_SHOP_THEME, getShopThemeForeground, isValidShopThemeColor } from "@/lib/shop-theme";
 
 const BRAND_INK = "#0F1E3D";
 const CREAM = "#FFFBF2";
@@ -26,7 +26,7 @@ export default function ShopQrCode({
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState<"download" | "download-qr" | "share" | null>(null);
   const [message, setMessage] = useState("");
-  const themeColor = SHOP_THEMES.find(({ value }) => value === selectedThemeColor)?.value ?? DEFAULT_SHOP_THEME;
+  const themeColor = isValidShopThemeColor(selectedThemeColor) ? selectedThemeColor : DEFAULT_SHOP_THEME;
   const themeForeground = getShopThemeForeground(themeColor);
   const qrColor = getScanSafeColor(themeColor);
 

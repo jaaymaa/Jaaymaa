@@ -3,7 +3,7 @@
 import { getCurrentSellerContext, getCurrentSellerId } from "@/lib/auth";
 import { isAvailableSlug, suggestSlug } from "@/lib/slug";
 import { normalizePhone } from "@/lib/phone";
-import { DEFAULT_SHOP_THEME, SHOP_THEME_COLORS } from "@/lib/shop-theme";
+import { DEFAULT_SHOP_THEME, isValidShopThemeColor } from "@/lib/shop-theme";
 import { revalidatePath, updateTag } from "next/cache";
 import { getShopByOwner, createShop, updateShop } from "@/services/shop.service";
 import { getEffectivePlan, isPaidPlan } from "@/lib/plans";
@@ -24,7 +24,7 @@ export async function upsertShop(
   const category = (formData.get("category") as string)?.trim();
   const quartier = (formData.get("quartier") as string)?.trim();
   const description = (formData.get("description") as string)?.trim();
-  const themeColor = (formData.get("themeColor") as string)?.trim() || DEFAULT_SHOP_THEME;
+  const themeColor = ((formData.get("themeColor") as string)?.trim() || DEFAULT_SHOP_THEME).toUpperCase();
   const rawWhatsapp = formData.get("whatsapp") as string;
   const acceptsCash = formData.get("acceptsCash") === "on";
   const rawDeliveryFee = formData.get("deliveryFee") as string;
@@ -50,8 +50,8 @@ export async function upsertShop(
     return { error: "Le nom de la boutique est obligatoire." };
   }
 
-  if (!SHOP_THEME_COLORS.includes(themeColor as (typeof SHOP_THEME_COLORS)[number])) {
-    return { error: "Cette couleur de boutique n’est pas disponible." };
+  if (!isValidShopThemeColor(themeColor)) {
+    return { error: "Choisis une couleur de boutique valide." };
   }
 
   slug = suggestSlug((slug || name).trim());

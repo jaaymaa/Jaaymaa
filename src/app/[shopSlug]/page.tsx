@@ -10,7 +10,7 @@ import TrackVisit from "@/components/TrackVisit";
 import MarketingPixel from "@/components/MarketingPixel";
 import { cache } from "react";
 import { getShopBySlug as getShopBySlugFromDb } from "@/services/shop.service";
-import { DEFAULT_SHOP_THEME, getShopThemeForeground, SHOP_THEME_COLORS } from "@/lib/shop-theme";
+import { DEFAULT_SHOP_THEME, getShopThemeForeground, isValidShopThemeColor } from "@/lib/shop-theme";
 import { getEffectivePlan, isPaidPlan } from "@/lib/plans";
 import { getRequestOrigin } from "@/lib/site-url";
 import { getSocialImageUrl } from "@/lib/social-metadata";
@@ -89,7 +89,7 @@ function WaxBand({ color }: { color: string }) {
 }
 
 function colorWithOpacity(color: string, opacity: number) {
-  const safeColor = SHOP_THEME_COLORS.some((theme) => theme === color) ? color : DEFAULT_SHOP_THEME;
+  const safeColor = isValidShopThemeColor(color) ? color : DEFAULT_SHOP_THEME;
   const red = parseInt(safeColor.slice(1, 3), 16);
   const green = parseInt(safeColor.slice(3, 5), 16);
   const blue = parseInt(safeColor.slice(5, 7), 16);
@@ -106,7 +106,7 @@ export default async function ShopPage({ params, searchParams }: {
   if (!shop || !shop.isPublished) notFound();
   const effectivePlan = getEffectivePlan(shop.plan, shop.planExpiresAt);
   const hasMarketingTools = isPaidPlan(effectivePlan);
-  const themeColor = shop.themeColor && SHOP_THEME_COLORS.some((theme) => theme === shop.themeColor)
+  const themeColor = isValidShopThemeColor(shop.themeColor)
     ? shop.themeColor
     : DEFAULT_SHOP_THEME;
   const themeForeground = getShopThemeForeground(themeColor);

@@ -11,6 +11,7 @@ import FormattedDescription from "@/components/FormattedDescription";
 import { trackAnalyticsEvent } from "@/lib/analytics";
 import { getImageUrl } from "@/lib/images";
 import { acquireBodyScrollLock } from "@/lib/body-scroll-lock";
+import { getShopThemeForeground } from "@/lib/shop-theme";
 import { Video, Play, ShoppingBag } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -132,7 +133,7 @@ function ProductModal({
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
-  const themeForeground = themeColor.toUpperCase() === "#FFC83D" ? "#0F1E3D" : "#FFFFFF";
+  const themeForeground = getShopThemeForeground(themeColor);
 
   const productOptions: ProductOption[] = (() => {
     if (!product.optionsJson) return [];
@@ -560,7 +561,7 @@ export default function ProductList({
   const [searchQuery, setSearchQuery] = useState("");
   const [page, setPage] = useState(1);
   const hashHandledRef = useRef(false);
-  const themeForeground = themeColor.toUpperCase() === "#FFC83D" ? "#0F1E3D" : "#FFFFFF";
+  const themeForeground = getShopThemeForeground(themeColor);
   const [pendingShopSwitch, setPendingShopSwitch] = useState<{
     product: Product;
     selectedOptions?: Record<string, string>;

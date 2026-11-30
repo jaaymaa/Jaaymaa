@@ -5,6 +5,7 @@ import { formatFcfa } from "@/lib/money";
 import { JaaymaLoader } from "@/components/JaaymaLoader";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { getShopThemeForeground } from "@/lib/shop-theme";
 
 export default function CartButton({
   shopId,
@@ -24,7 +25,7 @@ export default function CartButton({
 
   const count = getCartCount();
   if (count === 0 || cartShopId !== shopId) return null;
-  const themeForeground = themeColor.toUpperCase() === "#FFC83D" ? "#0F1E3D" : "#FFFFFF";
+  const themeForeground = getShopThemeForeground(themeColor);
 
   return (
     <div className="fixed bottom-0 left-0 right-0 px-4 pb-5 pt-2 pointer-events-none z-40 md:hidden">

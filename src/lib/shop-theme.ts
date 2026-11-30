@@ -9,6 +9,25 @@ export const SHOP_THEMES = [
 export const DEFAULT_SHOP_THEME = SHOP_THEMES[0].value;
 export const SHOP_THEME_COLORS = SHOP_THEMES.map(({ value }) => value);
 
+export function isValidShopThemeColor(color: unknown): color is string {
+  return typeof color === "string" && /^#[\da-f]{6}$/i.test(color);
+}
+
 export function getShopThemeForeground(color: string) {
-  return color.toUpperCase() === "#FFC83D" ? "#0F1E3D" : "#FFFFFF";
+  if (!isValidShopThemeColor(color)) return "#FFFFFF";
+
+  const rgb = [0, 2, 4].map((offset) => Number.parseInt(color.slice(offset + 1, offset + 3), 16));
+  const luminanceOf = (channels: number[]) => {
+    const [red, green, blue] = channels.map((channel) => {
+      const normalized = channel / 255;
+      return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+    });
+    return red * 0.2126 + green * 0.7152 + blue * 0.0722;
+  };
+  const luminance = luminanceOf(rgb);
+  const inkLuminance = luminanceOf([15, 30, 61]);
+  const contrast = (foregroundLuminance: number) =>
+    (Math.max(luminance, foregroundLuminance) + 0.05) / (Math.min(luminance, foregroundLuminance) + 0.05);
+
+  return contrast(inkLuminance) >= contrast(1) ? "#0F1E3D" : "#FFFFFF";
 }

@@ -52,6 +52,8 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
       (shop.acceptsCash || shop.wavePaymentLink || shop.waveNumber || shop.orangeMoneyNumber) &&
       shop.deliveryNote?.trim()
   );
+  const selectedThemePreset = SHOP_THEMES.find(({ value }) => value === selectedTheme);
+  const isCustomTheme = !selectedThemePreset;
 
   useEffect(() => {
     if (shop) {
@@ -256,9 +258,12 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
           <div className="mb-3 flex items-end justify-between gap-3">
             <div>
               <label className="block text-xs font-bold text-[#C3CCE6] md:text-[#334155]">Couleur de ta boutique</label>
-              <p className="mt-1 text-[11px] text-[#8D98AF] md:text-[#64748B]">Elle personnalisera l’en-tête de ta vitrine.</p>
+              <p className="mt-1 text-[11px] text-[#8D98AF] md:text-[#64748B]">Choisis une couleur qui s’accorde avec ton logo.</p>
             </div>
-            <span className="text-xs font-bold" style={{ color: selectedTheme === "#FFFBF2" ? "#0F1E3D" : selectedTheme }}>{SHOP_THEMES.find(({ value }) => value === selectedTheme)?.name}</span>
+            <span className="text-xs font-bold" style={{ color: getShopThemeForeground(selectedTheme) }}>
+              {selectedThemePreset?.name ?? "Personnalisée"}
+              <span className="mt-0.5 block text-right text-[10px] font-medium opacity-75">{selectedTheme.toUpperCase()}</span>
+            </span>
           </div>
           <div className="flex flex-wrap gap-3" role="group" aria-label="Choisir la couleur de la boutique">
             {SHOP_THEMES.map((theme) => {
@@ -278,6 +283,26 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
                 </button>
               );
             })}
+            <label
+              className={`relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 px-3 text-xs font-bold transition-colors focus-within:ring-2 focus-within:ring-[#FFC83D] focus-within:ring-offset-2 focus-within:ring-offset-[#0F1E3D] md:focus-within:ring-offset-white ${!isCustomTheme ? "border-white/25 text-[#C3CCE6] hover:border-white/70 md:border-[#CBD5E1] md:text-[#475569] md:hover:border-[#0F1E3D]/50" : "border-white text-white ring-2 ring-[#FFC83D] md:border-[#0F1E3D] md:text-[#0F1E3D]"}`}
+              title="Choisir une couleur personnalisée"
+            >
+              <input
+                type="color"
+                value={selectedTheme}
+                onChange={(event) => setSelectedTheme(event.target.value.toUpperCase())}
+                aria-label="Choisir une couleur personnalisée"
+                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none flex h-6 w-6 items-center justify-center rounded-full border border-white/50 md:border-[#0F1E3D]/30"
+                style={{ background: !isCustomTheme ? "conic-gradient(#f43f5e, #f59e0b, #22c55e, #3b82f6, #a855f7, #f43f5e)" : selectedTheme }}
+              >
+                {isCustomTheme && <Check className="h-4 w-4" color={getShopThemeForeground(selectedTheme)} strokeWidth={3} />}
+              </span>
+              <span className="pointer-events-none">Personnalisée</span>
+            </label>
           </div>
           <div className="mt-4 overflow-hidden rounded-xl border-2 border-ink md:border md:border-[#E2E8F0]" style={{ backgroundColor: selectedTheme }}>
             <div className="flex items-center justify-between px-4 py-3" style={{ color: getShopThemeForeground(selectedTheme) }}>
