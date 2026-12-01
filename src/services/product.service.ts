@@ -1,12 +1,17 @@
 import { ulid } from "ulid";
-import { eq, and, asc, desc, like, or, sql } from "drizzle-orm";
+import { eq, and, asc, desc, like, or, sql, gte, isNull } from "drizzle-orm";
 import { getDb, getRoutingKV, products, productImages, orderItems, shops, type AppDb } from "@/db";
 import type { Product, Shop } from "@/types/schema";
 import { getImageUrl } from "@/lib/images";
 import { parseDeliveryZones } from "@/lib/delivery-zones";
 import { canActivateProduct, getEffectivePlan, getPhotoLimit, getVideoLimit } from "@/lib/plans";
-import { createExplorerSeed } from "@/lib/explorer-seed";
-import { seededExplorerOrder } from "@/lib/explorer-order";
+
+function activeProPlusPriority() {
+  return sql<number>`CASE WHEN ${and(
+    eq(shops.plan, "pro_plus"),
+    or(isNull(shops.planExpiresAt), gte(shops.planExpiresAt, new Date()))
+  )} THEN 1 ELSE 0 END`;
+}
 
 async function invalidateShopCacheByShopId(shopId: string, customDb?: AppDb) {
   try {
@@ -195,7 +200,7 @@ export async function getPublicProductByShopSlug(
 }
 
 export async function exploreProducts(
-  params?: { q?: string; category?: string; page?: number; limit?: number; seed?: number },
+  params?: { q?: string; category?: string; page?: number; limit?: number },
   customDb?: AppDb
 ): Promise<{
   items: Array<{ product: Product; shop: Shop; imageUrl: string | null }>;
@@ -205,7 +210,6 @@ export async function exploreProducts(
   const page = Math.max(1, params?.page || 1);
   const limit = Math.max(1, Math.min(50, params?.limit || 12));
   const offset = (page - 1) * limit;
-  const seed = params?.seed || createExplorerSeed();
 
   const conditions = [eq(products.status, "ACTIVE"), eq(shops.status, "ACTIVE")];
 
@@ -224,11 +228,11 @@ export async function exploreProducts(
     conditions.push(eq(shops.category, params.category));
   }
 
+  const proPlusPriority = activeProPlusPriority();
   const productOrderWithinShop = sql<number>`ROW_NUMBER() OVER (
     PARTITION BY ${products.shopId}
-    ORDER BY ${seededExplorerOrder(products.id, seed)} ASC, ${products.id} ASC
+    ORDER BY ${proPlusPriority} DESC, ${shops.featured} DESC, ${products.createdAt} DESC, ${products.id} DESC
   )`;
-  const shopOrder = seededExplorerOrder(shops.id, seed);
 
   const rows = await db
     .select({
@@ -282,8 +286,9 @@ export async function exploreProducts(
     .where(and(...conditions))
     .orderBy(
       asc(productOrderWithinShop),
-      asc(shopOrder),
-      asc(seededExplorerOrder(products.id, seed)),
+      desc(proPlusPriority),
+      desc(shops.featured),
+      desc(products.createdAt),
       desc(products.id)
     )
     .limit(limit + 1)

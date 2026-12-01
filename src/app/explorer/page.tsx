@@ -2,7 +2,6 @@ import { getPublicFeatures } from "@/services/admin.service";
 import { exploreProducts } from "@/services/product.service";
 import { exploreShops } from "@/services/shop.service";
 import { getCurrentSellerId } from "@/lib/auth";
-import { resolveExplorerSeed } from "@/lib/explorer-seed";
 import { redirect } from "next/navigation";
 import ExplorerFeed from "./ExplorerFeed";
 
@@ -19,7 +18,7 @@ const ITEMS_PER_PAGE = 12;
 export default async function ExplorerPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; cat?: string; page?: string; view?: string; seed?: string }>;
+  searchParams: Promise<{ q?: string; cat?: string; page?: string; view?: string }>;
 }) {
   const explorerEnabled = await getPublicFeatures()
     .then(({ explorerEnabled }) => explorerEnabled)
@@ -31,14 +30,13 @@ export default async function ExplorerPage({
   const selectedCategory = params.cat && params.cat !== "Tous" ? params.cat : "";
   const currentPage = Math.max(1, parseInt(params.page || "1", 10) || 1);
   const initialView = params.view === "shops" ? "shops" : "products";
-  const seed = resolveExplorerSeed(params.seed);
   const [sellerId, productResults, shopResults] = await Promise.all([
     getCurrentSellerId(),
     initialView === "products"
-      ? exploreProducts({ q: query, category: selectedCategory, page: currentPage, limit: ITEMS_PER_PAGE, seed })
+      ? exploreProducts({ q: query, category: selectedCategory, page: currentPage, limit: ITEMS_PER_PAGE })
       : Promise.resolve({ items: [], hasNextPage: false }),
     initialView === "shops"
-      ? exploreShops({ q: query, category: selectedCategory, page: currentPage, limit: 12, seed })
+      ? exploreShops({ q: query, category: selectedCategory, page: currentPage, limit: 12 })
       : Promise.resolve({ items: [], hasNextPage: false }),
   ]);
 
@@ -51,7 +49,6 @@ export default async function ExplorerPage({
       initialHasNextPage={initialView === "products" ? productResults.hasNextPage : shopResults.hasNextPage}
       initialShops={shopResults.items}
       initialView={initialView}
-      initialSeed={seed}
       isSellerLoggedIn={Boolean(sellerId)}
     />
   );

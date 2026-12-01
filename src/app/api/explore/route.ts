@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { exploreProducts } from "@/services/product.service";
-import { resolveExplorerSeed } from "@/lib/explorer-seed";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -9,7 +8,6 @@ export async function GET(req: NextRequest) {
   const page = parseInt(searchParams.get("page") || "1", 10) || 1;
   const rawLimit = parseInt(searchParams.get("limit") || "12", 10);
   const limit = Math.max(1, Math.min(30, Number.isFinite(rawLimit) ? rawLimit : 12));
-  const seed = resolveExplorerSeed(searchParams.get("seed"));
 
   try {
     const res = await exploreProducts({
@@ -17,7 +15,6 @@ export async function GET(req: NextRequest) {
       category: cat === "Tous" ? "" : cat,
       page,
       limit,
-      seed,
     });
 
     return NextResponse.json(res, {
