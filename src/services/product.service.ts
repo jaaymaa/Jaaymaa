@@ -1,5 +1,5 @@
 import { ulid } from "ulid";
-import { eq, and, desc, like, or, sql, gte, isNull } from "drizzle-orm";
+import { eq, and, asc, desc, like, or, sql, gte, isNull } from "drizzle-orm";
 import { getDb, getRoutingKV, products, productImages, orderItems, shops, type AppDb } from "@/db";
 import type { Product, Shop } from "@/types/schema";
 import { getImageUrl } from "@/lib/images";
@@ -228,6 +228,12 @@ export async function exploreProducts(
     conditions.push(eq(shops.category, params.category));
   }
 
+  const proPlusPriority = activeProPlusPriority();
+  const productOrderWithinShop = sql<number>`ROW_NUMBER() OVER (
+    PARTITION BY ${products.shopId}
+    ORDER BY ${proPlusPriority} DESC, ${shops.featured} DESC, ${products.createdAt} DESC, ${products.id} DESC
+  )`;
+
   const rows = await db
     .select({
       product: {
@@ -278,7 +284,13 @@ export async function exploreProducts(
     .from(products)
     .innerJoin(shops, eq(products.shopId, shops.id))
     .where(and(...conditions))
-    .orderBy(desc(activeProPlusPriority()), desc(shops.featured), desc(products.createdAt))
+    .orderBy(
+      asc(productOrderWithinShop),
+      desc(proPlusPriority),
+      desc(shops.featured),
+      desc(products.createdAt),
+      desc(products.id)
+    )
     .limit(limit + 1)
     .offset(offset)
     .all();
