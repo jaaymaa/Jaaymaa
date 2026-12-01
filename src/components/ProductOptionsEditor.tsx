@@ -3,6 +3,8 @@
 import { useRef, useState } from "react";
 import { Plus, Trash2, X, SlidersHorizontal, AlertCircle } from "lucide-react";
 import type { ProductOption } from "@/types/schema";
+import { parseProductOptionsJson } from "@/lib/product-variants";
+import { DEFAULT_PRODUCT_IMAGE_KEY } from "@/lib/product-variants";
 
 const STANDARD_PRESETS = [
   {
@@ -24,25 +26,14 @@ const STANDARD_PRESETS = [
 
 interface ProductOptionsEditorProps {
   initialOptionsJson?: string | null;
+  availableImages?: Array<{ key: string; url: string }>;
 }
 
 export default function ProductOptionsEditor({
   initialOptionsJson,
+  availableImages = [],
 }: ProductOptionsEditorProps) {
-  const [options, setOptions] = useState<ProductOption[]>(() => {
-    if (!initialOptionsJson) return [];
-    try {
-      const parsed = JSON.parse(initialOptionsJson);
-      if (Array.isArray(parsed)) {
-        return parsed.filter(
-          (o) => o && typeof o.name === "string" && Array.isArray(o.values)
-        );
-      }
-      return [];
-    } catch {
-      return [];
-    }
-  });
+  const [options, setOptions] = useState<ProductOption[]>(() => parseProductOptionsJson(initialOptionsJson));
 
   const [newValueInputs, setNewValueInputs] = useState<Record<number, string>>({});
   const [customNameInput, setCustomNameInput] = useState("");
@@ -54,13 +45,17 @@ export default function ProductOptionsEditor({
   const computeValidOptionsJson = () => {
     const merged = options.map((opt, idx) => {
       const pending = (newValueInputs[idx] || "").trim();
-      if (!pending) return opt;
-      const newItems = pending.split(/[,;]+/).map((s) => s.trim()).filter(Boolean);
+      const newItems = pending ? pending.split(/[,;]+/).map((s) => s.trim()).filter(Boolean) : [];
       const combined = [...opt.values];
       for (const item of newItems) {
         if (!combined.includes(item)) combined.push(item);
       }
-      return { ...opt, values: combined };
+      const imageByValue = opt.imageByValue === undefined
+        ? undefined
+        : Object.fromEntries(Object.entries(opt.imageByValue).filter(([value, key]) =>
+            combined.includes(value) && availableImages.some((image) => image.key === key)
+          ));
+      return { ...opt, values: combined, ...(imageByValue === undefined ? {} : { imageByValue }) };
     });
     const valid = merged.filter((o) => o.name.trim() && o.values.length > 0);
     return valid.length > 0 ? JSON.stringify(valid) : "";
@@ -130,12 +125,61 @@ export default function ProductOptionsEditor({
       const next = [...prev];
       const opt = next[optionIndex];
       if (!opt) return prev;
+      const removedValue = opt.values[valueIndex];
+      const values = opt.values.filter((_, i) => i !== valueIndex);
+      const priceByValue = { ...opt.priceByValue };
+      const imageByValue = { ...opt.imageByValue };
+      delete priceByValue[removedValue];
+      delete imageByValue[removedValue];
       next[optionIndex] = {
         ...opt,
-        values: opt.values.filter((_, i) => i !== valueIndex),
+        values,
+        ...(opt.priceByValue === undefined ? {} : { priceByValue }),
+        ...(opt.imageByValue === undefined ? {} : { imageByValue }),
       };
       return next;
     });
+  };
+
+  const togglePriceOption = (optionIndex: number, enabled: boolean) => {
+    setOptions((prev) => prev.map((option, index) => {
+      const next = { ...option };
+      if (index === optionIndex && enabled) next.priceByValue = option.priceByValue ?? {};
+      else if (index === optionIndex || enabled) delete next.priceByValue;
+      return next;
+    }));
+  };
+
+  const toggleImageOption = (optionIndex: number, enabled: boolean) => {
+    setOptions((prev) => prev.map((option, index) => {
+      const next = { ...option };
+      if (index === optionIndex && enabled) next.imageByValue = option.imageByValue ?? {};
+      else if (index === optionIndex || enabled) delete next.imageByValue;
+      return next;
+    }));
+  };
+
+  const updatePrice = (optionIndex: number, value: string, rawPrice: string) => {
+    setOptions((prev) => prev.map((option, index) => {
+      if (index !== optionIndex) return option;
+      const priceByValue = { ...option.priceByValue };
+      if (!rawPrice) delete priceByValue[value];
+      else {
+        const price = Number(rawPrice);
+        if (Number.isSafeInteger(price) && price >= 0) priceByValue[value] = price;
+      }
+      return { ...option, priceByValue };
+    }));
+  };
+
+  const updateImage = (optionIndex: number, value: string, imageKey: string) => {
+    setOptions((prev) => prev.map((option, index) => {
+      if (index !== optionIndex) return option;
+      const imageByValue = { ...option.imageByValue };
+      if (imageKey) imageByValue[value] = imageKey;
+      else delete imageByValue[value];
+      return { ...option, imageByValue };
+    }));
   };
 
   // jsonValue and hasPendingValues computed above
@@ -154,7 +198,7 @@ export default function ProductOptionsEditor({
           </h2>
         </div>
         <p className="text-xs text-[#8D98AF] md:text-[#64748B]">
-          Facultatif : ajoutez une taille, une couleur ou une autre option uniquement si ce produit existe en plusieurs variantes. Laissez vide sinon.
+          Ajoute une capacité, une couleur ou une autre option. Active « Prix différents » pour modifier le tarif selon une valeur, ou « Lier une photo » pour afficher la bonne photo avec la couleur.
         </p>
       </div>
 
@@ -267,32 +311,96 @@ export default function ProductOptionsEditor({
                 </button>
               </div>
 
-              {/* Badges des valeurs existantes */}
-              <div className="flex flex-wrap gap-2 min-h-6">
-                {opt.values.length === 0 ? (
-                  <span className="text-xs italic text-[#8D98AF] md:text-[#64748B]">
-                    Aucune valeur ajoutée pour cette option.
-                  </span>
-                ) : (
-                  opt.values.map((val, valIndex) => (
-                    <span
-                      key={val + valIndex}
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border border-ink shadow-sm md:border-[#CBD5E1] md:bg-white md:shadow-none"
-                      style={{ backgroundColor: "#FFFBF2", color: "#0F1E3D" }}
-                    >
-                      <span>{val}</span>
-                      <button
-                        type="button"
-                        onClick={() => removeValueFromOption(optIndex, valIndex)}
-                        className="text-[#C8265A] hover:text-[#9A1942] -mr-1 p-0.5"
-                        aria-label={`Supprimer la valeur ${val}`}
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </span>
-                  ))
-                )}
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => togglePriceOption(optIndex, opt.priceByValue === undefined)}
+                  className={`rounded-full border px-3 py-1.5 text-[11px] font-bold ${opt.priceByValue !== undefined ? "border-[#0E7C66] bg-[#E8F5EF] text-[#0E7C66]" : "border-white/20 text-white md:border-[#CBD5E1] md:text-[#475569]"}`}
+                >
+                  {opt.priceByValue !== undefined ? "✓ Prix selon cette option" : "Prix différents"}
+                </button>
+                <button
+                  type="button"
+                  disabled={availableImages.length === 0}
+                  onClick={() => toggleImageOption(optIndex, opt.imageByValue === undefined)}
+                  className={`rounded-full border px-3 py-1.5 text-[11px] font-bold disabled:cursor-not-allowed disabled:opacity-40 ${opt.imageByValue !== undefined ? "border-[#C8265A] bg-[#FFF1F2] text-[#C8265A]" : "border-white/20 text-white md:border-[#CBD5E1] md:text-[#475569]"}`}
+                  title={availableImages.length === 0 ? "Ajoute d’abord les photos du produit" : undefined}
+                >
+                  {opt.imageByValue !== undefined ? "✓ Photo selon cette option" : "Lier une photo"}
+                </button>
               </div>
+
+              {opt.priceByValue !== undefined && (
+                <p className="text-[11px] text-[#C3CCE6] md:text-[#64748B]">
+                  Le prix saisi est le montant complet. Laisse un champ vide pour garder le prix principal du produit.
+                </p>
+              )}
+
+              {opt.imageByValue !== undefined && (
+                <p className="text-[11px] text-[#C3CCE6] md:text-[#64748B]">
+                  Choisis d’abord les photos du produit plus haut, puis associe une photo à chaque couleur.
+                </p>
+              )}
+
+              {opt.values.length === 0 ? (
+                <span className="text-xs italic text-[#8D98AF] md:text-[#64748B]">
+                  Aucune valeur ajoutée pour cette option.
+                </span>
+              ) : (
+                <div className="space-y-2">
+                  {opt.values.map((val, valIndex) => (
+                    <div key={val + valIndex} className="rounded-xl border border-white/10 bg-[#0F1E3D]/50 p-3 md:border-[#E2E8F0] md:bg-white">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-xs font-black text-white md:text-[#0F1E3D]">{val}</span>
+                        <button
+                          type="button"
+                          onClick={() => removeValueFromOption(optIndex, valIndex)}
+                          className="rounded-md p-1 text-[#C8265A] hover:bg-[#FFF1F2]"
+                          aria-label={"Supprimer la valeur " + val}
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+
+                      {opt.priceByValue !== undefined && (
+                        <label className="mt-2 block text-[11px] font-semibold text-[#C3CCE6] md:text-[#64748B]">
+                          Prix de cette valeur (FCFA)
+                          <input
+                            type="number"
+                            min="0"
+                            step="100"
+                            value={opt.priceByValue[val] ?? ""}
+                            onChange={(event) => updatePrice(optIndex, val, event.target.value)}
+                            placeholder="Prix du produit par défaut"
+                            className="mt-1 w-full rounded-lg border border-white/20 bg-[#FFFBF2] px-3 py-2 text-xs font-bold text-[#0F1E3D] outline-none focus:border-[#0E7C66] md:border-[#CBD5E1]"
+                          />
+                        </label>
+                      )}
+
+                      {opt.imageByValue !== undefined && (
+                        <label className="mt-2 block text-[11px] font-semibold text-[#C3CCE6] md:text-[#64748B]">
+                          Photo à afficher pour cette valeur
+                          <select
+                            value={
+                              opt.imageByValue?.[val] === DEFAULT_PRODUCT_IMAGE_KEY ||
+                              availableImages.some((image) => image.key === opt.imageByValue?.[val])
+                                ? opt.imageByValue?.[val] ?? DEFAULT_PRODUCT_IMAGE_KEY
+                                : DEFAULT_PRODUCT_IMAGE_KEY
+                            }
+                            onChange={(event) => updateImage(optIndex, val, event.target.value)}
+                            className="mt-1 w-full rounded-lg border border-white/20 bg-[#FFFBF2] px-3 py-2 text-xs font-bold text-[#0F1E3D] outline-none focus:border-[#0E7C66] md:border-[#CBD5E1]"
+                          >
+                            <option value={DEFAULT_PRODUCT_IMAGE_KEY}>Photo principale par défaut</option>
+                            {availableImages.map((image, imageIndex) => (
+                              <option key={image.key} value={image.key}>Photo {imageIndex + 1}</option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
 
               {/* Champ d'ajout de valeurs */}
               <div className="flex items-center gap-2 pt-1">

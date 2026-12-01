@@ -38,6 +38,10 @@ export default function ProductForm({
   const [draftPrice, setDraftPrice] = useState(String(product?.price ?? ""));
   const [draftStock, setDraftStock] = useState(String(product?.stock ?? 10));
   const previewImageUrl = previewImageKeys[0] ? getImageUrl(previewImageKeys[0]) : null;
+  const variantImages = previewImageKeys.flatMap((key) => {
+    const url = getImageUrl(key);
+    return url ? [{ key, url }] : [];
+  });
   
   const actionToUse = product
     ? updateProduct.bind(null, product.id)
@@ -160,7 +164,7 @@ export default function ProductForm({
         </div>
 
         {/*  OPTIONS & VARIANTES (Shopify style)  */}
-        <ProductOptionsEditor initialOptionsJson={product?.optionsJson} />
+        <ProductOptionsEditor initialOptionsJson={product?.optionsJson} availableImages={variantImages} />
 
         {/*  TOGGLE  */}
         <div className="pt-2">

@@ -12,6 +12,7 @@ import { trackAnalyticsEvent } from "@/lib/analytics";
 import { getImageUrl } from "@/lib/images";
 import { acquireBodyScrollLock } from "@/lib/body-scroll-lock";
 import { getShopThemeForeground } from "@/lib/shop-theme";
+import { DEFAULT_PRODUCT_IMAGE_KEY, getProductStartingPrice, getProductVariantPrice, getSelectedProductImageKey, parseProductOptionsJson } from "@/lib/product-variants";
 import { Video, Play, ShoppingBag } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -135,19 +136,8 @@ function ProductModal({
   }, [onClose]);
   const themeForeground = getShopThemeForeground(themeColor);
 
-  const productOptions: ProductOption[] = (() => {
-    if (!product.optionsJson) return [];
-    try {
-      const parsed = JSON.parse(product.optionsJson);
-      return Array.isArray(parsed)
-        ? parsed.filter(
-            (o) => o?.name && Array.isArray(o?.values) && o.values.length > 0
-          )
-        : [];
-    } catch {
-      return [];
-    }
-  })();
+  const productOptions: ProductOption[] = parseProductOptionsJson(product.optionsJson)
+    .filter((option) => option.name && option.values.length > 0);
 
   const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>(() => {
     const initial: Record<string, string> = {};
@@ -171,6 +161,17 @@ function ProductModal({
   ];
   const videoIndex = mediaItems.findIndex((m) => m.type === "video");
   const wax = WAX_PATTERNS[Math.abs(product.name.charCodeAt(0)) % WAX_PATTERNS.length];
+  const selectedPrice = getProductVariantPrice(product.price, productOptions, selectedOptions);
+
+  const selectOption = (optionName: string, value: string) => {
+    const nextOptions = { ...selectedOptions, [optionName]: value };
+    setSelectedOptions(nextOptions);
+    const imageKey = getSelectedProductImageKey(productOptions, nextOptions);
+    if (!imageKey) return;
+    const imageUrl = imageKey === DEFAULT_PRODUCT_IMAGE_KEY ? imageUrls[0] : getImageUrl(imageKey);
+    const imageIndex = mediaItems.findIndex((media) => media.type === "image" && media.url === imageUrl);
+    if (imageIndex >= 0) setActiveMediaIndex(imageIndex);
+  };
 
   const requestClose = useCallback(() => {
     if (isClosingRef.current) return;
@@ -446,7 +447,7 @@ function ProductModal({
             <h2 className="font-bricolage font-black text-2xl text-ink mb-1 md:pr-10 md:text-[clamp(1.5rem,2.2vw,2rem)] md:leading-tight" style={{ letterSpacing: "-0.02em" }}>
               {product.name}
             </h2>
-            <PriceDisplay amount={product.price} className="mb-2 text-[25px] leading-tight text-[#C8265A]" />
+            <PriceDisplay amount={selectedPrice} className="mb-2 text-[25px] leading-tight text-[#C8265A]" />
             {product.description && (
               <section className="mb-5 mt-5 border-t border-ink/10 pt-4" aria-label="Description du produit">
                 <div className="mb-2.5 flex items-center gap-2">
@@ -477,12 +478,7 @@ function ProductModal({
                           <button
                             key={val}
                             type="button"
-                            onClick={() =>
-                              setSelectedOptions((prev) => ({
-                                ...prev,
-                                [opt.name]: val,
-                              }))
-                            }
+                            onClick={() => selectOption(opt.name, val)}
                             className="px-3.5 py-2 rounded-xl text-xs font-bold border-[2px] transition-all active:scale-95 md:border"
                             style={{
                               backgroundColor: isSelected ? themeColor : "#FFFBF2",
@@ -531,7 +527,7 @@ function ProductModal({
                 className="flex-1 py-3.5 rounded-full font-bold text-sm border-[2.5px] border-ink shadow-[4px_4px_0_#0F1E3D] transition-all active:scale-95 md:rounded-xl md:border md:border-ink/10 md:shadow-sm md:hover:opacity-95"
                 style={{ backgroundColor: themeColor, color: themeForeground }}
               >
-                Ajouter {formatFcfa(product.price * qty)}
+                Ajouter {formatFcfa(selectedPrice * qty)}
               </button>
             </div>
           </div>
@@ -573,27 +569,32 @@ export default function ProductList({
     selectedOptions?: Record<string, string>,
     qty: number = 1
   ) => {
+    const productOptions = parseProductOptionsJson(product.optionsJson);
+    const selectedPrice = getProductVariantPrice(product.price, productOptions, selectedOptions);
+    const selectedImageKey = getSelectedProductImageKey(productOptions, selectedOptions);
+    const selectedImageUrl = selectedImageKey === DEFAULT_PRODUCT_IMAGE_KEY
+      ? product.imageUrls?.[0] ?? product.imageUrl
+      : selectedImageKey ? getImageUrl(selectedImageKey) : null;
+    const cartProduct = {
+      ...product,
+      price: selectedPrice,
+      imageUrl: selectedImageUrl ?? product.imageUrl,
+    };
     if (cartShopId && cartShopId !== shopId) {
-      setPendingShopSwitch({ product, selectedOptions, qty });
+      setPendingShopSwitch({ product: cartProduct, selectedOptions, qty });
       return;
     }
-    addItem(product, selectedOptions, qty);
+    addItem(cartProduct, selectedOptions, qty);
     trackAnalyticsEvent("add_to_cart", {
       currency: "XOF",
-      value: product.price * qty,
-      items: [{ item_id: product.id, item_name: product.name, price: product.price, quantity: qty }],
+      value: selectedPrice * qty,
+      items: [{ item_id: product.id, item_name: product.name, price: selectedPrice, quantity: qty }],
     });
   };
 
   const handleCardAdd = (e: React.MouseEvent, product: ProductCard) => {
     e.stopPropagation();
-    let hasOptions = false;
-    try {
-      if (product.optionsJson) {
-        const parsed = JSON.parse(product.optionsJson);
-        hasOptions = Array.isArray(parsed) && parsed.length > 0;
-      }
-    } catch {}
+    const hasOptions = parseProductOptionsJson(product.optionsJson).length > 0;
 
     if (hasOptions) {
       setModalProduct(product);
@@ -696,10 +697,10 @@ export default function ProductList({
       <section id="catalogue-top" aria-label="Catalogue de la boutique" className="mb-6">
         <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="font-bricolage text-2xl md:text-3xl font-black leading-tight" style={{ color: themeForeground }}>
+            <h2 className="font-bricolage text-2xl md:text-3xl font-black leading-tight text-ink">
               Les produits
             </h2>
-            <p className="mt-1 text-sm font-semibold opacity-85" style={{ color: themeForeground }}>
+            <p className="mt-1 text-sm font-semibold text-muted">
               {filteredProducts.length} article{filteredProducts.length > 1 ? "s" : ""}{searchQuery.trim() ? " trouvé(s)" : ""}
             </p>
           </div>
@@ -748,13 +749,10 @@ export default function ProductList({
                       .filter((it) => it.product.id === product.id)
                       .reduce((sum, it) => sum + it.quantity, 0);
 
-                    let optionCount = 0;
-                    try {
-                      if (product.optionsJson) {
-                        const parsed = JSON.parse(product.optionsJson);
-                        if (Array.isArray(parsed)) optionCount = parsed.length;
-                      }
-                    } catch {}
+                    const variantOptions = parseProductOptionsJson(product.optionsJson);
+                    const optionCount = variantOptions.length;
+                    const hasVariablePrice = variantOptions.some((option) => option.priceByValue !== undefined);
+                    const startingPrice = getProductStartingPrice(product.price, variantOptions);
 
                     return (
                       <div
@@ -792,7 +790,8 @@ export default function ProductList({
                         <div className="px-3.5 pt-2.5 pb-3.5 flex items-end justify-between gap-2">
                           <div className="min-w-0 flex-1">
                             <p className="line-clamp-2 min-h-[2.5rem] text-sm font-bold leading-tight text-ink">{product.name}</p>
-                            <PriceDisplay amount={product.price} className="text-xl font-black leading-tight text-ink mt-1" />
+                            {hasVariablePrice && <span className="mt-1 block text-[10px] font-semibold text-muted">À partir de</span>}
+                            <PriceDisplay amount={startingPrice} className="text-xl font-black leading-tight text-ink mt-1" />
                           </div>
                           {/* Plus button identique au mobile */}
                           <button
@@ -946,13 +945,10 @@ export default function ProductList({
             .filter((it) => it.product.id === product.id)
             .reduce((sum, it) => sum + it.quantity, 0);
 
-          let optionCount = 0;
-          try {
-            if (product.optionsJson) {
-              const parsed = JSON.parse(product.optionsJson);
-              if (Array.isArray(parsed)) optionCount = parsed.length;
-            }
-          } catch {}
+          const variantOptions = parseProductOptionsJson(product.optionsJson);
+          const optionCount = variantOptions.length;
+          const hasVariablePrice = variantOptions.some((option) => option.priceByValue !== undefined);
+          const startingPrice = getProductStartingPrice(product.price, variantOptions);
 
           return (
             <div
@@ -990,7 +986,8 @@ export default function ProductList({
               <div className="px-2.5 pt-2 pb-3 flex items-end justify-between gap-1 md:px-4 md:py-3.5 md:gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-2 min-h-[2rem] text-xs font-semibold leading-tight text-ink md:min-h-[2.5rem] md:text-sm md:font-semibold">{product.name}</p>
-                  <PriceDisplay amount={product.price} className="text-[clamp(1.125rem,6vw,1.5625rem)] leading-tight text-ink md:mt-1 md:text-lg" />
+                  {hasVariablePrice && <span className="block text-[10px] font-semibold text-muted">À partir de</span>}
+                  <PriceDisplay amount={startingPrice} className="text-[clamp(1.125rem,6vw,1.5625rem)] leading-tight text-ink md:mt-1 md:text-lg" />
                 </div>
                 {/* Plus button */}
                 <button

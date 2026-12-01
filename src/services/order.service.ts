@@ -6,6 +6,7 @@ import type { Order, OrderItem } from "@/types/schema";
 import { normalizePhone } from "@/lib/phone";
 import { normalizeShopRecord } from "./shop.service";
 import { parseDeliveryZones } from "@/lib/delivery-zones";
+import { formatProductSelections, getProductVariantPrice, parseProductOptionsJson, validateProductSelections } from "@/lib/product-variants";
 
 function generatePublicToken(): string {
   return Buffer.from(randomBytes(16))
@@ -36,6 +37,7 @@ export async function createOrder(
       productId: string;
       quantity: number;
       options?: string | null;
+      selectedOptions?: Record<string, string> | null;
     }>;
   },
   customDb?: AppDb
@@ -90,14 +92,18 @@ export async function createOrder(
     }
 
     const quantity = Math.max(1, Math.min(50, Math.floor(item.quantity || 1)));
-    const unitPrice = product.price; // Entier XOF strict depuis D1
+    const productOptions = parseProductOptionsJson(product.optionsJson);
+    const validatedSelections = validateProductSelections(productOptions, item.selectedOptions);
+    if (validatedSelections.error) throw new Error(validatedSelections.error);
+    const unitPrice = getProductVariantPrice(product.price, productOptions, validatedSelections.selections);
+    const options = formatProductSelections(validatedSelections.selections) ?? item.options ?? null;
     subtotal += unitPrice * quantity;
 
     validatedItems.push({
       productId: product.id,
       quantity,
       unitPrice,
-      options: item.options || null,
+      options,
       name: product.name,
     });
   }

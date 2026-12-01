@@ -5,6 +5,7 @@ import { revalidatePath, updateTag } from "next/cache";
 import { parseFcfa } from "@/lib/money";
 import { parseImageKeys } from "@/lib/product-images";
 import { getProductDescriptionCharacterCount } from "@/lib/product-description";
+import { validateAndSerializeProductOptions } from "@/lib/product-variants";
 import { getShopByOwner } from "@/services/shop.service";
 import {
   createProduct as createProductService,
@@ -57,7 +58,13 @@ export async function createProduct(
       position: idx,
     }));
 
-    const optionsJson = (formData.get("optionsJson") as string) || null;
+    const rawOptionsJson = formData.get("optionsJson");
+    const parsedOptions = validateAndSerializeProductOptions(
+      typeof rawOptionsJson === "string" ? rawOptionsJson : null,
+      imageKeys
+    );
+    if (parsedOptions.error) return { error: parsedOptions.error };
+    const optionsJson = parsedOptions.value;
     const videoKey = (formData.get("videoKey") as string) || null;
 
     await createProductService(
@@ -131,7 +138,13 @@ export async function updateProduct(
       position: idx,
     }));
 
-    const optionsJson = (formData.get("optionsJson") as string) || null;
+    const rawOptionsJson = formData.get("optionsJson");
+    const parsedOptions = validateAndSerializeProductOptions(
+      typeof rawOptionsJson === "string" ? rawOptionsJson : null,
+      imageKeys
+    );
+    if (parsedOptions.error) return { error: parsedOptions.error };
+    const optionsJson = parsedOptions.value;
     const videoKey = (formData.get("videoKey") as string) || null;
 
     await updateProductService(

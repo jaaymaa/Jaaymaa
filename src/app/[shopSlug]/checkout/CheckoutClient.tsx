@@ -184,6 +184,7 @@ export default function CheckoutPage({
         productId: item.product.id,
         quantity: item.quantity,
         options: item.optionsString || null,
+        selectedOptions: item.selectedOptions || null,
       })),
       honeypot: (formData.get("website") as string) || "",
     };

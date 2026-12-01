@@ -9,6 +9,7 @@ type CheckoutItemInput = {
   quantity: number;
   options?: string | null;
   optionLabel?: string | null;
+  selectedOptions?: Record<string, string> | null;
 };
 
 type CheckoutData = {
@@ -62,6 +63,7 @@ export async function createOrder(data: CheckoutData) {
         productId: i.productId,
         quantity: Math.max(1, Math.min(50, Math.floor(i.quantity || 1))),
         options: i.options || i.optionLabel || null,
+        selectedOptions: i.selectedOptions || null,
       })),
     });
 

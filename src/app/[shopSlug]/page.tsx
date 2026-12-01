@@ -62,29 +62,23 @@ export async function generateMetadata({ params }: { params: Promise<{ shopSlug:
   };
 }
 
-/* ─── Wax band décorative (mobile SVG, desktop pattern non déformé) ─── */
-function WaxBand({ color }: { color: string }) {
+/* ─── Wax band décorative répétée à la même taille sur mobile et desktop ─── */
+function WaxBand({ color, className }: { color: string; className: string }) {
+  const tile = `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="24"><rect width="36" height="24" fill="#0F1E3D"/><polygon points="18,3 31,12 18,21 5,12" fill="${color}"/></svg>`;
+
   return (
-    <>
-      <div className="relative md:hidden" style={{ height: 24 }}>
-        <svg viewBox="0 0 344 24" preserveAspectRatio="none" style={{ width: "100%", height: 24 }}>
-          <defs>
-            <pattern id="waxBand" width="36" height="24" patternUnits="userSpaceOnUse">
-              <rect width="36" height="24" fill="#0F1E3D" />
-              <polygon points="18,3 31,12 18,21 5,12" fill={color} />
-            </pattern>
-          </defs>
-          <rect width="344" height="24" fill="url(#waxBand)" />
-          <line x1="0" y1="0" x2="344" y2="0" stroke="#0F1E3D" strokeWidth="2.5" />
-          <line x1="0" y1="24" x2="344" y2="24" stroke="#0F1E3D" strokeWidth="2.5" />
-        </svg>
-      </div>
-      <div
-        aria-hidden="true"
-        className="hidden md:block h-2 w-full"
-        style={{ backgroundColor: color === "#FFC83D" ? "#0F1E3D" : "#FFC83D" }}
-      />
-    </>
+    <div
+      aria-hidden="true"
+      className={className}
+      style={{
+        height: 24,
+        borderTop: "2.5px solid #0F1E3D",
+        borderBottom: "2.5px solid #0F1E3D",
+        backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(tile)}")`,
+        backgroundRepeat: "repeat-x",
+        backgroundSize: "36px 24px",
+      }}
+    />
   );
 }
 
@@ -129,7 +123,7 @@ export default async function ShopPage({ params, searchParams }: {
   })();
 
   return (
-    <div className="min-h-screen pb-28 bg-[#FFFBF2] md:pb-16" style={{ backgroundColor: themeColor }}>
+    <div className="min-h-screen pb-28 bg-[#FFFBF2] md:pb-16">
       <TrackVisit shopId={shop.id} />
       <MarketingPixel
         facebookPixelId={hasMarketingTools ? shop.facebookPixelId : null}
@@ -255,7 +249,7 @@ export default async function ShopPage({ params, searchParams }: {
           </div>
           </div>
           {/* La couverture descend jusqu’à la bande wax, comme sur mobile. */}
-          <div className="relative z-10 h-[26px] w-full wax-losange border-y-[3px] border-[#0F1E3D]" />
+          <WaxBand color={themeColor} className="relative z-10 w-full" />
         </section>
 
       </div>
@@ -374,7 +368,7 @@ export default async function ShopPage({ params, searchParams }: {
             </div>
 
             {/* Wax band décorative mobile */}
-            <WaxBand color={themeColor} />
+            <WaxBand color={themeColor} className="relative md:hidden" />
           </div>
         </div>
 

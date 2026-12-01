@@ -74,6 +74,8 @@ export interface DeliveryZone {
 export interface ProductOption {
   name: string;
   values: string[];
+  priceByValue?: Record<string, number>;
+  imageByValue?: Record<string, string>;
 }
 
 export interface OrderItem {
