@@ -866,12 +866,6 @@ export default async function LandingPage() {
                     </span>
                     Pixels Meta/TikTok & catalogue XML
                   </li>
-                  <li className="flex items-center gap-2.5">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0E7C66] text-white">
-                      <Check size={12} strokeWidth={3.5} />
-                    </span>
-                    Visibilité prioritaire dans l'Explorer
-                  </li>
                 </ul>
                 <Link
                   href="/inscription"
@@ -914,7 +908,7 @@ export default async function LandingPage() {
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0E7C66] text-white">
                       <Check size={12} strokeWidth={3.5} />
                     </span>
-                    Badge Pro+ & mise en avant maximale
+                    Badge boutique vérifiée Pro+
                   </li>
                   <li className="flex items-center gap-2.5">
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0E7C66] text-white">

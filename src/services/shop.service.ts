@@ -1,10 +1,12 @@
 import { ulid } from "ulid";
-import { eq, and, desc, like, or, sql, gte, isNull } from "drizzle-orm";
+import { eq, and, asc, desc, like, or, sql, gte, isNull } from "drizzle-orm";
 import { getDb, getRoutingKV, shops, products, productImages, type AppDb } from "@/db";
 import type { Shop, Product, ProductImage } from "@/types/schema";
 import { getImageUrl } from "@/lib/images";
 import { getEffectivePlan, getPhotoLimit, getVideoLimit } from "@/lib/plans";
 import { parseDeliveryZones } from "@/lib/delivery-zones";
+import { createExplorerSeed } from "@/lib/explorer-seed";
+import { seededExplorerOrder } from "@/lib/explorer-order";
 
 function activeProPlusPriority() {
   return sql<number>`CASE WHEN ${and(
@@ -230,13 +232,14 @@ export async function listPublicShops(
 }
 
 export async function exploreShops(
-  params?: { q?: string; category?: string; page?: number; limit?: number },
+  params?: { q?: string; category?: string; page?: number; limit?: number; seed?: number },
   customDb?: AppDb
 ): Promise<{ items: Shop[]; hasNextPage: boolean }> {
   const db = customDb || (await getDb());
   const page = Math.max(1, params?.page || 1);
   const limit = Math.max(1, Math.min(50, params?.limit || 12));
   const offset = (page - 1) * limit;
+  const seed = params?.seed || createExplorerSeed();
 
   const conditions = [eq(shops.status, "ACTIVE")];
 
@@ -259,7 +262,7 @@ export async function exploreShops(
     .select()
     .from(shops)
     .where(and(...conditions))
-    .orderBy(desc(activeProPlusPriority()), desc(shops.featured), desc(shops.createdAt))
+    .orderBy(asc(seededExplorerOrder(shops.id, seed)), asc(shops.id))
     .limit(limit + 1)
     .offset(offset)
     .all();

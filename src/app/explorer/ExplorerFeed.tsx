@@ -15,6 +15,7 @@ import type { Product, Shop } from "@/types/schema";
 import { getEffectivePlan } from "@/lib/plans";
 import { formatFcfa } from "@/lib/money";
 import { acquireBodyScrollLock } from "@/lib/body-scroll-lock";
+import { createExplorerSeed } from "@/lib/explorer-seed";
 
 export interface ExploreItem {
   product: Product;
@@ -218,6 +219,7 @@ export default function ExplorerFeed({
   initialHasNextPage,
   initialShops,
   initialView,
+  initialSeed,
   isSellerLoggedIn,
 }: {
   initialProducts: ExploreItem[];
@@ -227,6 +229,7 @@ export default function ExplorerFeed({
   initialHasNextPage: boolean;
   initialShops: Shop[];
   initialView: "products" | "shops";
+  initialSeed: number;
   isSellerLoggedIn: boolean;
 }) {
   const router = useRouter();
@@ -236,6 +239,7 @@ export default function ExplorerFeed({
   const [products, setProducts] = useState<ExploreItem[]>(initialProducts);
   const [shops, setShops] = useState<Shop[]>(initialShops);
   const [page, setPage] = useState(initialPage);
+  const [seed, setSeed] = useState(initialSeed);
   const [hasNextPage, setHasNextPage] = useState(initialHasNextPage);
   const visiblePageNumbers = Array.from(new Set([
     1,
@@ -278,19 +282,21 @@ export default function ExplorerFeed({
   }, []);
 
   useEffect(() => {
-    const key = `${initialView}__${initialCategory || "Tous"}__${initialQuery}__${initialPage}`;
+    const key = `${initialView}__${initialCategory || "Tous"}__${initialQuery}__${initialPage}__${initialSeed}`;
     cacheRef.current.set(key, { products: initialProducts, shops: initialShops, hasNextPage: initialHasNextPage });
     setProducts(initialProducts);
     setShops(initialShops);
-  }, [initialCategory, initialHasNextPage, initialPage, initialProducts, initialQuery, initialShops, initialView]);
+  }, [initialCategory, initialHasNextPage, initialPage, initialProducts, initialQuery, initialSeed, initialShops, initialView]);
 
-  const loadResults = async (next: { view: "products" | "shops"; category: string; query: string; page: number }) => {
+  const loadResults = async (next: { view: "products" | "shops"; category: string; query: string; page: number; seed?: number }) => {
     const normalizedQuery = next.query.trim();
-    const cacheKey = `${next.view}__${next.category}__${normalizedQuery}__${next.page}`;
+    const nextSeed = next.seed ?? createExplorerSeed();
+    const cacheKey = `${next.view}__${next.category}__${normalizedQuery}__${next.page}__${nextSeed}`;
     setView(next.view);
     setSelectedCat(next.category);
     setQuery(next.query);
     setPage(next.page);
+    setSeed(nextSeed);
     setLoadError(false);
 
     const urlParams = new URLSearchParams();
@@ -298,6 +304,7 @@ export default function ExplorerFeed({
     if (next.category !== "Tous") urlParams.set("cat", next.category);
     if (next.page > 1) urlParams.set("page", String(next.page));
     if (next.view === "shops") urlParams.set("view", "shops");
+    urlParams.set("seed", String(nextSeed));
     const serializedParams = urlParams.toString();
     window.history.replaceState(null, "", `/explorer${serializedParams ? `?${serializedParams}` : ""}`);
 
@@ -320,6 +327,7 @@ export default function ExplorerFeed({
       if (normalizedQuery) fetchParams.set("q", normalizedQuery);
       if (next.category !== "Tous") fetchParams.set("cat", next.category);
       fetchParams.set("page", String(next.page));
+      fetchParams.set("seed", String(nextSeed));
       const endpoint = next.view === "shops" ? "/api/explore/shops" : "/api/explore";
       const res = await fetch(`${endpoint}?${fetchParams.toString()}`, { signal: controller.signal });
       if (!res.ok) throw new Error("La recherche n'a pas pu aboutir.");
@@ -352,7 +360,7 @@ export default function ExplorerFeed({
     loadResults({ view: nextView, category: selectedCat, query, page: 1 });
   };
   const handlePageChange = (targetPage: number) =>
-    loadResults({ view, category: selectedCat, query, page: targetPage });
+    loadResults({ view, category: selectedCat, query, page: targetPage, seed });
 
   const openProduct = (item: ExploreItem) => {
     setSelectedProduct(item);
