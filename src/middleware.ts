@@ -1,9 +1,22 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 const SESSION_COOKIE = "jaay_session";
 
 async function isMaintenanceEnabled(request: NextRequest) {
+  try {
+    const { env } = await getCloudflareContext({ async: true });
+    const kv = (env as { JAAYMA_ROUTING?: KVNamespace }).JAAYMA_ROUTING;
+    if (kv) {
+      const flag = await kv.get("platform:maintenance");
+      if (flag === "1") return true;
+      if (flag === "0") return false;
+    }
+  } catch {
+    // Contexte Cloudflare indisponible en dev local ou tests : fallback HTTP ci-dessous
+  }
+
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 2000);
   try {
@@ -27,7 +40,7 @@ async function isMaintenanceEnabled(request: NextRequest) {
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Product details now open in the shop catalog modal, so old shared URLs return to the shop.
+  // Product details open in the shop catalog modal, so old shared URLs return to the shop.
   const productDetailMatch = pathname.match(/^\/([^/.]+)\/produit\/[^/]+\/?$/);
   if (productDetailMatch) {
     const url = request.nextUrl.clone();
@@ -115,11 +128,25 @@ export async function middleware(request: NextRequest) {
   if (process.env.NODE_ENV === "production") {
     response.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload");
   }
+  if (request.nextUrl.hostname.endsWith(".workers.dev")) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
 
   const firstSegment = pathname.split("/").filter(Boolean)[0] || "";
   const isPublicShopPage =
     /^\/[^/.]+$/.test(pathname) &&
-    !["espace", "admin", "connexion", "inscription", "api", "_next"].includes(firstSegment);
+    ![
+      "espace",
+      "admin",
+      "connexion",
+      "inscription",
+      "explorer",
+      "mentions-legales",
+      "confidentialite",
+      "maintenance",
+      "api",
+      "_next",
+    ].includes(firstSegment);
 
   // Product catalog and shop pages are public. A short edge TTL absorbs repeat
   // visits without caching authenticated seller pages or delaying edits for long.

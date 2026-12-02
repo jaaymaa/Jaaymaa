@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getRequestOrigin } from "@/lib/site-url";
 import { getPublicFeatures } from "@/services/admin.service";
-import { listPublicShops } from "@/services/shop.service";
+import { listPublicShopSlugs } from "@/services/shop.service";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +18,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily",
       priority: 1.0,
     },
+    {
+      url: `${baseUrl}/mentions-legales`,
+      lastModified: new Date(),
+      changeFrequency: "yearly",
+      priority: 0.2,
+    },
+    {
+      url: `${baseUrl}/confidentialite`,
+      lastModified: new Date(),
+      changeFrequency: "yearly",
+      priority: 0.2,
+    },
   ];
   if (explorerEnabled) {
     staticRoutes.push({
@@ -29,11 +41,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   try {
-    const publishedShops = await listPublicShops();
+    const publishedShops = await listPublicShopSlugs();
 
     const shopRoutes: MetadataRoute.Sitemap = publishedShops.map((shop) => ({
       url: `${baseUrl}/${shop.slug}`,
-      lastModified: shop.createdAt ? new Date(shop.createdAt) : new Date(),
+      lastModified: shop.updatedAt ? new Date(shop.updatedAt) : new Date(),
       changeFrequency: "weekly",
       priority: 0.8,
     }));

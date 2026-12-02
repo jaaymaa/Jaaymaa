@@ -27,6 +27,52 @@ const ALLOWED_FOLDERS = new Set(["logos", "covers", "products", "misc"]);
 const MAX_IMAGE_SIZE_BYTES = 8 * 1024 * 1024; // 8 MB
 const MAX_VIDEO_SIZE_BYTES = 60 * 1024 * 1024; // 60 MB
 
+function hasAsciiAt(bytes: Uint8Array, offset: number, expected: string): boolean {
+  if (bytes.length < offset + expected.length) return false;
+  for (let i = 0; i < expected.length; i++) {
+    if (bytes[offset + i] !== expected.charCodeAt(i)) return false;
+  }
+  return true;
+}
+
+function matchesImageSignature(bytes: Uint8Array): boolean {
+  if (bytes.length < 12) return false;
+  // JPEG: FF D8 FF
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return true;
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return true;
+  }
+  // WebP: RIFF....WEBP
+  if (hasAsciiAt(bytes, 0, "RIFF") && hasAsciiAt(bytes, 8, "WEBP")) return true;
+  // ISO BMFF (AVIF / HEIC / HEIF): ....ftyp
+  if (hasAsciiAt(bytes, 4, "ftyp")) {
+    const brand = String.fromCharCode(...bytes.subarray(8, 12));
+    return ["avif", "avis", "heic", "heix", "hevc", "hevx", "mif1", "msf1"].includes(brand);
+  }
+  return false;
+}
+
+function matchesVideoSignature(bytes: Uint8Array): boolean {
+  if (bytes.length < 12) return false;
+  // MP4 / MOV (ISO BMFF): ....ftyp
+  if (hasAsciiAt(bytes, 4, "ftyp")) return true;
+  // WebM / Matroska (EBML): 1A 45 DF A3
+  if (bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3) return true;
+  // AVI: RIFF....AVI
+  if (hasAsciiAt(bytes, 0, "RIFF") && hasAsciiAt(bytes, 8, "AVI ")) return true;
+  return false;
+}
+
 function resolveImageType(file: File): { mimeType: string; extension: string } {
   const mimeType = file.type?.toLowerCase() || "";
   const lowerName = file.name?.toLowerCase() || "";
@@ -112,10 +158,17 @@ export async function POST(request: NextRequest) {
         );
       }
 
+      const arrayBuffer = await file.arrayBuffer();
+      if (!matchesVideoSignature(new Uint8Array(arrayBuffer))) {
+        return NextResponse.json(
+          { error: "Le contenu du fichier vidéo ne correspond pas à un format supporté." },
+          { status: 400 }
+        );
+      }
+
       const mediaBucket = await getMediaBucket();
       const key = `${folder}/${ulid()}.${videoMeta.extension}`;
 
-      const arrayBuffer = await file.arrayBuffer();
       await mediaBucket.put(key, arrayBuffer, {
         httpMetadata: {
           contentType: videoMeta.mimeType,
@@ -148,10 +201,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const arrayBuffer = await file.arrayBuffer();
+    if (!matchesImageSignature(new Uint8Array(arrayBuffer))) {
+      return NextResponse.json(
+        { error: "Le contenu du fichier image est invalide ou corrompu." },
+        { status: 400 }
+      );
+    }
+
     const mediaBucket = await getMediaBucket();
     const key = `${folder}/${ulid()}.${imageMeta.extension}`;
 
-    const arrayBuffer = await file.arrayBuffer();
     await mediaBucket.put(key, arrayBuffer, {
       httpMetadata: {
         contentType: imageMeta.mimeType,

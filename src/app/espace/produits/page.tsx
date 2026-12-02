@@ -7,6 +7,7 @@ import { getImageUrl } from "@/lib/images";
 import { listProductsByShop } from "@/services/product.service";
 import { Package, Plus, Lightbulb } from "lucide-react";
 import DeleteProductButton from "./DeleteProductButton";
+import DuplicateProductButton from "./DuplicateProductButton";
 
 export const metadata = {
   title: "Mes Produits - Espace Vendeur",
@@ -226,6 +227,7 @@ export default async function ProduitsPage() {
                     />
                   </Link>
 
+                  <DuplicateProductButton id={product.id} name={product.name} />
                   <DeleteProductButton id={product.id} name={product.name} />
                 </div>
               </div>

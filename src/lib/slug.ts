@@ -32,6 +32,9 @@ export const RESERVED_SLUGS = new Set([
   "mail",
   "assets",
   "public",
+  "mentions-legales",
+  "confidentialite",
+  "maintenance",
 ]);
 
 const SLUG_REGEX = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$|^[a-z0-9]{3}$/;

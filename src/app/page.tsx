@@ -61,13 +61,6 @@ function Wordmark({ color = "#0F1E3D", size = 1 }: { color?: string; size?: numb
   );
 }
 
-/*  Wax swatch  */
-const WAX_STYLES = [
-  { bg: "#0E7C66", inner: "radial-gradient(circle, #FFC83D 28%, transparent 28%), radial-gradient(circle, #C8265A 12%, transparent 12%)" },
-  { bg: "#0F1E3D", inner: "none", losange: true },
-  { bg: "#C8265A", inner: "radial-gradient(circle, transparent 37%, #FFC83D 37%, #FFC83D 55%, transparent 55%)" },
-];
-
 export default async function LandingPage() {
   const [sellerId, explorerEnabled, productResults, subscriptionPrices] = await Promise.all([
     getCurrentSellerId(),
@@ -160,12 +153,15 @@ export default async function LandingPage() {
                   <circle cx="20" cy="20" r="6" fill="#0F1E3D" />
                 </pattern>
               </defs>
-              <path
-                d="M40 290H304V440L294.6 431L285.1 440L275.7 431L266.3 440L256.9 431L247.4 440L238.0 431L228.6 440L219.1 431L209.7 440L200.3 431L190.9 440L181.4 431L172.0 440L162.6 431L153.1 440L143.7 431L134.3 440L124.9 431L115.4 440L106.0 431L96.6 440L87.1 431L77.7 440L68.3 431L58.9 440L49.4 431L40.0 440Z"
+              <rect
+                x="40"
+                y="290"
+                width="264"
+                height="148"
+                rx="18"
                 fill="#FFFBF2"
                 stroke="#0F1E3D"
                 strokeWidth="2.5"
-                strokeLinejoin="round"
               />
               <text
                 x="56"
@@ -264,39 +260,148 @@ export default async function LandingPage() {
           </section>
         )}
 
-        {/*  FONCTIONNALITÉS  */}
-        <section style={{ backgroundColor: "#0F1E3D" }} className="py-14 px-5">
+        {/*  FONCTIONNALITÉS (Grille 2×2 compacte)  */}
+        <section style={{ backgroundColor: "#0F1E3D" }} className="py-12 px-5">
           <div className="max-w-2xl mx-auto">
-            <p className="text-xs font-bold tracking-widest uppercase mb-3" style={{ color: "#FFC83D" }}>
+            <p className="text-xs font-bold tracking-widest uppercase mb-2" style={{ color: "#FFC83D" }}>
               Pour les vendeurs
             </p>
-            <h2 className="font-bricolage font-black text-white leading-tight mb-8" style={{ fontSize: "clamp(1.8rem, 6vw, 2.5rem)", letterSpacing: "-0.02em" }}>
+            <h2 className="font-bricolage font-black text-white leading-tight mb-6" style={{ fontSize: "clamp(1.7rem, 6vw, 2.3rem)", letterSpacing: "-0.02em" }}>
               Simple, puissant,<br />sénégalais.
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3">
               {[
-                { num: "01", title: "Prêt en 2 minutes", desc: "Nom, produits, lien. Aucune compétence technique requise.", accent: false },
-                { num: "02", title: "Pensé pour mobile", desc: "Partage ton lien sur WhatsApp. Tes clients commandent depuis leur téléphone.", accent: false },
-                { num: "03", title: "Paiement à ta façon", desc: "Wave, Orange Money, espèces. Tu choisis ce qui marche pour toi.", accent: true },
-                { num: "04", title: "Suivi en temps réel", desc: "Chaque commande arrive instantanément. Gère tout depuis un écran.", accent: false },
+                { num: "01", title: "Prêt en 2 min", desc: "Nom, produits, lien. Zéro technique.", accent: false },
+                { num: "02", title: "Pensé mobile", desc: "Partage sur WhatsApp en un clic.", accent: false },
+                { num: "03", title: "Paiement libre", desc: "Wave, Orange Money ou espèces.", accent: true },
+                { num: "04", title: "Suivi direct", desc: "Chaque commande sur un seul écran.", accent: false },
               ].map((f) => (
                 <div
                   key={f.num}
-                  className="p-6 rounded-2xl border-2 border-ink relative overflow-hidden"
-                  style={{ backgroundColor: f.accent ? "#FFC83D" : "rgba(255,255,255,0.06)" }}
+                  className="p-4 rounded-2xl border-2 border-[#0F1E3D] flex flex-col justify-between"
+                  style={{
+                    backgroundColor: f.accent ? "#FFC83D" : "#FFFBF2",
+                    boxShadow: "3px 3px 0 #0E7C66",
+                  }}
                 >
-                  <span
-                    className="font-bricolage font-black text-6xl absolute -top-2 -right-2 select-none"
-                    style={{ color: f.accent ? "rgba(15,30,61,0.08)" : "rgba(255,255,255,0.06)" }}
-                  >
+                  <span className="inline-block w-fit font-bricolage font-black text-[11px] px-2 py-0.5 rounded-full border border-[#0F1E3D]/20 bg-white text-[#0F1E3D] mb-2.5">
                     {f.num}
                   </span>
-                  <h3 className="font-bricolage font-bold text-base mb-2" style={{ color: f.accent ? "#0F1E3D" : "#fff" }}>
-                    {f.title}
-                  </h3>
-                  <p className="text-sm leading-relaxed" style={{ color: f.accent ? "rgba(15,30,61,0.65)" : "rgba(255,255,255,0.5)" }}>
-                    {f.desc}
-                  </p>
+                  <div>
+                    <h3 className="font-bricolage font-black text-sm leading-snug mb-1 text-[#0F1E3D]">
+                      {f.title}
+                    </h3>
+                    <p className="text-xs leading-relaxed font-medium" style={{ color: f.accent ? "rgba(15,30,61,0.82)" : "#3F4B69" }}>
+                      {f.desc}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/*  COMMENT ÇA MARCHE MOBILE (Timeline épurée sans cartes empilées)  */}
+        <section className="bg-[#FFFBF2] py-12 px-5 border-y-[2.5px] border-[#0F1E3D]">
+          <div className="max-w-2xl mx-auto">
+            <p className="text-xs font-black tracking-widest uppercase text-[#C8265A] mb-1.5">
+              Simple &amp; rapide
+            </p>
+            <h2 className="font-bricolage font-black text-2xl text-[#0F1E3D] mb-6">
+              Ta boutique, en trois étapes.
+            </h2>
+            <ol className="relative ml-4 border-l-2 border-[#0F1E3D]/20 space-y-6 pl-6">
+              {[
+                { step: "01", title: "Crée ta boutique", desc: "Choisis ton nom, configure ta boutique et récupère ton lien." },
+                { step: "02", title: "Ajoute tes produits", desc: "Publie tes photos, tes prix et les détails utiles à tes clients." },
+                { step: "03", title: "Reçois les commandes", desc: "Partage ton lien et retrouve les commandes dans ton espace vendeur." },
+              ].map((item) => (
+                <li key={item.step} className="relative">
+                  <span className="absolute -left-[37px] top-0 flex h-7 w-7 items-center justify-center rounded-full bg-[#FFC83D] border-2 border-[#0F1E3D] font-bricolage text-[11px] font-black text-[#0F1E3D]">
+                    {item.step}
+                  </span>
+                  <h3 className="font-bricolage font-black text-base text-[#0F1E3D] leading-tight">{item.title}</h3>
+                  <p className="text-xs leading-5 font-medium text-[#5B6785] mt-1">{item.desc}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/*  TARIFS MOBILE (Carrousel horizontal swipeable)  */}
+        <section className="bg-[#0F1E3D] py-12 px-5 text-white overflow-hidden">
+          <div className="max-w-2xl mx-auto">
+            <div className="flex items-center justify-between gap-3">
+              <span className="inline-block rounded-full border-2 border-[#0F1E3D] bg-[#FFC83D] px-3.5 py-1 text-[11px] font-black uppercase tracking-[0.14em] text-[#0F1E3D]">
+                Tarifs transparents
+              </span>
+              <span className="text-[11px] font-semibold text-[#9AA6C6]">Glisse →</span>
+            </div>
+            <h2 className="mt-3 font-bricolage font-black text-2xl text-white">
+              Commence gratuitement, passe à Pro ou Pro+.
+            </h2>
+            <div className="mt-5 -mx-5 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-5 pb-2 scrollbar-none">
+              {[
+                {
+                  badge: "Plan Gratuit",
+                  tag: null,
+                  price: "0 FCFA",
+                  sub: "Pour toujours, sans engagement",
+                  items: ["Jusqu'à 10 produits en ligne", "1 photo par produit", "Wave & Orange Money"],
+                  cta: "Démarrer gratuitement",
+                  btnBg: "bg-white text-[#0F1E3D]",
+                },
+                {
+                  badge: "Plan Pro",
+                  tag: "Populaire",
+                  price: subscriptionPrices ? `${formatFcfa(subscriptionPrices.proPriceXof)} / mois` : "Tarif indisponible",
+                  sub: "Pour les boutiques en croissance",
+                  items: ["Jusqu'à 75 produits · 3 photos/produit", "Badge boutique vérifiée", "Pixels Meta/TikTok & Explorer"],
+                  cta: "Passer à Pro",
+                  btnBg: "bg-[#FFC83D] text-[#0F1E3D]",
+                },
+                {
+                  badge: "Plan Pro+",
+                  tag: "Complet",
+                  price: subscriptionPrices ? `${formatFcfa(subscriptionPrices.proPlusPriceXof)} / mois` : "Tarif indisponible",
+                  sub: "Pour les boutiques qui accélèrent",
+                  items: ["Jusqu'à 150 produits · 5 photos + 1 vidéo", "Badge Pro+ & mise en avant max", "Support prioritaire dédié"],
+                  cta: "Passer à Pro+",
+                  btnBg: "bg-[#0F1E3D] text-[#FFC83D]",
+                },
+              ].map((plan) => (
+                <div
+                  key={plan.badge}
+                  className="flex w-[80%] max-w-[300px] shrink-0 snap-center flex-col rounded-2xl border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-5 text-[#0F1E3D]"
+                  style={{ boxShadow: "4px 4px 0 #0E7C66" }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded-full border-2 border-[#0F1E3D] bg-[#FFC83D] px-3 py-0.5 text-xs font-black text-[#0F1E3D]">
+                      {plan.badge}
+                    </span>
+                    {plan.tag && (
+                      <span className="rounded-full border-2 border-[#0F1E3D] bg-[#0E7C66] px-2.5 py-0.5 text-[10px] font-black uppercase text-white">
+                        {plan.tag}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-3 font-bricolage text-2xl font-black text-[#0F1E3D]">{plan.price}</p>
+                  <p className="text-xs font-semibold text-[#5B6785]">{plan.sub}</p>
+                  <ul className="mt-3.5 space-y-1.5 text-xs font-bold text-[#0F1E3D]">
+                    {plan.items.map((item) => (
+                      <li key={item} className="flex items-center gap-2">
+                        <Check size={13} className="shrink-0 text-[#0E7C66]" strokeWidth={3} />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <Link
+                    href="/inscription"
+                    className={`mt-auto pt-0 block w-full text-center rounded-full border-2 border-[#0F1E3D] py-2.5 font-bricolage text-xs font-black shadow-[2.5px_2.5px_0_#0E7C66] ${plan.btnBg}`}
+                    style={{ marginTop: "1.25rem" }}
+                  >
+                    {plan.cta}
+                  </Link>
                 </div>
               ))}
             </div>
@@ -316,7 +421,7 @@ export default async function LandingPage() {
               <Link
                 href="/espace"
                 className="inline-block font-bold text-base px-8 py-4 rounded-full border-[2.5px] border-ink"
-                style={{ backgroundColor: "#0F1E3D", color: "#FFC83D", boxShadow: "4px 4px 0 #0F1E3D" }}
+                style={{ backgroundColor: "#0F1E3D", color: "#FFC83D", boxShadow: "4px 4px 0 #0E7C66" }}
               >
                 Mon espace vendeur
               </Link>
@@ -324,9 +429,9 @@ export default async function LandingPage() {
               <Link
                 href="/inscription"
                 className="inline-block font-bold text-base px-8 py-4 rounded-full border-[2.5px] border-ink"
-                style={{ backgroundColor: "#0F1E3D", color: "#FFC83D", boxShadow: "4px 4px 0 #0F1E3D" }}
+                style={{ backgroundColor: "#0F1E3D", color: "#FFC83D", boxShadow: "4px 4px 0 #0E7C66" }}
               >
-                Créer ma boutique  C'est gratuit
+                Créer ma boutique — C&apos;est gratuit
               </Link>
             )}
           </div>
@@ -339,10 +444,10 @@ export default async function LandingPage() {
               <LogoMark size={24} />
               <Wordmark color="#fff" size={0.22} />
             </div>
-            <p className="text-xs text-center" style={{ color: "rgba(255,255,255,0.25)" }}>
+            <p className="text-xs text-center text-[#9AA6C6]">
               © 2026 Jaaymaa. Fait au Sénégal.
             </p>
-            <div className="flex gap-5 text-xs font-medium" style={{ color: "rgba(255,255,255,0.35)" }}>
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-[#9AA6C6]">
               {sellerId ? (
                 <Link href="/espace" className="hover:text-white transition-colors">Mon Espace</Link>
               ) : (
@@ -351,7 +456,9 @@ export default async function LandingPage() {
                   <Link href="/inscription" className="hover:text-white transition-colors">Inscription</Link>
                 </>
               )}
-            {explorerEnabled && <Link href="/explorer" prefetch={true} className="hover:text-white transition-colors">Explorer</Link>}
+              {explorerEnabled && <Link href="/explorer" prefetch={true} className="hover:text-white transition-colors">Explorer</Link>}
+              <Link href="/mentions-legales" className="hover:text-white transition-colors">Mentions légales</Link>
+              <Link href="/confidentialite" className="hover:text-white transition-colors">Confidentialité</Link>
             </div>
           </div>
         </footer>
@@ -470,13 +577,7 @@ export default async function LandingPage() {
             {/* Right Column: real public products from the marketplace */}
             <div className="col-span-5 flex flex-col items-center justify-center py-6">
               <div className="w-full max-w-[480px] -rotate-2 transition-transform hover:rotate-0 duration-300">
-                <TicketCard
-                  bg="#FFFBF2"
-                  shadowOffset={5}
-                  roundedTop="rounded-t-[26px]"
-                  teethHeight={16}
-                  className="w-full"
-                >
+                <div className="w-full rounded-[26px] border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] shadow-[5px_5px_0_#0F1E3D]">
                   <div className="p-7">
                     <h2 className="font-bricolage text-[32px] font-black leading-tight text-[#0F1E3D]">
                       Produits à découvrir
@@ -502,6 +603,7 @@ export default async function LandingPage() {
                               fetchPriority={index === 0 ? "high" : "auto"}
                               desktopClean
                               cover
+                              noWax
                             />
                           </div>
                           <p className="mt-2 truncate text-[13px] font-bold text-[#0F1E3D]">{product.name}</p>
@@ -516,18 +618,12 @@ export default async function LandingPage() {
                       )}
                     </div>
                   </div>
-                </TicketCard>
+                </div>
               </div>
 
               {/* Compact shop card backed by the same public catalog */}
               <div className="w-full max-w-[380px] mt-4 self-end rotate-2 transition-transform hover:rotate-0 duration-300">
-                <TicketCard
-                  bg="#FFFBF2"
-                  shadowOffset={5}
-                  roundedTop="rounded-t-[20px]"
-                  teethHeight={14}
-                  className="w-full"
-                >
+                <div className="w-full rounded-[20px] border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] shadow-[5px_5px_0_#0F1E3D]">
                   {showcaseShop ? (
                     <Link href={`/${showcaseShop.slug}`} className="flex items-center justify-between gap-4 p-4">
                       <div className="flex min-w-0 items-center gap-3">
@@ -550,7 +646,7 @@ export default async function LandingPage() {
                   ) : (
                     <div className="p-4 text-sm font-medium text-[#5B6785]">Les boutiques Jaaymaa à découvrir.</div>
                   )}
-                </TicketCard>
+                </div>
               </div>
             </div>
           </div>
@@ -635,6 +731,7 @@ export default async function LandingPage() {
                                 loading="lazy"
                                 desktopClean
                                 cover
+                                noWax
                               />
                             </div>
                             <p className="mt-2 truncate text-xs font-bold text-[#0F1E3D]">{product.name}</p>
@@ -677,10 +774,10 @@ export default async function LandingPage() {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-8 lg:gap-5">
               {[
-                { num: "01", title: "Prêt en 2 minutes", desc: "Nom, produits, lien. Aucune compétence technique requise.", accent: false, shadow: "#FFC83D", icon: Clock3 },
+                { num: "01", title: "Prêt en 2 minutes", desc: "Nom, produits, lien. Aucune compétence technique requise.", accent: false, shadow: "#0E7C66", icon: Clock3 },
                 { num: "02", title: "Pensé pour mobile", desc: "Partage ton lien sur WhatsApp. Tes clients commandent depuis leur téléphone.", accent: false, shadow: "#0E7C66", icon: Smartphone },
-                { num: "03", title: "Paiement à ta façon", desc: "Wave, Orange Money, espèces. Tu choisis ce qui marche pour toi.", accent: true, shadow: "#C8265A", icon: CreditCard },
-                { num: "04", title: "Suivi en temps réel", desc: "Chaque commande arrive instantanément. Gère tout depuis un écran.", accent: false, shadow: "#C8265A", icon: BellRing },
+                { num: "03", title: "Paiement à ta façon", desc: "Wave, Orange Money, espèces. Tu choisis ce qui marche pour toi.", accent: true, shadow: "#0E7C66", icon: CreditCard },
+                { num: "04", title: "Suivi en temps réel", desc: "Chaque commande arrive instantanément. Gère tout depuis un écran.", accent: false, shadow: "#0E7C66", icon: BellRing },
               ].map((f) => (
                 <div
                   key={f.num}
@@ -782,7 +879,7 @@ export default async function LandingPage() {
 
             <div className="mx-auto mt-9 grid max-w-6xl grid-cols-1 items-stretch gap-6 sm:mt-11 lg:grid-cols-3 lg:gap-7">
               {/* Plan Gratuit */}
-              <div className="flex flex-col rounded-[28px] border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-6 text-[#0F1E3D] shadow-[6px_6px_0_#000000] sm:p-7">
+              <div className="flex flex-col rounded-[28px] border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-6 text-[#0F1E3D] shadow-[6px_6px_0_#0E7C66] sm:p-7">
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center rounded-full border-2 border-[#0F1E3D] bg-white px-3.5 py-1 text-xs font-black text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D]">
                     Plan Gratuit
@@ -826,7 +923,7 @@ export default async function LandingPage() {
               </div>
 
               {/* Plan Pro (Populaire) */}
-              <div className="relative flex flex-col rounded-[28px] border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-6 text-[#0F1E3D] shadow-[6px_6px_0_#000000] lg:-translate-y-2 lg:shadow-[8px_8px_0_#000000] sm:p-7">
+              <div className="relative flex flex-col rounded-[28px] border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-6 text-[#0F1E3D] shadow-[6px_6px_0_#0E7C66] lg:-translate-y-2 lg:shadow-[8px_8px_0_#0E7C66] sm:p-7">
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center rounded-full border-2 border-[#0F1E3D] bg-[#FFC83D] px-3.5 py-1 text-xs font-black text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D]">
                     Plan Pro
@@ -882,7 +979,7 @@ export default async function LandingPage() {
               </div>
 
               {/* Plan Pro+ */}
-              <div className="flex flex-col rounded-[28px] border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-6 text-[#0F1E3D] shadow-[6px_6px_0_#000000] sm:p-7">
+              <div className="flex flex-col rounded-[28px] border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-6 text-[#0F1E3D] shadow-[6px_6px_0_#0E7C66] sm:p-7">
                 <div className="flex items-center justify-between gap-3">
                   <span className="inline-flex items-center rounded-full border-2 border-[#0F1E3D] bg-white px-3.5 py-1 text-xs font-black text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D]">
                     Plan Pro+
@@ -931,7 +1028,7 @@ export default async function LandingPage() {
                 </ul>
                 <Link
                   href="/inscription"
-                  className="mt-8 block w-full text-center rounded-full border-[2.5px] border-[#0F1E3D] bg-[#0F1E3D] py-3.5 font-bricolage font-black text-sm text-[#FFC83D] shadow-[3.5px_3.5px_0_#0F1E3D] transition-transform hover:-translate-y-0.5 active:translate-y-0 lg:mt-auto"
+                  className="mt-8 block w-full text-center rounded-full border-[2.5px] border-[#0F1E3D] bg-[#0F1E3D] py-3.5 font-bricolage font-black text-sm text-[#FFC83D] shadow-[3.5px_3.5px_0_#0E7C66] transition-transform hover:-translate-y-0.5 active:translate-y-0 lg:mt-auto"
                 >
                   Passer à Pro+
                 </Link>
@@ -953,14 +1050,14 @@ export default async function LandingPage() {
               {sellerId ? (
                 <Link
                   href="/espace"
-                  className="inline-block rounded-full border-[2.5px] border-[#0F1E3D] bg-[#0F1E3D] px-10 py-4 font-bricolage text-[20px] font-black text-[#FFC83D] shadow-[5px_5px_0_#0F1E3D] transition-transform hover:-translate-y-0.5"
+                  className="inline-block rounded-full border-[2.5px] border-[#0F1E3D] bg-[#0F1E3D] px-10 py-4 font-bricolage text-[20px] font-black text-[#FFC83D] shadow-[5px_5px_0_#0E7C66] transition-transform hover:-translate-y-0.5"
                 >
                   Mon espace vendeur
                 </Link>
               ) : (
                 <Link
                   href="/inscription"
-                  className="inline-block rounded-full border-[2.5px] border-[#0F1E3D] bg-[#0F1E3D] px-10 py-4 font-bricolage text-[20px] font-black text-[#FFC83D] shadow-[5px_5px_0_#0F1E3D] transition-transform hover:-translate-y-0.5"
+                  className="inline-block rounded-full border-[2.5px] border-[#0F1E3D] bg-[#0F1E3D] px-10 py-4 font-bricolage text-[20px] font-black text-[#FFC83D] shadow-[5px_5px_0_#0E7C66] transition-transform hover:-translate-y-0.5"
                 >
                   Créer ma boutique — C&apos;est gratuit
                 </Link>
@@ -977,12 +1074,14 @@ export default async function LandingPage() {
               <Wordmark color="#fff" size={0.25} />
             </div>
             <p className="text-xs text-[#9AA6C6]">
-              © 2026 Jaayma. Tous droits réservés. Fait avec passion au Sénégal.
+              © 2026 Jaaymaa. Tous droits réservés. Fait avec passion au Sénégal.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm font-semibold text-[#9AA6C6]">
               {explorerEnabled && <Link href="/explorer" className="hover:text-white transition-colors">Explorer</Link>}
               <Link href="/connexion" className="hover:text-white transition-colors">Connexion</Link>
               <Link href="/inscription" className="hover:text-white transition-colors">Inscription</Link>
+              <Link href="/mentions-legales" className="hover:text-white transition-colors">Mentions légales</Link>
+              <Link href="/confidentialite" className="hover:text-white transition-colors">Confidentialité</Link>
             </div>
           </div>
         </footer>

@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
       "Crée ta boutique en ligne en 2 minutes, partage-la sur WhatsApp et gère tes commandes simplement.",
     start_url: "/",
     display: "standalone",
-    background_color: "#F3F5FA",
+    background_color: "#FFFBF2",
     theme_color: "#0F1E3D",
     icons: [
       {

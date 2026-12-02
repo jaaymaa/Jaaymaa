@@ -455,6 +455,9 @@ export default function CheckoutPage({
             <p className="text-center text-xs text-[#9AA6C6] mt-2.5 font-medium">
               {shop.name} recevra ta commande sur WhatsApp.
             </p>
+            <p className="mt-2 text-center text-xs leading-5 text-[#5B6785]">
+              Tes informations servent au traitement de cette commande. <Link href="/confidentialite" className="font-bold underline underline-offset-2">Voir la politique de confidentialité</Link>.
+            </p>
           </div>
         </div>
 
@@ -682,6 +685,9 @@ export default function CheckoutPage({
                   </button>
                   <p className="text-center text-xs text-[#5B6785] mt-3 font-medium">
                     {shop.name} recevra ta commande sur WhatsApp.
+                  </p>
+                  <p className="mt-2 text-center text-xs leading-5 text-[#5B6785]">
+                    Tes informations servent au traitement de cette commande. <Link href="/confidentialite" className="font-bold underline underline-offset-2">Voir la politique de confidentialité</Link>.
                   </p>
                 </div>
               </div>

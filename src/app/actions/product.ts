@@ -9,6 +9,7 @@ import { validateAndSerializeProductOptions } from "@/lib/product-variants";
 import { getShopByOwner } from "@/services/shop.service";
 import {
   createProduct as createProductService,
+  getProductById,
   updateProduct as updateProductService,
   deleteProduct as deleteProductService,
 } from "@/services/product.service";
@@ -192,6 +193,49 @@ export async function deleteProduct(id: string) {
     return { success: true };
   } catch (error) {
     const msg = error instanceof Error ? error.message : "Erreur lors de la suppression.";
+    return { error: msg };
+  }
+}
+
+export async function duplicateProduct(id: string): Promise<{ error?: string; success?: boolean; productId?: string }> {
+  const sellerId = await getCurrentSellerId();
+  if (!sellerId) return { error: "Non autorisé." };
+
+  try {
+    const ctx = await getCurrentSellerContext();
+    const shop = ctx?.shop ?? (await getShopByOwner(sellerId));
+    if (!shop) return { error: "Boutique introuvable." };
+
+    const source = await getProductById(id);
+    if (!source || source.shopId !== shop.id) {
+      return { error: "Produit introuvable." };
+    }
+
+    const duplicated = await createProductService(
+      shop.id,
+      {
+        name: `${source.name} (copie)`.slice(0, 120),
+        description: source.description ?? "",
+        price: source.price,
+        stock: source.stock,
+        status: "DRAFT",
+        optionsJson: source.optionsJson ?? null,
+        images: (source.images ?? []).map((img, idx) => ({
+          url: img.url,
+          alt: img.alt || source.name,
+          position: idx,
+        })),
+        videoKey: source.videoKey ?? null,
+      },
+      sellerId
+    );
+
+    updateTag("products");
+    revalidatePath("/espace", "layout");
+    revalidatePath("/espace/produits");
+    return { success: true, productId: duplicated.id };
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : "Erreur lors de la duplication.";
     return { error: msg };
   }
 }

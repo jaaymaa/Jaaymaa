@@ -1,10 +1,12 @@
 import { ulid } from "ulid";
 import { eq, and, desc, like, or, sql, gte, isNull } from "drizzle-orm";
-import { getDb, getRoutingKV, shops, products, productImages, type AppDb } from "@/db";
+import { getDb, getRoutingKV, shops, products, type AppDb } from "@/db";
 import type { Shop, Product, ProductImage } from "@/types/schema";
 import { getImageUrl } from "@/lib/images";
 import { getEffectivePlan, getPhotoLimit, getVideoLimit } from "@/lib/plans";
 import { parseDeliveryZones } from "@/lib/delivery-zones";
+import { deleteR2KeysSafely } from "@/lib/r2-cleanup";
+import { fetchProductImagesInChunks } from "@/lib/db-helpers";
 
 function activeProPlusPriority() {
   return sql<number>`CASE WHEN ${and(
@@ -71,7 +73,8 @@ export async function getShopBySlug(
   slug: string,
   customDb?: AppDb
 ): Promise<Shop | null> {
-  const normalizedSlug = slug.toLowerCase();
+  const normalizedSlug = slug.trim().toLowerCase();
+  if (!normalizedSlug) return null;
   const cacheKey = `shop:${normalizedSlug}`;
   let kv = null;
 
@@ -79,8 +82,10 @@ export async function getShopBySlug(
     try {
       kv = await getRoutingKV();
       if (kv) {
-        const cached = await kv.get(cacheKey, "json");
-        if (cached) return cached as Shop;
+        const cached = (await kv.get(cacheKey, "json")) as Shop | null;
+        if (cached && cached.status === "ACTIVE") {
+          return cached;
+        }
       }
     } catch {
       // Ignorer si cache miss ou erreur
@@ -91,7 +96,7 @@ export async function getShopBySlug(
   const shopRecord = await db
     .select()
     .from(shops)
-    .where(eq(shops.slug, slug))
+    .where(eq(sql`lower(${shops.slug})`, normalizedSlug))
     .get();
 
   if (!shopRecord) return null;
@@ -105,16 +110,7 @@ export async function getShopBySlug(
     .all();
 
   const productIds = activeProducts.map((p) => p.id);
-  let allImages: (typeof productImages.$inferSelect)[] = [];
-
-  if (productIds.length > 0) {
-    allImages = await db
-      .select()
-      .from(productImages)
-      .where(sql`${productImages.productId} IN ${productIds}`)
-      .orderBy(productImages.position)
-      .all();
-  }
+  const allImages = await fetchProductImagesInChunks(db, productIds);
 
   const imagesByProduct = new Map<string, ProductImage[]>();
   for (const img of allImages) {
@@ -163,7 +159,7 @@ export async function getShopBySlug(
 
   const shopResult = normalizeShopRecord(shopRecord, mappedProducts);
 
-  if (kv && !customDb) {
+  if (kv && !customDb && shopRecord.status === "ACTIVE") {
     try {
       await kv.put(cacheKey, JSON.stringify(shopResult), { expirationTtl: 120 });
     } catch {
@@ -229,6 +225,22 @@ export async function listPublicShops(
   return records.map((s) => normalizeShopRecord(s));
 }
 
+export async function listPublicShopSlugs(
+  customDb?: AppDb
+): Promise<Array<{ slug: string; updatedAt: Date | null }>> {
+  const db = customDb || (await getDb());
+  return db
+    .select({
+      slug: shops.slug,
+      updatedAt: shops.updatedAt,
+    })
+    .from(shops)
+    .where(eq(shops.status, "ACTIVE"))
+    .orderBy(desc(shops.updatedAt))
+    .limit(10000)
+    .all();
+}
+
 export async function exploreShops(
   params?: { q?: string; category?: string; page?: number; limit?: number },
   customDb?: AppDb
@@ -256,7 +268,29 @@ export async function exploreShops(
   }
 
   const records = await db
-    .select()
+    .select({
+      id: shops.id,
+      slug: shops.slug,
+      name: shops.name,
+      headline: shops.headline,
+      area: shops.area,
+      description: shops.description,
+      category: shops.category,
+      themeColor: shops.themeColor,
+      acceptsCash: shops.acceptsCash,
+      deliveryFee: shops.deliveryFee,
+      deliveryZones: shops.deliveryZones,
+      deliveryNote: shops.deliveryNote,
+      logoUrl: shops.logoUrl,
+      coverUrl: shops.coverUrl,
+      rating: shops.rating,
+      featured: shops.featured,
+      plan: shops.plan,
+      planExpiresAt: shops.planExpiresAt,
+      status: shops.status,
+      createdAt: shops.createdAt,
+      updatedAt: shops.updatedAt,
+    })
     .from(shops)
     .where(and(...conditions))
     .orderBy(desc(activeProPlusPriority()), desc(shops.featured), desc(shops.createdAt))
@@ -265,7 +299,35 @@ export async function exploreShops(
     .all();
 
   const hasNextPage = records.length > limit;
-  const items = records.slice(0, limit).map((s) => normalizeShopRecord(s));
+  const items: Shop[] = records.slice(0, limit).map((s) => ({
+    id: s.id,
+    slug: s.slug,
+    name: s.name,
+    headline: s.headline,
+    tagline: s.headline,
+    area: s.area,
+    quartier: s.area,
+    description: s.description,
+    category: s.category,
+    themeColor: s.themeColor,
+    acceptsCash: Boolean(s.acceptsCash),
+    deliveryFee: s.deliveryFee,
+    deliveryZones: parseDeliveryZones(s.deliveryZones) ?? [],
+    deliveryNote: s.deliveryNote,
+    logoUrl: s.logoUrl,
+    logoKey: s.logoUrl,
+    coverUrl: s.coverUrl,
+    coverKey: s.coverUrl,
+    rating: s.rating,
+    featured: Boolean(s.featured),
+    plan: s.plan,
+    planExpiresAt: s.planExpiresAt,
+    status: s.status as "DRAFT" | "ACTIVE" | "SUSPENDED",
+    isPublished: s.status === "ACTIVE",
+    isSuspended: s.status === "SUSPENDED",
+    createdAt: s.createdAt,
+    updatedAt: s.updatedAt,
+  }));
 
   return { items, hasNextPage };
 }
@@ -375,6 +437,18 @@ export async function updateShop(
   if (updated.slug !== existing.slug) {
     await invalidateShopKvCache(updated.slug);
   }
+
+  const orphanShopMedia: Array<string | null | undefined> = [];
+  if ("logoUrl" in data && existing.logoUrl !== updated.logoUrl) {
+    orphanShopMedia.push(existing.logoUrl);
+  }
+  if ("coverUrl" in data && existing.coverUrl !== updated.coverUrl) {
+    orphanShopMedia.push(existing.coverUrl);
+  }
+  if (orphanShopMedia.length > 0) {
+    await deleteR2KeysSafely(orphanShopMedia);
+  }
+
   return normalizeShopRecord(updated);
 }
 

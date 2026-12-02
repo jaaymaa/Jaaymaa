@@ -3,6 +3,9 @@
 import { normalizePhone } from "@/lib/phone";
 import { createOrder as createOrderService } from "@/services/order.service";
 import { sendOrderPushNotification } from "@/services/notification.service";
+import { sendOrderWhatsAppNotification } from "@/services/whatsapp-gateway.service";
+import { headers } from "next/headers";
+import { checkOrderRateLimitDistributed, extractClientIpFromHeaders } from "@/lib/rate-limit";
 
 type CheckoutItemInput = {
   productId: string;
@@ -50,6 +53,21 @@ export async function createOrder(data: CheckoutData) {
     return { error: "Le numéro de téléphone n'est pas un numéro valide." };
   }
 
+  let clientIp = "unknown";
+  try {
+    const headerList = await headers();
+    clientIp = extractClientIpFromHeaders(headerList);
+  } catch {
+    // Hors cycle requête HTTP
+  }
+
+  const rateLimit = await checkOrderRateLimitDistributed({ ip: clientIp });
+  if (!rateLimit.allowed) {
+    return {
+      error: "Trop de commandes envoyées en peu de temps. Réessaie dans quelques minutes.",
+    };
+  }
+
   try {
     const order = await createOrderService({
       shopId: data.shopId,
@@ -67,9 +85,12 @@ export async function createOrder(data: CheckoutData) {
       })),
     });
 
-    if (order.shop?.ownerId) {
-      await sendOrderPushNotification(order.shop.ownerId, order.id, order);
-    }
+    await Promise.allSettled([
+      order.shop?.ownerId
+        ? sendOrderPushNotification(order.shop.ownerId, order.id, order)
+        : Promise.resolve(),
+      sendOrderWhatsAppNotification(order),
+    ]);
 
     return {
       success: true,

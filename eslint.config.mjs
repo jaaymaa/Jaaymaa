@@ -27,6 +27,7 @@ export default defineConfig([
     ".wrangler-dryrun/**",
     "out/**",
     "build/**",
+    "services/**",
     "worker.js",
     "next-env.d.ts",
   ]),

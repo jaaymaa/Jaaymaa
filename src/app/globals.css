@@ -47,7 +47,15 @@
     }
   }
 
-  * { -webkit-font-smoothing: antialiased; }
+  * {
+    -webkit-font-smoothing: antialiased;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  *::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @layer utilities {

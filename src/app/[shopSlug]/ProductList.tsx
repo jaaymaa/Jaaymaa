@@ -120,6 +120,7 @@ function ProductModal({
     startX: number;
     startY: number;
     startScrollTop: number;
+    scrollContainer: HTMLElement;
     startedAt: number;
     canDismiss: boolean;
     dragging: boolean;
@@ -197,12 +198,17 @@ function ProductModal({
         touchGestureRef.current = null;
         return;
       }
+      const detailsScroller = event.target instanceof HTMLElement
+        ? event.target.closest<HTMLElement>("[data-product-details-scroll]")
+        : null;
+      const scrollContainer = detailsScroller ?? sheet;
       touchGestureRef.current = {
         startX: touch.clientX,
         startY: touch.clientY,
-        startScrollTop: sheet.scrollTop,
+        startScrollTop: scrollContainer.scrollTop,
+        scrollContainer,
         startedAt: performance.now(),
-        canDismiss: sheet.scrollTop <= 1,
+        canDismiss: scrollContainer.scrollTop <= 1,
         dragging: false,
         cancelled: false,
       };
@@ -211,7 +217,7 @@ function ProductModal({
       const gesture = touchGestureRef.current;
       const touch = event.touches[0];
       const sheet = sheetRef.current;
-      if (!gesture || !touch || !sheet || gesture.cancelled || !gesture.canDismiss || sheet.scrollTop > 1 || isClosingRef.current) return;
+      if (!gesture || !touch || !sheet || gesture.cancelled || !gesture.canDismiss || gesture.scrollContainer.scrollTop > 1 || isClosingRef.current) return;
 
       const deltaX = touch.clientX - gesture.startX;
       const deltaY = touch.clientY - gesture.startY;
@@ -290,7 +296,7 @@ function ProductModal({
     >
       <div
         ref={sheetRef}
-              className="relative w-full max-w-xl max-h-[92dvh] overflow-y-auto overscroll-y-contain rounded-t-[34px] border-[2.5px] border-ink bg-[#FFFBF2] md:h-[min(86dvh,820px)] md:max-h-[86dvh] md:w-[min(1120px,calc(100vw-3rem))] md:max-w-none md:rounded-[28px] md:border-[2.5px] md:border-ink md:bg-[#FFFBF2] md:shadow-[6px_6px_0_#0F1E3D] md:overflow-hidden"
+        className="relative flex h-[min(92dvh,820px)] w-full max-w-xl flex-col overflow-hidden overscroll-y-contain rounded-t-[34px] border-[2.5px] border-ink bg-[#FFFBF2] md:block md:h-[min(86dvh,820px)] md:max-h-[86dvh] md:w-[min(1120px,calc(100vw-3rem))] md:max-w-none md:rounded-[28px] md:border-[2.5px] md:border-ink md:bg-[#FFFBF2] md:shadow-[6px_6px_0_#0F1E3D]"
         style={{
           touchAction: "pan-y",
           transform: isClosing ? "translate3d(0, 100%, 0)" : `translate3d(0, ${isOpening ? "100%" : `${dragOffsetY}px`}, 0)`,
@@ -322,9 +328,9 @@ function ProductModal({
           ×
         </button>
 
-        <div className="md:grid md:h-full md:min-h-0 md:grid-rows-[minmax(0,1fr)] md:grid-cols-[minmax(0,1.1fr)_minmax(340px,0.9fr)]">
+        <div className="flex min-h-0 flex-1 flex-col md:grid md:h-full md:min-h-0 md:flex-none md:grid-rows-[minmax(0,1fr)] md:grid-cols-[minmax(0,1.1fr)_minmax(340px,0.9fr)]">
           {/* Colonne gauche média */}
-          <div className="md:min-h-0 md:p-4 lg:p-5 md:border-r-2 md:border-ink md:flex md:flex-col md:bg-[#FFFBF2]">
+          <div className="shrink-0 bg-[#FFFBF2] pb-1 pt-1 md:min-h-0 md:p-4 lg:p-5 md:border-r-2 md:border-ink md:flex md:flex-col">
             {/* Image / Média produit */}
             <div
               className="mx-4 h-[260px] rounded-2xl border-[2px] border-ink overflow-hidden relative shadow-[3px_3px_0_#0F1E3D] md:mx-0 md:h-full md:flex-1 md:min-h-0 md:border-[2.5px] md:border-ink md:bg-[#FFFBF2] md:shadow-[4px_4px_0_#0F1E3D]"
@@ -442,8 +448,8 @@ function ProductModal({
           </div>
 
           {/* Contenu colonne droite */}
-          <div className="px-5 pt-4 pb-6 md:flex md:min-h-0 md:flex-col md:overflow-hidden md:bg-[#FFFBF2] md:p-7 lg:p-8">
-            <div className="md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain md:pr-3 md:-mr-3">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-5 pb-4 pt-4 md:bg-[#FFFBF2] md:p-7 lg:p-8">
+            <div data-product-details-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 md:pr-3 md:-mr-3">
             <h2 className="font-bricolage font-black text-2xl text-ink mb-1 md:pr-10 md:text-[clamp(1.5rem,2.2vw,2rem)] md:leading-tight" style={{ letterSpacing: "-0.02em" }}>
               {product.name}
             </h2>
@@ -769,21 +775,6 @@ export default function ProductList({
                             className="absolute top-3 right-3 z-20 w-3 h-3 rounded-full border-[2px] border-ink"
                             style={{ backgroundColor: "#C8265A" }}
                           />
-                          {(product.videoUrl || product.videoKey) ? (
-                            <span className="absolute left-3 top-3 z-20 flex max-w-[82%] items-center gap-1 overflow-hidden rounded-full border border-ink bg-[#0F1E3D] px-2.5 py-1 text-[10px] font-black text-[#FFC83D] shadow-sm">
-                              <Video className="h-3 w-3 shrink-0" />
-                              <span className="truncate whitespace-nowrap">{product.imageUrls && product.imageUrls.length > 0 ? `Vidéo · ${product.imageUrls.length} photo${product.imageUrls.length > 1 ? "s" : ""}` : "Vidéo"}</span>
-                            </span>
-                          ) : product.imageUrls && product.imageUrls.length > 1 ? (
-                            <span className="absolute left-3 top-3 z-20 max-w-[82%] truncate whitespace-nowrap rounded-full border border-ink bg-white/95 px-2.5 py-1 text-[10px] font-bold text-ink">
-                              {product.imageUrls.length} photos
-                            </span>
-                          ) : null}
-                          {optionCount > 0 && (
-                            <span className="absolute bottom-3 left-3 z-20 rounded-full border border-ink px-2 py-0.5 text-[10px] font-bold shadow-sm" style={{ backgroundColor: themeColor, color: themeForeground }}>
-                              Variantes
-                            </span>
-                          )}
                         </div>
 
                         {/* Infos identiques au mobile */}
@@ -965,21 +956,6 @@ export default function ProductList({
                   className="absolute top-3 right-3 z-20 w-3 h-3 rounded-full border-[2px] border-ink md:hidden"
                   style={{ backgroundColor: "#C8265A" }}
                 />
-                {(product.videoUrl || product.videoKey) ? (
-                  <span className="absolute left-3 top-3 z-20 flex max-w-[82%] items-center gap-1 overflow-hidden rounded-full border border-ink bg-[#0F1E3D] px-2.5 py-1 text-[10px] font-black text-[#FFC83D] shadow-sm md:border-0">
-                    <Video className="h-3 w-3 shrink-0" />
-                    <span className="truncate whitespace-nowrap">{product.imageUrls && product.imageUrls.length > 0 ? `Vidéo · ${product.imageUrls.length} photo${product.imageUrls.length > 1 ? "s" : ""}` : "Vidéo"}</span>
-                  </span>
-                ) : product.imageUrls && product.imageUrls.length > 1 ? (
-                  <span className="absolute left-3 top-3 z-20 max-w-[82%] truncate whitespace-nowrap rounded-full border border-ink bg-white/95 px-2.5 py-1 text-[10px] font-bold text-ink md:border-[#E2E8F0] md:shadow-sm">
-                    {product.imageUrls.length} photos
-                  </span>
-                ) : null}
-                {optionCount > 0 && (
-                  <span className="absolute bottom-3 left-3 z-20 rounded-full border border-ink px-2 py-0.5 text-[10px] font-bold shadow-sm md:border-ink/10" style={{ backgroundColor: themeColor, color: themeForeground }}>
-                    Variantes
-                  </span>
-                )}
               </div>
 
               {/* Infos */}

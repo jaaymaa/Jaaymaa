@@ -3,9 +3,14 @@ import {
   checkLoginRateLimit,
   recordLoginFailure,
   resetLoginRateLimit,
+  checkLoginRateLimitDistributed,
+  recordLoginFailureDistributed,
+  resetLoginRateLimitDistributed,
+  checkOrderRateLimitDistributed,
   clearRateLimitStore,
   extractClientIpFromHeaders,
   RATE_LIMIT_CONFIG,
+  type RateLimitKvNamespace,
 } from "../rate-limit";
 
 describe("Web Auth Rate Limiter", () => {
@@ -90,5 +95,65 @@ describe("Web Auth Rate Limiter", () => {
 
     // Should start fresh with 0 failures
     expect(checkLoginRateLimit({ phone, ip }).allowed).toBe(true);
+  });
+
+  it("enforces distributed rate limit via KV namespace and resets on success", async () => {
+    const store = new Map<string, string>();
+    const kv: RateLimitKvNamespace = {
+      async get(key) {
+        return store.get(key) ?? null;
+      },
+      async put(key, value) {
+        store.set(key, value);
+      },
+      async delete(key) {
+        store.delete(key);
+      },
+    };
+
+    const phone = "221771234567";
+    const ip = "41.82.10.9";
+    const startTime = 2_000_000;
+
+    for (let i = 0; i < RATE_LIMIT_CONFIG.PHONE_MAX_FAILURES; i++) {
+      const check = await checkLoginRateLimitDistributed({ phone, ip, now: startTime + i * 1000, kv });
+      expect(check.allowed).toBe(true);
+      await recordLoginFailureDistributed({ phone, ip, now: startTime + i * 1000, kv });
+    }
+
+    const blocked = await checkLoginRateLimitDistributed({ phone, ip, now: startTime + 7000, kv });
+    expect(blocked.allowed).toBe(false);
+    expect(blocked.reason).toBe("phone");
+
+    await resetLoginRateLimitDistributed({ phone, ip, kv });
+    const afterReset = await checkLoginRateLimitDistributed({ phone, ip, now: startTime + 8000, kv });
+    expect(afterReset.allowed).toBe(true);
+  });
+
+  it("enforces order creation rate limit per IP", async () => {
+    const store = new Map<string, string>();
+    const kv: RateLimitKvNamespace = {
+      async get(key) {
+        return store.get(key) ?? null;
+      },
+      async put(key, value) {
+        store.set(key, value);
+      },
+      async delete(key) {
+        store.delete(key);
+      },
+    };
+
+    const ip = "41.82.10.11";
+    const startTime = 3_000_000;
+
+    for (let i = 0; i < RATE_LIMIT_CONFIG.ORDER_MAX_REQUESTS; i++) {
+      const res = await checkOrderRateLimitDistributed({ ip, now: startTime + i * 1000, kv });
+      expect(res.allowed).toBe(true);
+    }
+
+    const blocked = await checkOrderRateLimitDistributed({ ip, now: startTime + 15_000, kv });
+    expect(blocked.allowed).toBe(false);
+    expect(blocked.reason).toBe("ip");
   });
 });

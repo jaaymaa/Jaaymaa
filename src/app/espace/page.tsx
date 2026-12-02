@@ -165,7 +165,10 @@ export default async function DashboardPage() {
   const pendingOrders = ordersList
     .filter((order) => actionableStatuses.has(String(order.status).toLowerCase()))
     .sort((a, b) => toDate(b.createdAt).getTime() - toDate(a.createdAt).getTime());
-  const activeProducts = products.filter((product) => product.isActive).length;
+  const activeProductsList = products.filter((product) => product.isActive);
+  const activeProducts = activeProductsList.length;
+  const lowStockProducts = activeProductsList.filter((product) => (product.stock ?? 0) <= 2);
+  const outOfStockCount = lowStockProducts.filter((product) => (product.stock ?? 0) === 0).length;
 
   const setupSteps = [
     {
@@ -199,7 +202,7 @@ export default async function DashboardPage() {
       id: "publish",
       title: shop.isSuspended ? "Boutique suspendue" : "Publie ta boutique",
       description: shop.isSuspended
-        ? "Suspendue par l'administration Jaayma."
+        ? "Suspendue par l'administration Jaaymaa."
         : "Ton lien devient accessible à tes clients.",
       complete: Boolean(shop.isPublished && !shop.isSuspended),
       href: "/espace/boutique",
@@ -267,7 +270,7 @@ export default async function DashboardPage() {
         {shop.isSuspended && (
           <div className="flex items-start gap-3 rounded-2xl border border-[#C8265A]/25 bg-[#FFF2F4] p-4 text-[#0F1E3D]">
             <span className="mt-0.5 shrink-0 text-xl" aria-hidden="true">⛔</span>
-            <div><h2 className="font-bricolage text-sm font-black text-[#8C1C41]">Boutique suspendue par l’administration</h2><p className="mt-1 text-sm leading-5 text-[#475569]">Votre catalogue public et la réception de commandes sont désactivés. Contactez le support Jaayma pour plus d’informations.</p></div>
+            <div><h2 className="font-bricolage text-sm font-black text-[#8C1C41]">Boutique suspendue par l’administration</h2><p className="mt-1 text-sm leading-5 text-[#475569]">Votre catalogue public et la réception de commandes sont désactivés. Contactez le support Jaaymaa pour plus d’informations.</p></div>
           </div>
         )}
         {showRenewalBanner && (
@@ -311,6 +314,25 @@ export default async function DashboardPage() {
               </div>
             </div>
           </section>
+        )}
+
+        {lowStockProducts.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#EAB308]/35 bg-[#FFF9E6] px-4 py-3 text-xs text-[#0F1E3D]">
+            <div className="flex items-center gap-2.5 font-semibold">
+              <AlertTriangle size={16} className="shrink-0 text-[#8A5A00]" />
+              <span>
+                {lowStockProducts.length} produit{lowStockProducts.length > 1 ? "s" : ""} en stock faible
+                {outOfStockCount > 0 ? ` (dont ${outOfStockCount} en rupture)` : ""} :{" "}
+                <span className="font-black">
+                  {lowStockProducts.slice(0, 3).map((p) => p.name).join(", ")}
+                  {lowStockProducts.length > 3 ? "…" : ""}
+                </span>
+              </span>
+            </div>
+            <Link href="/espace/produits" className="shrink-0 font-black text-[#0E7C66] hover:underline">
+              Mettre à jour le stock →
+            </Link>
+          </div>
         )}
 
         <section aria-label="Indicateurs de la boutique" className="grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-4">
@@ -360,7 +382,7 @@ export default async function DashboardPage() {
               Boutique suspendue par l&apos;administration
             </h2>
             <p className="mt-1 text-sm text-[#FFFBF2] md:text-[#334155] leading-relaxed">
-              Votre boutique a été suspendue par l&apos;équipe Jaayma. Votre catalogue public et la réception de commandes sont désactivés. Pour toute information ou demande de rétablissement, veuillez contacter le support Jaayma.
+              Votre boutique a été suspendue par l&apos;équipe Jaaymaa. Votre catalogue public et la réception de commandes sont désactivés. Pour toute information ou demande de rétablissement, veuillez contacter le support Jaaymaa.
             </p>
           </div>
         </div>
@@ -553,6 +575,25 @@ export default async function DashboardPage() {
             </div>
           </div>
         </section>
+      )}
+
+      {lowStockProducts.length > 0 && (
+        <div className="flex flex-col gap-2 rounded-2xl border-2 border-ink bg-[#FFF9E6] px-4 py-3 text-xs text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D]">
+          <div className="flex items-start gap-2.5 font-semibold">
+            <AlertTriangle size={16} className="mt-0.5 shrink-0 text-[#8A5A00]" />
+            <span>
+              {lowStockProducts.length} produit{lowStockProducts.length > 1 ? "s" : ""} en stock faible
+              {outOfStockCount > 0 ? ` (dont ${outOfStockCount} en rupture)` : ""} :{" "}
+              <span className="font-black">
+                {lowStockProducts.slice(0, 2).map((p) => p.name).join(", ")}
+                {lowStockProducts.length > 2 ? "…" : ""}
+              </span>
+            </span>
+          </div>
+          <Link href="/espace/produits" className="font-black text-[#0E7C66] underline underline-offset-2">
+            Mettre à jour le stock →
+          </Link>
+        </div>
       )}
 
       <section aria-label="Indicateurs de la boutique" className="grid grid-cols-2 items-stretch gap-4 xl:grid-cols-4">

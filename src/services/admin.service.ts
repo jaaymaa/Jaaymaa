@@ -1,5 +1,5 @@
 import { eq, and, desc, count, sum, sql, like, or, gte, lt, isNull, inArray, exists, notExists } from "drizzle-orm";
-import { getDb, shops, products, orders, users, platformSettings, adminBroadcasts, orderItems, pushSubscriptions, subscriptionPayments, type AppDb } from "@/db";
+import { getDb, getRoutingKV, shops, products, orders, users, platformSettings, adminBroadcasts, orderItems, pushSubscriptions, subscriptionPayments, type AppDb } from "@/db";
 import { normalizePhone } from "@/lib/phone";
 import { invalidateShopKvCache } from "@/services/shop.service";
 import { getGoogleAnalyticsDashboard, getGoogleAnalyticsRealtime } from "@/services/google-analytics.service";
@@ -99,6 +99,14 @@ export async function getPublicFeatures(customDb?: AppDb): Promise<{
 
     if (!customDb) {
       platformSettingsCache.setFeatures(result);
+      try {
+        const kv = await getRoutingKV();
+        if (kv) {
+          await kv.put("platform:maintenance", result.maintenanceEnabled ? "1" : "0", { expirationTtl: 120 });
+        }
+      } catch {
+        // Ignorer si KV indisponible
+      }
     }
 
     return result;
@@ -596,6 +604,14 @@ export async function setMaintenanceEnabled(enabled: boolean, customDb?: AppDb) 
       set: { maintenanceEnabled: enabled, updatedAt: new Date() },
     });
   platformSettingsCache.invalidateFeatures();
+  try {
+    const kv = await getRoutingKV();
+    if (kv) {
+      await kv.put("platform:maintenance", enabled ? "1" : "0", { expirationTtl: 120 });
+    }
+  } catch {
+    // Ignorer si KV indisponible
+  }
   return { maintenanceEnabled: enabled };
 }
 

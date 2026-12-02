@@ -77,7 +77,7 @@ export default function ConnexionForm({ sessionNotice = false }: { sessionNotice
             </Link>
             <Link href="/" className="inline-flex items-center gap-3 active:scale-95 transition-transform">
               <JaymaLogo />
-              <span className="font-bricolage text-2xl font-black tracking-tight text-white">jaayma</span>
+              <span className="font-bricolage text-2xl font-black tracking-tight text-white">jaaymaa</span>
             </Link>
           </div>
           <Link
@@ -182,17 +182,27 @@ export default function ConnexionForm({ sessionNotice = false }: { sessionNotice
               </form>
             </div>
 
-            {/* Assistance WhatsApp & Inscription sous la carte (fidèle Écran 09 maquette) */}
+            {/* Assistance & Inscription sous la carte */}
             <div className="mt-5 text-center space-y-1">
-              <a
-                href="https://wa.me/221770000000?text=Bonjour%20Jaayma%2C%20j%27ai%20oubli%C3%A9%20mon%20mot%20de%20passe"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-block text-[13.5px] font-semibold text-[#FFE3EC] hover:text-white transition-colors"
-              >
-                Mot de passe oublié ? Écris-nous<br />
-                <span className="underline underline-offset-2">sur WhatsApp, on t&apos;aide.</span>
-              </a>
+              {process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP?.replace(/\D/g, "") ? (
+                <a
+                  href={`https://wa.me/${process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP.replace(/\D/g, "")}?text=Bonjour%20Jaaymaa%2C%20j%27ai%20oubli%C3%A9%20mon%20mot%20de%20passe`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-block text-[13.5px] font-semibold text-[#FFE3EC] hover:text-white transition-colors"
+                >
+                  Mot de passe oublié ? Écris-nous<br />
+                  <span className="underline underline-offset-2">sur WhatsApp, on t&apos;aide.</span>
+                </a>
+              ) : (
+                <Link
+                  href="/mentions-legales#editeur"
+                  className="inline-block text-[13.5px] font-semibold text-[#FFE3EC] hover:text-white transition-colors"
+                >
+                  Mot de passe oublié ?<br />
+                  <span className="underline underline-offset-2">Contacter le support Jaaymaa</span>
+                </Link>
+              )}
               <div className="pt-3">
                 <Link
                   href="/inscription"

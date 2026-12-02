@@ -122,8 +122,63 @@ export default async function ShopPage({ params, searchParams }: {
     return lowestFee === 0 ? "gratuite" : `à partir de ${formatFcfa(lowestFee)}`;
   })();
 
+  const origin = await getRequestOrigin();
+  const shopPublicUrl = new URL(`/${encodeURIComponent(shop.slug)}`, origin).toString();
+  const logoImageUrl = getImageUrl(shop.logoKey ?? shop.logoUrl);
+  const storeJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Store",
+    name: shop.name,
+    url: shopPublicUrl,
+    ...(shop.description || shop.headline || shop.tagline
+      ? { description: (shop.description || shop.headline || shop.tagline || "").slice(0, 300) }
+      : {}),
+    ...(logoImageUrl ? { image: new URL(logoImageUrl, origin).toString() } : {}),
+    ...(shop.area || shop.quartier
+      ? {
+          address: {
+            "@type": "PostalAddress",
+            addressLocality: shop.area || shop.quartier,
+            addressCountry: "SN",
+          },
+        }
+      : {}),
+    hasOfferCatalog: {
+      "@type": "OfferCatalog",
+      name: `Catalogue ${shop.name}`,
+      itemListElement: productsWithImages.slice(0, 20).map((product, index) => {
+        const productImage = product.imageUrl ? new URL(product.imageUrl, origin).toString() : undefined;
+        return {
+          "@type": "ListItem",
+          position: index + 1,
+          item: {
+            "@type": "Product",
+            name: product.name,
+            ...(productImage ? { image: productImage } : {}),
+            offers: {
+              "@type": "Offer",
+              priceCurrency: "XOF",
+              price: product.price,
+              availability:
+                product.stock > 0
+                  ? "https://schema.org/InStock"
+                  : "https://schema.org/OutOfStock",
+              url: `${shopPublicUrl}?product=${encodeURIComponent(product.id)}`,
+            },
+          },
+        };
+      }),
+    },
+  };
+
   return (
     <div className="min-h-screen pb-28 bg-[#FFFBF2] md:pb-16">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(storeJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
       <TrackVisit shopId={shop.id} />
       <MarketingPixel
         facebookPixelId={hasMarketingTools ? shop.facebookPixelId : null}

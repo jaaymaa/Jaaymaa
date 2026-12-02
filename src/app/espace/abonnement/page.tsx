@@ -164,7 +164,7 @@ export default async function AbonnementPage({
         </li>
         <li className="flex items-start gap-2.5 font-bold text-[13px] text-ink sm:text-sm">
           <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#FFC83D] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
-          Badge vérifié Jaayma sur le logo de la boutique
+          Badge vérifié Jaaymaa sur le logo de la boutique
         </li>
         <li className="flex items-start gap-2.5 font-bold text-[13px] text-ink sm:text-sm">
           <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#FFC83D] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
@@ -316,7 +316,7 @@ export default async function AbonnementPage({
         </li>
         <li className="flex items-start gap-2.5 font-bold text-[13px] sm:text-sm">
           <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#FFC83D] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
-          Badge vérifié Jaayma Pro+ sur le logo de la boutique
+          Badge vérifié Jaaymaa Pro+ sur le logo de la boutique
         </li>
         <li className="flex items-start gap-2.5 font-bold text-[13px] sm:text-sm">
           <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#FFC83D] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>

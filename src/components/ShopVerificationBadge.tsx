@@ -22,7 +22,7 @@ export default function ShopVerificationBadge({
   return (
     <span
       role="img"
-      aria-label={`Boutique vérifiée Jaayma ${planLabel}`}
+      aria-label={`Boutique vérifiée Jaaymaa ${planLabel}`}
       title={`Boutique vérifiée · ${planLabel}`}
       className={`pointer-events-none absolute bottom-[-2px] right-[-2px] z-10 block leading-none ${className}`.trim()}
     >

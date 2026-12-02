@@ -2,12 +2,16 @@
 
 import { cookies } from "next/headers";
 
+const DAILY_VISIT_COOKIE = "jv_daily";
+const MAX_TRACKED_SHOPS_PER_COOKIE = 25;
+
 /**
- * Records a shop visit once per visitor per day (Africa/Dakar timezone).
- * Uses a cookie to avoid redundant analytics writes.
+ * Records a shop visit once per visitor per day (Africa/Dakar timezone)
+ * inside a single compact cookie to keep HTTP headers bounded.
  */
 export async function recordShopVisit(shopId: string) {
-  if (!shopId) return;
+  const cleanShopId = shopId?.replace(/[^a-zA-Z0-9_-]/g, "");
+  if (!cleanShopId) return;
 
   try {
     const today = new Intl.DateTimeFormat("fr-CA", {
@@ -18,16 +22,27 @@ export async function recordShopVisit(shopId: string) {
     }).format(new Date());
 
     const cookieStore = await cookies();
-    const cookieKey = `jv_${shopId}_${today}`;
+    const raw = cookieStore.get(DAILY_VISIT_COOKIE)?.value || "";
+    const [storedDate, rawIds = ""] = raw.split(":");
+    const visitedIds =
+      storedDate === today
+        ? rawIds
+            .split(",")
+            .map((id) => id.trim())
+            .filter(Boolean)
+        : [];
 
-    if (cookieStore.get(cookieKey)) {
+    if (visitedIds.includes(cleanShopId)) {
       return;
     }
 
-    cookieStore.set(cookieKey, "1", {
+    const updatedIds = [...visitedIds, cleanShopId].slice(-MAX_TRACKED_SHOPS_PER_COOKIE);
+
+    cookieStore.set(DAILY_VISIT_COOKIE, `${today}:${updatedIds.join(",")}`, {
       maxAge: 86400,
       path: "/",
       httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
     });
   } catch (err) {

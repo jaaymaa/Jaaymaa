@@ -10,9 +10,9 @@ import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import {
-  checkLoginRateLimit,
-  recordLoginFailure,
-  resetLoginRateLimit,
+  checkLoginRateLimitDistributed,
+  recordLoginFailureDistributed,
+  resetLoginRateLimitDistributed,
   extractClientIpFromHeaders,
 } from "@/lib/rate-limit";
 
@@ -106,7 +106,7 @@ export async function loginSeller(
   }
 
   // Vérification de sécurité anti-bruteforce (par numéro et par IP)
-  const rateLimit = checkLoginRateLimit({ phone, ip: clientIp });
+  const rateLimit = await checkLoginRateLimitDistributed({ phone, ip: clientIp });
   if (!rateLimit.allowed) {
     const minutes = Math.ceil((rateLimit.retryAfterSeconds ?? 60) / 60);
     return {
@@ -117,15 +117,15 @@ export async function loginSeller(
   try {
     const res = await loginUser({ phone, password });
     if (res?.token) {
-      resetLoginRateLimit({ phone, ip: clientIp });
+      await resetLoginRateLimitDistributed({ phone, ip: clientIp });
       await setSessionCookie(res.token);
       return { success: true };
     }
-    recordLoginFailure({ phone, ip: clientIp });
+    await recordLoginFailureDistributed({ phone, ip: clientIp });
     return { error: "Identifiants incorrects." };
   } catch (error) {
     if (error instanceof Error && error.message === "Identifiants incorrects.") {
-      recordLoginFailure({ phone, ip: clientIp });
+      await recordLoginFailureDistributed({ phone, ip: clientIp });
       return { error: "Identifiants incorrects." };
     }
     return { error: "La connexion est momentanément indisponible. Réessaie dans un instant." };

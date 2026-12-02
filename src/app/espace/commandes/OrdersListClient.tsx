@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Search } from "lucide-react";
+import { ChevronRight, Download, Search } from "lucide-react";
 import { formatFcfa } from "@/lib/money";
 
 export type OrderListItem = {
@@ -33,6 +33,12 @@ const PAYMENT_METHOD_LABEL: Record<string, string> = {
   orange_money: "Orange Money",
   cash: "Espèces",
 };
+
+function sanitizeCsvCell(value: string | number): string {
+  const str = String(value ?? "");
+  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
 
 function getStatusBadge(status: string) {
   switch (status.toLowerCase()) {
@@ -98,17 +104,53 @@ export default function OrdersListClient({ orders }: { orders: OrderListItem[] }
           })}
         </div>
 
-        <label className="flex w-full items-center gap-2.5 rounded-xl border border-[#3A4A75] bg-[#16264D] px-3.5 py-3 focus-within:border-[#FFC83D] md:w-72 md:border-[#CBD5E1] md:bg-white md:px-3.5 md:py-2 md:shadow-sm md:focus-within:border-[#0F1E3D]">
-          <Search size={15} className="shrink-0 text-[#C3CCE6] md:text-[#64748B]" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Rechercher client ou réf..."
-            aria-label="Rechercher une commande par client ou référence"
-            className="min-w-0 flex-1 bg-transparent text-xs font-semibold text-white outline-none placeholder:font-normal placeholder:text-[#94A3B8] md:text-[#0F1E3D]"
-          />
-        </label>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <label className="flex w-full items-center gap-2.5 rounded-xl border border-[#3A4A75] bg-[#16264D] px-3.5 py-3 focus-within:border-[#FFC83D] md:w-72 md:border-[#CBD5E1] md:bg-white md:px-3.5 md:py-2 md:shadow-sm md:focus-within:border-[#0F1E3D]">
+            <Search size={15} className="shrink-0 text-[#C3CCE6] md:text-[#64748B]" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Rechercher client ou réf..."
+              aria-label="Rechercher une commande par client ou référence"
+              className="min-w-0 flex-1 bg-transparent text-xs font-semibold text-white outline-none placeholder:font-normal placeholder:text-[#94A3B8] md:text-[#0F1E3D]"
+            />
+          </label>
+          {filteredOrders.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const header = ["Reference", "Date", "Client", "Telephone", "Articles", "Paiement", "Statut paiement", "Statut commande", "Total (FCFA)"];
+                const rows = filteredOrders.map((o) => [
+                  o.reference,
+                  new Date(o.createdAt).toLocaleString("fr-FR", { timeZone: "Africa/Dakar" }),
+                  o.customerName,
+                  o.customerPhone,
+                  o.itemsSummary,
+                  PAYMENT_METHOD_LABEL[o.paymentMethod] || o.paymentMethod,
+                  o.paymentStatus,
+                  getStatusBadge(o.status).label,
+                  o.total,
+                ]);
+                const csv = "\uFEFF" + [header, ...rows].map((row) => row.map(sanitizeCsvCell).join(";")).join("\r\n");
+                const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `jaaymaa-commandes-${new Date().toISOString().slice(0, 10)}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+              }}
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#3A4A75] bg-[#16264D] px-3.5 py-2.5 text-xs font-bold text-white transition-colors hover:border-[#FFC83D] md:border-[#CBD5E1] md:bg-white md:py-2 md:text-[#0F1E3D] md:shadow-sm md:hover:bg-[#F8FAFC]"
+              title="Exporter les commandes affichées au format CSV (Excel)"
+            >
+              <Download size={14} />
+              <span>Export CSV</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {filteredOrders.length === 0 ? (

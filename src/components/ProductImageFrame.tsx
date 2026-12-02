@@ -35,6 +35,7 @@ export default function ProductImageFrame({
   cover = false,
   desktopContain = false,
   fillContainer = false,
+  noWax = false,
 }: {
   imageUrl?: string | null;
   alt: string;
@@ -46,7 +47,38 @@ export default function ProductImageFrame({
   cover?: boolean;
   desktopContain?: boolean;
   fillContainer?: boolean;
+  noWax?: boolean;
 }) {
+  if (noWax) {
+    return (
+      <div
+        className={`relative overflow-hidden bg-white ${fillContainer ? "h-full w-full" : ""}`}
+        style={{ height: fillContainer ? undefined : height }}
+      >
+        {imageUrl ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={imageUrl}
+            alt={alt}
+            loading={loading}
+            fetchPriority={fetchPriority}
+            decoding="async"
+            className={cover ? "h-full w-full object-cover" : "h-full w-full object-contain p-2"}
+          />
+        ) : (
+          <div className="flex h-full w-full flex-col items-center justify-center bg-[#FFFBF2] select-none">
+            <span className="font-bricolage font-black text-2xl text-ink leading-none">
+              {(alt || "P").charAt(0).toUpperCase()}
+            </span>
+            <span className="text-[9px] font-black text-[#65708A] mt-1 tracking-wider uppercase">
+              Jaaymaa
+            </span>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div
       className={`relative overflow-hidden rounded-xl border-[1.5px] border-ink/15 ${fillContainer ? "h-full w-full" : ""}`}

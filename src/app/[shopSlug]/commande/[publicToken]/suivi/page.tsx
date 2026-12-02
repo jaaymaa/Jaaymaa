@@ -69,7 +69,7 @@ export default async function OrderTrackingLivePage({
   if (!order) notFound();
 
   const shop = order.shop ?? (await getShopBySlug(shopSlug));
-  if (!shop) notFound();
+  if (!shop || shop.slug.toLowerCase() !== shopSlug.toLowerCase()) notFound();
 
   const hasMarketingTools = isPaidPlan(getEffectivePlan(shop.plan, shop.planExpiresAt));
   const orderReference = order.reference || order.number || "";

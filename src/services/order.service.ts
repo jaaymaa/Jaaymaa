@@ -7,6 +7,7 @@ import { normalizePhone } from "@/lib/phone";
 import { normalizeShopRecord } from "./shop.service";
 import { parseDeliveryZones } from "@/lib/delivery-zones";
 import { formatProductSelections, getProductVariantPrice, parseProductOptionsJson, validateProductSelections } from "@/lib/product-variants";
+import { fetchProductsByIdsInChunks } from "@/lib/db-helpers";
 
 function generatePublicToken(): string {
   return Buffer.from(randomBytes(16))
@@ -145,7 +146,7 @@ export async function createOrder(
     reference = generateOrderReference();
   }
 
-  await db.insert(orders).values({
+  const orderValues = {
     id: orderId,
     reference,
     publicToken,
@@ -163,7 +164,7 @@ export async function createOrder(
     status: "NEW",
     createdAt: now,
     updatedAt: now,
-  });
+  };
 
   const orderItemsData = validatedItems.map((item) => ({
     id: ulid(),
@@ -174,8 +175,16 @@ export async function createOrder(
     options: item.options,
   }));
 
-  if (orderItemsData.length > 0) {
-    await db.insert(orderItems).values(orderItemsData);
+  if (orderItemsData.length > 0 && typeof db.batch === "function") {
+    await db.batch([
+      db.insert(orders).values(orderValues),
+      db.insert(orderItems).values(orderItemsData),
+    ]);
+  } else {
+    await db.insert(orders).values(orderValues);
+    if (orderItemsData.length > 0) {
+      await db.insert(orderItems).values(orderItemsData);
+    }
   }
 
   return {
@@ -206,15 +215,16 @@ export async function createOrder(
 }
 
 export async function getOrderByPublicToken(
-  tokenOrRef: string,
+  token: string,
   customDb?: AppDb
 ): Promise<Order | null> {
+  if (!token || token.length < 16) return null;
   const db = customDb || (await getDb());
 
   const orderRecord = await db
     .select()
     .from(orders)
-    .where(or(eq(orders.publicToken, tokenOrRef), eq(orders.reference, tokenOrRef)))
+    .where(eq(orders.publicToken, token))
     .get();
 
   if (!orderRecord) return null;
@@ -223,10 +233,7 @@ export async function getOrderByPublicToken(
   const items = await db.select().from(orderItems).where(eq(orderItems.orderId, orderRecord.id)).all();
 
   const productIds = items.map((i) => i.productId);
-  let dbProducts: (typeof products.$inferSelect)[] = [];
-  if (productIds.length > 0) {
-    dbProducts = await db.select().from(products).where(sql`${products.id} IN ${productIds}`).all();
-  }
+  const dbProducts = await fetchProductsByIdsInChunks(db, productIds);
   const productMap = new Map(dbProducts.map((p) => [p.id, p]));
 
   const mappedItems: OrderItem[] = items.map((i) => {
@@ -241,17 +248,17 @@ export async function getOrderByPublicToken(
       name: prod?.name,
       product: prod
         ? {
-            id: prod.id,
-            shopId: prod.shopId,
-            name: prod.name,
-            description: prod.description,
-            price: prod.price,
-            stock: prod.stock,
-            position: prod.position,
-            status: prod.status as "DRAFT" | "ACTIVE" | "ARCHIVED",
-            createdAt: prod.createdAt,
-            updatedAt: prod.updatedAt,
-          }
+          id: prod.id,
+          shopId: prod.shopId,
+          name: prod.name,
+          description: prod.description,
+          price: prod.price,
+          stock: prod.stock,
+          position: prod.position,
+          status: prod.status as "DRAFT" | "ACTIVE" | "ARCHIVED",
+          createdAt: prod.createdAt,
+          updatedAt: prod.updatedAt,
+        }
         : undefined,
     };
   });
@@ -276,19 +283,19 @@ export async function getOrderByPublicToken(
     items: mappedItems,
     shop: shop
       ? {
-          id: shop.id,
-          slug: shop.slug,
-          name: shop.name,
-          headline: shop.headline,
-          deliveryFee: shop.deliveryFee,
-          whatsapp: shop.whatsapp,
-          waveNumber: shop.waveNumber,
-          wavePaymentLink: shop.wavePaymentLink,
-          orangeMoneyNumber: shop.orangeMoneyNumber,
-          themeColor: shop.themeColor,
-          logoUrl: shop.logoUrl,
-          coverUrl: shop.coverUrl,
-        }
+        id: shop.id,
+        slug: shop.slug,
+        name: shop.name,
+        headline: shop.headline,
+        deliveryFee: shop.deliveryFee,
+        whatsapp: shop.whatsapp,
+        waveNumber: shop.waveNumber,
+        wavePaymentLink: shop.wavePaymentLink,
+        orangeMoneyNumber: shop.orangeMoneyNumber,
+        themeColor: shop.themeColor,
+        logoUrl: shop.logoUrl,
+        coverUrl: shop.coverUrl,
+      }
       : undefined,
     createdAt: orderRecord.createdAt,
     updatedAt: orderRecord.updatedAt,

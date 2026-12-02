@@ -14,7 +14,7 @@ function JaaymaLogoDark() {
       <div className="w-9 h-9 rounded-xl bg-[#0F1E3D] flex items-center justify-center border-2 border-[#0F1E3D]">
         <span className="font-bricolage text-2xl font-black text-[#FFC83D] leading-none">j</span>
       </div>
-      <span className="font-bricolage text-2xl font-black tracking-tight text-[#0F1E3D]">jaayma</span>
+      <span className="font-bricolage text-2xl font-black tracking-tight text-[#0F1E3D]">jaaymaa</span>
     </div>
   );
 }
@@ -168,6 +168,9 @@ export default function InscriptionPage() {
                   )}
                 </button>
               </div>
+              <p className="mt-3 text-center text-xs leading-5 text-[#5B6785]">
+                Consulte la <Link href="/confidentialite" className="font-bold underline underline-offset-2">politique de confidentialité</Link> pour savoir comment tes données sont utilisées.
+              </p>
             </form>
           </div>
 
@@ -255,7 +258,7 @@ export default function InscriptionPage() {
                 Inscription
               </span>
               <h2 className="font-bricolage text-3xl xl:text-[34px] font-black text-white leading-tight mt-1">
-                Bienvenue chez Jaayma
+                Bienvenue chez Jaaymaa
               </h2>
             </div>
 
@@ -321,6 +324,9 @@ export default function InscriptionPage() {
                   )}
                 </button>
               </div>
+              <p className="mt-3 text-center text-xs leading-5 text-white/70">
+                Consulte la <Link href="/confidentialite" className="font-bold underline underline-offset-2 hover:text-[#FFC83D]">politique de confidentialité</Link> pour savoir comment tes données sont utilisées.
+              </p>
             </form>
 
             <p className="text-center text-sm sm:text-base font-bold text-white mt-6">

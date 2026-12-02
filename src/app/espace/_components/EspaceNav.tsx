@@ -262,14 +262,14 @@ export default function EspaceNav() {
 
       <nav
         aria-label="Navigation espace vendeur"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 pt-8 md:hidden"
-        style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 pt-2 md:hidden"
+        style={{ paddingBottom: "max(0.25rem, calc(env(safe-area-inset-bottom) * 0.4))" }}
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#0F1E3D] via-[#0F1E3D]/95 to-transparent"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0F1E3D] via-[#0F1E3D]/95 to-transparent"
         />
-        <div className="pointer-events-auto relative mx-auto flex w-full max-w-md items-center justify-between rounded-full border-[2.5px] border-ink bg-[#FFFBF2] p-1.5 text-ink shadow-[4px_4px_0_#0F1E3D]">
+        <div className="pointer-events-auto relative mx-auto flex w-full max-w-md items-center justify-between rounded-full border-[2.5px] border-ink bg-[#FFFBF2] p-1 text-ink shadow-[3px_3px_0_#0F1E3D]">
           {NAV.map((item) => {
             const active = isItemActive(item.href);
             return (
@@ -281,8 +281,8 @@ export default function EspaceNav() {
                 aria-current={active ? "page" : undefined}
                 className={`flex items-center justify-center gap-1.5 rounded-full transition-colors ${
                   active
-                    ? "border-2 border-ink bg-sun px-3 py-2 text-ink"
-                    : "p-2.5 text-[#65708A] hover:bg-white hover:text-ink"
+                    ? "border-2 border-ink bg-sun px-3 py-1.5 text-ink"
+                    : "p-2 text-[#65708A] hover:bg-white hover:text-ink"
                 }`}
               >
                 {item.icon}

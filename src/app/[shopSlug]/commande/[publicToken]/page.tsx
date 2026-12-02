@@ -75,7 +75,7 @@ export default async function OrderSuccessPage({
   if (!order) notFound();
 
   const shop = order.shop ?? (await getShopBySlug(shopSlug));
-  if (!shop) notFound();
+  if (!shop || shop.slug.toLowerCase() !== shopSlug.toLowerCase()) notFound();
   const hasMarketingTools = isPaidPlan(getEffectivePlan(shop.plan, shop.planExpiresAt));
 
   const wavePaymentNumber = shop.waveNumber || shop.whatsapp;

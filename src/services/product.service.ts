@@ -5,6 +5,8 @@ import type { Product, Shop } from "@/types/schema";
 import { getImageUrl } from "@/lib/images";
 import { parseDeliveryZones } from "@/lib/delivery-zones";
 import { canActivateProduct, getEffectivePlan, getPhotoLimit, getVideoLimit } from "@/lib/plans";
+import { deleteR2KeysSafely, filterUnreferencedProductMediaKeys } from "@/lib/r2-cleanup";
+import { fetchProductImagesInChunks } from "@/lib/db-helpers";
 
 function activeProPlusPriority() {
   return sql<number>`CASE WHEN ${and(
@@ -40,16 +42,7 @@ export async function listProductsByShop(
     .all();
 
   const productIds = productList.map((p) => p.id);
-  let allImages: (typeof productImages.$inferSelect)[] = [];
-
-  if (productIds.length > 0) {
-    allImages = await db
-      .select()
-      .from(productImages)
-      .where(sql`${productImages.productId} IN ${productIds}`)
-      .orderBy(productImages.position)
-      .all();
-  }
+  const allImages = await fetchProductImagesInChunks(db, productIds);
 
   const imagesByProduct = new Map<string, typeof allImages>();
   for (const img of allImages) {
@@ -206,9 +199,31 @@ export async function exploreProducts(
   items: Array<{ product: Product; shop: Shop; imageUrl: string | null }>;
   hasNextPage: boolean;
 }> {
-  const db = customDb || (await getDb());
   const page = Math.max(1, params?.page || 1);
   const limit = Math.max(1, Math.min(50, params?.limit || 12));
+  const normalizedCat = params?.category && params.category !== "Tous" ? params.category : "";
+  const isCacheableExplore = !customDb && !params?.q?.trim() && page <= 3 && (limit === 12 || limit === 6);
+  const cacheKey = isCacheableExplore ? `explore:v1:${normalizedCat || "all"}:p${page}:l${limit}` : null;
+  let kv: Awaited<ReturnType<typeof getRoutingKV>> = null;
+
+  if (cacheKey) {
+    try {
+      kv = await getRoutingKV();
+      if (kv) {
+        const cached = (await kv.get(cacheKey, "json")) as {
+          items: Array<{ product: Product; shop: Shop; imageUrl: string | null }>;
+          hasNextPage: boolean;
+        } | null;
+        if (cached && Array.isArray(cached.items)) {
+          return cached;
+        }
+      }
+    } catch {
+      // Cache miss ou KV indisponible
+    }
+  }
+
+  const db = customDb || (await getDb());
   const offset = (page - 1) * limit;
 
   const conditions = [eq(products.status, "ACTIVE"), eq(shops.status, "ACTIVE")];
@@ -224,8 +239,8 @@ export async function exploreProducts(
     );
   }
 
-  if (params?.category && params.category !== "Tous") {
-    conditions.push(eq(shops.category, params.category));
+  if (normalizedCat) {
+    conditions.push(eq(shops.category, normalizedCat));
   }
 
   const proPlusPriority = activeProPlusPriority();
@@ -252,7 +267,6 @@ export async function exploreProducts(
       },
       shop: {
         id: shops.id,
-        ownerId: shops.ownerId,
         slug: shops.slug,
         name: shops.name,
         headline: shops.headline,
@@ -260,18 +274,12 @@ export async function exploreProducts(
         description: shops.description,
         category: shops.category,
         themeColor: shops.themeColor,
-        whatsapp: shops.whatsapp,
-        waveNumber: shops.waveNumber,
-        wavePaymentLink: shops.wavePaymentLink,
-        orangeMoneyNumber: shops.orangeMoneyNumber,
         acceptsCash: shops.acceptsCash,
         deliveryFee: shops.deliveryFee,
         deliveryZones: shops.deliveryZones,
         deliveryNote: shops.deliveryNote,
         logoUrl: shops.logoUrl,
         coverUrl: shops.coverUrl,
-        facebookPixelId: shops.facebookPixelId,
-        tiktokPixelId: shops.tiktokPixelId,
         rating: shops.rating,
         featured: shops.featured,
         plan: shops.plan,
@@ -299,15 +307,7 @@ export async function exploreProducts(
   const pageRows = rows.slice(0, limit);
 
   const productIds = pageRows.map((r) => r.product.id);
-  let allImages: (typeof productImages.$inferSelect)[] = [];
-  if (productIds.length > 0) {
-    allImages = await db
-      .select()
-      .from(productImages)
-      .where(sql`${productImages.productId} IN ${productIds}`)
-      .orderBy(productImages.position)
-      .all();
-  }
+  const allImages = await fetchProductImagesInChunks(db, productIds);
 
   const imagesByProduct = new Map<string, typeof allImages>();
   for (const img of allImages) {
@@ -351,8 +351,6 @@ export async function exploreProducts(
 
     const mappedShop: Shop = {
       id: s.id,
-      ownerId: s.ownerId,
-      sellerId: s.ownerId,
       slug: s.slug,
       name: s.name,
       headline: s.headline,
@@ -362,10 +360,6 @@ export async function exploreProducts(
       description: s.description,
       category: s.category,
       themeColor: s.themeColor,
-      whatsapp: s.whatsapp,
-      waveNumber: s.waveNumber,
-      wavePaymentLink: s.wavePaymentLink,
-      orangeMoneyNumber: s.orangeMoneyNumber,
       acceptsCash: Boolean(s.acceptsCash),
       deliveryFee: s.deliveryFee,
       deliveryZones: parseDeliveryZones(s.deliveryZones) ?? [],
@@ -374,8 +368,6 @@ export async function exploreProducts(
       logoKey: s.logoUrl,
       coverUrl: s.coverUrl,
       coverKey: s.coverUrl,
-      facebookPixelId: s.facebookPixelId,
-      tiktokPixelId: s.tiktokPixelId,
       rating: s.rating,
       featured: Boolean(s.featured),
       plan: s.plan,
@@ -394,7 +386,16 @@ export async function exploreProducts(
     };
   });
 
-  return { items, hasNextPage };
+  const result = { items, hasNextPage };
+  if (cacheKey && kv) {
+    try {
+      await kv.put(cacheKey, JSON.stringify(result), { expirationTtl: 45 });
+    } catch {
+      // Ignorer si écriture KV échoue
+    }
+  }
+
+  return result;
 }
 
 export async function createProduct(
@@ -527,12 +528,14 @@ export async function updateProduct(
     existingProduct.shop.plan,
     existingProduct.shop.planExpiresAt
   );
+  let previousImageUrls: string[] = [];
   if (data.images !== undefined) {
     const existingImages = await db
-      .select({ id: productImages.id })
+      .select({ id: productImages.id, url: productImages.url })
       .from(productImages)
       .where(eq(productImages.productId, productId))
       .all();
+    previousImageUrls = existingImages.map((img) => img.url);
     const photoLimit = Math.max(getPhotoLimit(effectivePlan), existingImages.length);
     if (data.images.length > photoLimit) {
       throw new Error(`Votre forfait autorise au maximum ${getPhotoLimit(effectivePlan)} photo${getPhotoLimit(effectivePlan) > 1 ? "s" : ""} par produit.`);
@@ -593,6 +596,22 @@ export async function updateProduct(
   const updated = await getProductById(productId, db);
   if (!updated) throw new Error("Erreur lors de la récupération du produit modifié.");
   await invalidateShopCacheByShopId(existingProduct.product.shopId, db);
+
+  const orphanKeys: Array<string | null | undefined> = [];
+  if (data.images !== undefined) {
+    const nextUrls = new Set(data.images.map((img) => img.url));
+    for (const oldUrl of previousImageUrls) {
+      if (!nextUrls.has(oldUrl)) orphanKeys.push(oldUrl);
+    }
+  }
+  if (data.videoKey !== undefined && existingProduct.product.videoKey !== data.videoKey) {
+    orphanKeys.push(existingProduct.product.videoKey);
+  }
+  if (orphanKeys.length > 0) {
+    const safeToDelete = await filterUnreferencedProductMediaKeys(db, orphanKeys);
+    await deleteR2KeysSafely(safeToDelete);
+  }
+
   return updated;
 }
 
@@ -608,6 +627,7 @@ export async function deleteProduct(
     .select({
       productId: products.id,
       shopId: products.shopId,
+      videoKey: products.videoKey,
     })
     .from(products)
     .innerJoin(shops, eq(products.shopId, shops.id))
@@ -625,6 +645,7 @@ export async function deleteProduct(
     .limit(1)
     .get();
 
+  let mediaKeysToDelete: Array<string | null | undefined> = [];
   if (hasOrderHistory) {
     // Keep the product row so existing order items retain their foreign-key target.
     await db
@@ -632,6 +653,13 @@ export async function deleteProduct(
       .set({ status: "ARCHIVED", updatedAt: new Date() })
       .where(eq(products.id, productId));
   } else {
+    const existingImages = await db
+      .select({ url: productImages.url })
+      .from(productImages)
+      .where(eq(productImages.productId, productId))
+      .all();
+    mediaKeysToDelete = [...existingImages.map((img) => img.url), existingProduct.videoKey];
+
     // D1 does not guarantee FK cascades unless foreign-key enforcement is enabled.
     await db.delete(productImages).where(eq(productImages.productId, productId));
     try {
@@ -647,6 +675,7 @@ export async function deleteProduct(
 
       if (!orderCreatedDuringDelete) throw error;
 
+      mediaKeysToDelete = [];
       await db
         .update(products)
         .set({ status: "ARCHIVED", updatedAt: new Date() })
@@ -655,6 +684,10 @@ export async function deleteProduct(
   }
 
   await invalidateShopCacheByShopId(existingProduct.shopId, db);
+  if (mediaKeysToDelete.length > 0) {
+    const safeToDelete = await filterUnreferencedProductMediaKeys(db, mediaKeysToDelete);
+    await deleteR2KeysSafely(safeToDelete);
+  }
   return { success: true };
 }
 

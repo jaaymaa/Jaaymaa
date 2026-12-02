@@ -128,7 +128,6 @@ function ExploreProductSheet({
             <div className="px-1 pb-2 pt-5 md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto md:overscroll-contain md:pr-2 md:pt-1">
               <div className="mb-2 flex items-start justify-between gap-3">
                 <h2 id="explore-product-title" className="font-bricolage text-2xl font-black leading-tight text-ink">{product.name}</h2>
-                {shop.category && <span className="shrink-0 rounded-full border border-ink/20 bg-[#FFC83D]/50 px-3 py-1 text-[10px] font-black text-ink">{shop.category}</span>}
               </div>
               <PriceDisplay amount={product.price} className="text-[30px] leading-tight text-[#C8265A] md:text-[34px]" />
               {product.description && (
@@ -360,7 +359,7 @@ export default function ExplorerFeed({
   };
 
   return (
-    <div className="min-h-screen bg-[#FFC83D] pb-32 sm:pb-36 md:pb-16">
+    <div className="min-h-screen bg-[#FFC83D] pb-24 sm:pb-24 md:pb-16">
       {/* ─── DESKTOP HEADER (Identique au design jaayma-desktop.svg - 02 Explorer) ─── */}
       <header className="hidden w-full bg-[#FFC83D] md:block">
         <nav className="mx-auto flex max-w-[1200px] items-center justify-between px-10 py-4">
@@ -480,11 +479,6 @@ export default function ExplorerFeed({
                 <span className="inline-block rounded-full border border-[#0F1E3D] bg-[#C8265A] px-3.5 py-1 text-xs font-black text-white shadow-[1.5px_1.5px_0_#0F1E3D]">
                   {spotlightProduct ? "À découvrir" : "Boutique du jour"}
                 </span>
-                {spotlightProduct?.shop.category && (
-                  <span className="rounded-full border border-[#0F1E3D]/30 bg-white px-3 py-1 text-xs font-bold text-[#0F1E3D]">
-                    {spotlightProduct.shop.category}
-                  </span>
-                )}
               </div>
               {spotlightProduct ? (
                 <button type="button" onClick={() => openProduct(spotlightProduct)} className="block w-full text-left group">
@@ -748,11 +742,6 @@ export default function ExplorerFeed({
                 {/* Top Image Frame with Wax pattern fallback */}
                 <div className="p-2.5 pb-0">
                   <div className="relative overflow-hidden rounded-xl border border-[#0F1E3D]/15 bg-white">
-                    {shop.category && (
-                      <span className="absolute left-2.5 top-2.5 z-10 rounded-full border border-[#0F1E3D] bg-[#FFC83D] px-2.5 py-0.5 text-[10px] font-black text-[#0F1E3D] shadow-[1.5px_1.5px_0_#0F1E3D]">
-                        {shop.category}
-                      </span>
-                    )}
                     <div className="transition-transform duration-300 group-hover:scale-[1.03]">
                       <ProductImageFrame
                         imageUrl={imageUrl}
@@ -1091,10 +1080,10 @@ export default function ExplorerFeed({
       {/* Bottom nav compacte inspirée de l'espace */}
       <nav
         aria-label="Navigation principale"
-        className="fixed inset-x-0 bottom-0 z-50 bg-gradient-to-t from-[#FFC83D] via-[#FFC83D]/95 to-transparent px-3 pt-2 md:hidden"
-        style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 0.75rem)" }}
+        className="fixed inset-x-0 bottom-0 z-50 bg-gradient-to-t from-[#FFC83D] via-[#FFC83D]/95 to-transparent px-3 pt-1 md:hidden"
+        style={{ paddingBottom: "max(0.25rem, calc(env(safe-area-inset-bottom) * 0.4))" }}
       >
-        <div className="mx-auto flex max-w-md items-center justify-between rounded-full border-[2.5px] border-ink bg-[#FFFBF2] p-1.5 text-ink shadow-[4px_4px_0_#0F1E3D]">
+        <div className="mx-auto flex max-w-md items-center justify-between rounded-full border-[2.5px] border-ink bg-[#FFFBF2] p-1 text-ink shadow-[3px_3px_0_#0F1E3D]">
           {/* Accueil */}
           <Link
             href="/"

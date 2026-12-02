@@ -94,7 +94,7 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
           <div className="min-w-0">
             <h2 className="font-bricolage font-black text-base text-[#FFC83D] md:text-[#C8265A]">Boutique suspendue par l&apos;administration</h2>
             <p className="text-xs text-[#E1E6F0] md:text-[#334155] mt-1 leading-relaxed">
-              Votre boutique a été suspendue par l&apos;équipe Jaayma. Votre catalogue public et la réception de commandes sont désactivés. Vous ne pouvez pas réactiver la boutique vous-même. Veuillez contacter le support pour résoudre cette situation.
+              Votre boutique a été suspendue par l&apos;équipe Jaaymaa. Votre catalogue public et la réception de commandes sont désactivés. Vous ne pouvez pas réactiver la boutique vous-même. Veuillez contacter le support pour résoudre cette situation.
             </p>
           </div>
         </div>
