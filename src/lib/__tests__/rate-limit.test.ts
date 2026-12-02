@@ -7,6 +7,7 @@ import {
   recordLoginFailureDistributed,
   resetLoginRateLimitDistributed,
   checkOrderRateLimitDistributed,
+  checkOtpIpRateLimitDistributed,
   clearRateLimitStore,
   extractClientIpFromHeaders,
   RATE_LIMIT_CONFIG,
@@ -155,5 +156,33 @@ describe("Web Auth Rate Limiter", () => {
     const blocked = await checkOrderRateLimitDistributed({ ip, now: startTime + 15_000, kv });
     expect(blocked.allowed).toBe(false);
     expect(blocked.reason).toBe("ip");
+  });
+
+  it("enforces OTP request rate limit per IP", async () => {
+    const store = new Map<string, string>();
+    const kv: RateLimitKvNamespace = {
+      async get(key) {
+        return store.get(key) ?? null;
+      },
+      async put(key, value) {
+        store.set(key, value);
+      },
+      async delete(key) {
+        store.delete(key);
+      },
+    };
+
+    const ip = "41.82.10.22";
+    const startTime = 4_000_000;
+
+    for (let i = 0; i < RATE_LIMIT_CONFIG.OTP_IP_MAX_REQUESTS; i++) {
+      const res = await checkOtpIpRateLimitDistributed({ ip, now: startTime + i * 1000, kv });
+      expect(res.allowed).toBe(true);
+    }
+
+    const blocked = await checkOtpIpRateLimitDistributed({ ip, now: startTime + 10_000, kv });
+    expect(blocked.allowed).toBe(false);
+    expect(blocked.reason).toBe("ip");
+    expect(blocked.retryAfterSeconds).toBeGreaterThan(0);
   });
 });

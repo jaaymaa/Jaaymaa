@@ -353,3 +353,24 @@ export const pushSubscriptionsRelations = relations(pushSubscriptions, ({ one })
   }),
 }));
 
+// ─── SYSTEM LOGS & MONITORING ───
+
+export const systemLogs = sqliteTable(
+  "system_logs",
+  {
+    id: text("id").primaryKey(),
+    level: text("level").notNull().default("error"), // "info" | "warn" | "error"
+    category: text("category").notNull().default("system"), // "auth" | "whatsapp" | "product" | "upload" | "order" | "system"
+    message: text("message").notNull(),
+    userId: text("user_id"),
+    phone: text("phone"),
+    detailsJson: text("details_json"),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    index("idx_system_logs_created_at").on(table.createdAt),
+    index("idx_system_logs_level_created").on(table.level, table.createdAt),
+    index("idx_system_logs_category_created").on(table.category, table.createdAt),
+  ]
+);
+

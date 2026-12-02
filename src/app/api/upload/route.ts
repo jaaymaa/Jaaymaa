@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentSellerId } from "@/lib/auth";
 import { getMediaBucket } from "@/db";
+import { logSystemEvent } from "@/services/logger.service";
 import { ulid } from "ulid";
 
 export const runtime = "nodejs";
@@ -226,6 +227,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ key });
   } catch (error) {
     console.error("Erreur lors de l'envoi du fichier sur R2:", error);
+    await logSystemEvent({
+      level: "error",
+      category: "upload",
+      message: "Échec envoi fichier sur R2",
+      details: { error: error instanceof Error ? error.message : String(error) },
+    });
     return NextResponse.json(
       { error: "Erreur lors de l'enregistrement du fichier." },
       { status: 500 }

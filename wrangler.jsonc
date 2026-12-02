@@ -9,6 +9,9 @@
   ],
   "minify": true,
   "keep_vars": true,
+  "observability": {
+    "enabled": true
+  },
   "vars": {
     "GA_MEASUREMENT_ID": "G-2SVKFRMHT3",
     "GA_PROPERTY_ID": "559433041",

@@ -1,4 +1,5 @@
 import { normalizePhone } from "@/lib/phone";
+import { logSystemEvent } from "@/services/logger.service";
 
 const GATEWAY_TIMEOUT_MS = 25000;
 
@@ -39,11 +40,25 @@ export async function sendWhatsAppText(
     });
 
     if (!response.ok) {
+      await logSystemEvent({
+        level: "error",
+        category: "whatsapp",
+        message: `Passerelle WhatsApp HTTP ${response.status}`,
+        phone: normalized,
+        details: { status: response.status },
+      });
       return { sent: false, error: "Le service WhatsApp est momentanément indisponible." };
     }
 
     return { sent: true };
-  } catch {
+  } catch (err) {
+    await logSystemEvent({
+      level: "error",
+      category: "whatsapp",
+      message: "Impossible de joindre la passerelle WhatsApp",
+      phone: normalized,
+      details: { error: err instanceof Error ? err.message : String(err) },
+    });
     return { sent: false, error: "Impossible de joindre le service WhatsApp." };
   } finally {
     clearTimeout(timeout);

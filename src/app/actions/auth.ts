@@ -11,18 +11,45 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import {
   checkLoginRateLimitDistributed,
+  checkOtpIpRateLimitDistributed,
   recordLoginFailureDistributed,
   resetLoginRateLimitDistributed,
   extractClientIpFromHeaders,
 } from "@/lib/rate-limit";
 import { createOtpCode, verifyOtpCode } from "@/services/otp.service";
 import { isWhatsAppGatewayConfigured, sendWhatsAppOtp } from "@/services/whatsapp-gateway.service";
+import { logSystemEvent } from "@/services/logger.service";
 
 export type AuthResult = {
   error?: string;
   success?: boolean;
   requiresOtp?: boolean;
 };
+
+async function getClientIpSafe(): Promise<string> {
+  try {
+    const headerList = await headers();
+    return extractClientIpFromHeaders(headerList);
+  } catch {
+    return "unknown";
+  }
+}
+
+async function enforceOtpIpRateLimit(): Promise<string | null> {
+  const ip = await getClientIpSafe();
+  const rateLimit = await checkOtpIpRateLimitDistributed({ ip });
+  if (!rateLimit.allowed) {
+    await logSystemEvent({
+      level: "warn",
+      category: "auth",
+      message: "Rate-limit OTP par IP déclenché",
+      details: { ip, retryAfterSeconds: rateLimit.retryAfterSeconds },
+    });
+    const minutes = Math.ceil((rateLimit.retryAfterSeconds ?? 60) / 60);
+    return `Trop de demandes de code. Réessaie dans ${minutes} minute${minutes > 1 ? "s" : ""}.`;
+  }
+  return null;
+}
 
 export async function requestRegistrationOtp(rawPhone: string): Promise<AuthResult> {
   const phone = normalizePhone(rawPhone || "");
@@ -38,6 +65,11 @@ export async function requestRegistrationOtp(rawPhone: string): Promise<AuthResu
   const existing = await db.select({ id: users.id }).from(users).where(eq(users.phone, phone)).get();
   if (existing) {
     return { error: "Un compte existe déjà avec ce numéro. Connecte-toi." };
+  }
+
+  const ipLimitError = await enforceOtpIpRateLimit();
+  if (ipLimitError) {
+    return { error: ipLimitError };
   }
 
   const otp = await createOtpCode({ phone, purpose: "register" });
@@ -65,18 +97,23 @@ export async function requestPasswordResetOtp(rawPhone: string): Promise<AuthRes
 
   const db = await getDb();
   const existing = await db.select({ id: users.id }).from(users).where(eq(users.phone, phone)).get();
+  if (!existing) {
+    return { error: "Aucun compte n'est associé à ce numéro." };
+  }
 
-  // Toujours appliquer le cooldown OTP sans révéler si le numéro existe ou non
+  const ipLimitError = await enforceOtpIpRateLimit();
+  if (ipLimitError) {
+    return { error: ipLimitError };
+  }
+
   const otp = await createOtpCode({ phone, purpose: "reset_password" });
   if (otp.error || !otp.code) {
     return { error: otp.error || "Impossible de générer le code." };
   }
 
-  if (existing) {
-    const sent = await sendWhatsAppOtp(phone, otp.code, "reset_password");
-    if (!sent.sent) {
-      return { error: sent.error || "Impossible d'envoyer le code sur WhatsApp." };
-    }
+  const sent = await sendWhatsAppOtp(phone, otp.code, "reset_password");
+  if (!sent.sent) {
+    return { error: sent.error || "Impossible d'envoyer le code sur WhatsApp." };
   }
 
   return { success: true, requiresOtp: true };
@@ -178,6 +215,14 @@ export async function registerSeller(
           );
         } catch (shopErr) {
           console.error("Erreur création boutique lors de l'inscription:", shopErr);
+          await logSystemEvent({
+            level: "error",
+            category: "auth",
+            message: "Échec création boutique lors de l'inscription",
+            userId: res.user.id,
+            phone,
+            details: { error: shopErr instanceof Error ? shopErr.message : String(shopErr) },
+          });
         }
       }
 
@@ -187,6 +232,12 @@ export async function registerSeller(
     return { error: "Erreur lors de l'inscription." };
   } catch (error) {
     const msg = error instanceof Error ? error.message : "Erreur lors de l'inscription.";
+    await logSystemEvent({
+      level: "error",
+      category: "auth",
+      message: `Échec inscription vendeur : ${msg}`,
+      phone,
+    });
     return { error: msg };
   }
 }
@@ -207,13 +258,7 @@ export async function loginSeller(
     return { error: "Le numéro de téléphone n'est pas valide." };
   }
 
-  let clientIp = "unknown";
-  try {
-    const headerList = await headers();
-    clientIp = extractClientIpFromHeaders(headerList);
-  } catch {
-    // Si l'accès aux headers échoue en dehors du cycle de requête
-  }
+  const clientIp = await getClientIpSafe();
 
   // Vérification de sécurité anti-bruteforce (par numéro et par IP)
   const rateLimit = await checkLoginRateLimitDistributed({ phone, ip: clientIp });
@@ -238,6 +283,13 @@ export async function loginSeller(
       await recordLoginFailureDistributed({ phone, ip: clientIp });
       return { error: "Identifiants incorrects." };
     }
+    await logSystemEvent({
+      level: "error",
+      category: "auth",
+      message: "Erreur inattendue lors de la connexion vendeur",
+      phone,
+      details: { error: error instanceof Error ? error.message : String(error) },
+    });
     return { error: "La connexion est momentanément indisponible. Réessaie dans un instant." };
   }
 }

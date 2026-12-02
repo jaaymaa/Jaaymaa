@@ -7,6 +7,7 @@ import { parseImageKeys } from "@/lib/product-images";
 import { getProductDescriptionCharacterCount } from "@/lib/product-description";
 import { validateAndSerializeProductOptions } from "@/lib/product-variants";
 import { getShopByOwner } from "@/services/shop.service";
+import { logSystemEvent } from "@/services/logger.service";
 import {
   createProduct as createProductService,
   getProductById,
@@ -91,6 +92,12 @@ export async function createProduct(
     return { success: true };
   } catch (error) {
     const msg = error instanceof Error ? error.message : "Erreur lors de la création.";
+    await logSystemEvent({
+      level: "error",
+      category: "product",
+      message: `Échec création produit : ${msg}`,
+      userId: sellerId,
+    });
     return { error: msg };
   }
 }
@@ -171,6 +178,13 @@ export async function updateProduct(
     return { success: true };
   } catch (error) {
     const msg = error instanceof Error ? error.message : "Erreur lors de la modification.";
+    await logSystemEvent({
+      level: "error",
+      category: "product",
+      message: `Échec modification produit : ${msg}`,
+      userId: sellerId,
+      details: { productId: id },
+    });
     return { error: msg };
   }
 }

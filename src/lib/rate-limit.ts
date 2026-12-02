@@ -34,6 +34,11 @@ export const RATE_LIMIT_CONFIG = {
   ORDER_MAX_REQUESTS: 10,
   ORDER_WINDOW_MS: 5 * 60 * 1000, // 5 minutes
   ORDER_BLOCK_DURATION_MS: 10 * 60 * 1000, // 10 minutes
+
+  // Limites d'envoi de codes OTP WhatsApp par IP (anti-spam / anti-énumération)
+  OTP_IP_MAX_REQUESTS: 5,
+  OTP_IP_WINDOW_MS: 10 * 60 * 1000, // 10 minutes
+  OTP_IP_BLOCK_DURATION_MS: 15 * 60 * 1000, // 15 minutes de blocage
 };
 
 /** Nettoie les entrées expirées du store en mémoire */
@@ -376,12 +381,12 @@ export async function resetLoginRateLimitDistributed(params: {
   }
 }
 
-/**
- * Protège la création de commandes contre le spam automatisé (par IP).
- * Utilise Cloudflare KV lorsqu'il est disponible, avec repli mémoire local.
- */
-export async function checkOrderRateLimitDistributed(params: {
+async function checkIpWindowRateLimitDistributed(params: {
+  prefix: string;
   ip?: string;
+  maxRequests: number;
+  windowMs: number;
+  blockDurationMs: number;
   now?: number;
   kv?: RateLimitKvNamespace | null;
 }): Promise<RateLimitStatus> {
@@ -389,23 +394,23 @@ export async function checkOrderRateLimitDistributed(params: {
   if (!ip || ip === "unknown") return { allowed: true };
 
   const now = params.now ?? Date.now();
-  const key = `order-ip:${ip}`;
+  const key = `${params.prefix}:${ip}`;
   const kv = await resolveRateLimitKv(params.kv);
 
   if (!kv) {
     pruneExpiredEntries(now);
     const check = checkKeyLimit(
       key,
-      RATE_LIMIT_CONFIG.ORDER_MAX_REQUESTS,
-      RATE_LIMIT_CONFIG.ORDER_WINDOW_MS,
-      RATE_LIMIT_CONFIG.ORDER_BLOCK_DURATION_MS,
+      params.maxRequests,
+      params.windowMs,
+      params.blockDurationMs,
       now
     );
     if (!check.allowed) {
       return { allowed: false, retryAfterSeconds: check.retryAfterSeconds, reason: "ip" };
     }
     const existing = attemptStore.get(key);
-    if (!existing || now - existing.firstFailureAt > RATE_LIMIT_CONFIG.ORDER_WINDOW_MS) {
+    if (!existing || now - existing.firstFailureAt > params.windowMs) {
       attemptStore.set(key, { failures: 1, firstFailureAt: now });
     } else {
       existing.failures += 1;
@@ -417,9 +422,9 @@ export async function checkOrderRateLimitDistributed(params: {
     const check = await checkKvKeyLimit(
       kv,
       key,
-      RATE_LIMIT_CONFIG.ORDER_MAX_REQUESTS,
-      RATE_LIMIT_CONFIG.ORDER_WINDOW_MS,
-      RATE_LIMIT_CONFIG.ORDER_BLOCK_DURATION_MS,
+      params.maxRequests,
+      params.windowMs,
+      params.blockDurationMs,
       now
     );
     if (!check.allowed) {
@@ -432,7 +437,7 @@ export async function checkOrderRateLimitDistributed(params: {
     if (raw) {
       try {
         const existing = JSON.parse(raw) as AttemptRecord;
-        if (now - existing.firstFailureAt <= RATE_LIMIT_CONFIG.ORDER_WINDOW_MS) {
+        if (now - existing.firstFailureAt <= params.windowMs) {
           next = {
             failures: existing.failures + 1,
             firstFailureAt: existing.firstFailureAt,
@@ -445,13 +450,53 @@ export async function checkOrderRateLimitDistributed(params: {
     }
     const ttlSeconds = Math.max(
       60,
-      Math.ceil((RATE_LIMIT_CONFIG.ORDER_WINDOW_MS + RATE_LIMIT_CONFIG.ORDER_BLOCK_DURATION_MS) / 1000)
+      Math.ceil((params.windowMs + params.blockDurationMs) / 1000)
     );
     await kv.put(storageKey, JSON.stringify(next), { expirationTtl: ttlSeconds });
     return { allowed: true };
   } catch {
     return { allowed: true };
   }
+}
+
+/**
+ * Protège la création de commandes contre le spam automatisé (par IP).
+ * Utilise Cloudflare KV lorsqu'il est disponible, avec repli mémoire local.
+ */
+export async function checkOrderRateLimitDistributed(params: {
+  ip?: string;
+  now?: number;
+  kv?: RateLimitKvNamespace | null;
+}): Promise<RateLimitStatus> {
+  return checkIpWindowRateLimitDistributed({
+    prefix: "order-ip",
+    ip: params.ip,
+    maxRequests: RATE_LIMIT_CONFIG.ORDER_MAX_REQUESTS,
+    windowMs: RATE_LIMIT_CONFIG.ORDER_WINDOW_MS,
+    blockDurationMs: RATE_LIMIT_CONFIG.ORDER_BLOCK_DURATION_MS,
+    now: params.now,
+    kv: params.kv,
+  });
+}
+
+/**
+ * Protège l'envoi de codes OTP WhatsApp contre le spam automatisé (par IP).
+ * Utilise Cloudflare KV lorsqu'il est disponible, avec repli mémoire local.
+ */
+export async function checkOtpIpRateLimitDistributed(params: {
+  ip?: string;
+  now?: number;
+  kv?: RateLimitKvNamespace | null;
+}): Promise<RateLimitStatus> {
+  return checkIpWindowRateLimitDistributed({
+    prefix: "otp-ip",
+    ip: params.ip,
+    maxRequests: RATE_LIMIT_CONFIG.OTP_IP_MAX_REQUESTS,
+    windowMs: RATE_LIMIT_CONFIG.OTP_IP_WINDOW_MS,
+    blockDurationMs: RATE_LIMIT_CONFIG.OTP_IP_BLOCK_DURATION_MS,
+    now: params.now,
+    kv: params.kv,
+  });
 }
 
 /**

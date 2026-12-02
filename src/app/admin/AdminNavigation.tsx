@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
+  AlertTriangle,
   Bell,
   Boxes,
   BarChart3,
@@ -23,6 +24,7 @@ const links = [
   { href: "/admin/abonnements", label: "Abonnements Pro", icon: CreditCard },
   { href: "/admin/commandes", label: "Commandes", icon: ShoppingBag },
   { href: "/admin/notifications", label: "Notifications", icon: Bell },
+  { href: "/admin/logs", label: "Logs & Incidents", icon: AlertTriangle },
   { href: "/admin/reglages", label: "Réglages", icon: Settings2 },
 ];
 
@@ -34,7 +36,7 @@ const mobileLinks = [
 ];
 
 const moreLinks = links.filter(({ href }) =>
-  ["/admin/analytics", "/admin/abonnements", "/admin/notifications", "/admin/reglages"].includes(href),
+  ["/admin/analytics", "/admin/abonnements", "/admin/notifications", "/admin/logs", "/admin/reglages"].includes(href),
 );
 
 export default function AdminNavigation({ mobile = false, tablet = false }: { mobile?: boolean; tablet?: boolean }) {
