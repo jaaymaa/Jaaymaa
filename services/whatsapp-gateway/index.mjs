@@ -24,14 +24,18 @@ let reconnectTimer = null;
 let pairingRequested = false;
 let lastSentAt = 0;
 
-function isAuthorized(req) {
+function isAuthorized(req, url) {
   if (!GATEWAY_SECRET) {
     return process.env.NODE_ENV !== "production";
   }
   const authHeader = req.headers.authorization || "";
   const prefix = "Bearer ";
-  if (!authHeader.startsWith(prefix)) return false;
-  const provided = Buffer.from(authHeader.slice(prefix.length).trim());
+  const tokenFromHeader = authHeader.startsWith(prefix) ? authHeader.slice(prefix.length).trim() : "";
+  const tokenFromQuery = url?.searchParams?.get("token")?.trim() || "";
+  const providedToken = tokenFromHeader || tokenFromQuery;
+  if (!providedToken) return false;
+
+  const provided = Buffer.from(providedToken);
   const expected = Buffer.from(GATEWAY_SECRET);
   if (provided.length !== expected.length) return false;
   return crypto.timingSafeEqual(provided, expected);
@@ -103,18 +107,16 @@ async function startWhatsApp() {
       isConnected = false;
       logger.info("Nouveau QR code généré. Scanne-le dans WhatsApp > Appareils connectés.");
       qrcodeTerminal.generate(qr, { small: true });
-    }
 
-    if (PAIRING_PHONE && !state.creds.registered && !pairingRequested && connection === "connecting") {
-      pairingRequested = true;
-      setTimeout(async () => {
+      if (PAIRING_PHONE && !state.creds.registered && !pairingRequested) {
+        pairingRequested = true;
         try {
           const code = await sock.requestPairingCode(PAIRING_PHONE);
           logger.info({ code }, "Code de jumelage WhatsApp (Pairing Code) à saisir sur le téléphone");
         } catch (err) {
           logger.error({ err }, "Échec de génération du Pairing Code");
         }
-      }, 2000);
+      }
     }
 
     if (connection === "open") {
@@ -151,22 +153,23 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === "GET" && url.pathname === "/qr") {
-    if (!isAuthorized(req)) {
+    if (!isAuthorized(req, url)) {
       return sendJson(res, 401, { error: "Unauthorized" });
     }
     if (url.searchParams.get("format") === "html") {
+      res.setHeader("Referrer-Policy", "no-referrer");
       if (isConnected) {
-        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-        return res.end("<html><body style='font-family:sans-serif;padding:24px'><h2>WhatsApp connecté ✅</h2></body></html>");
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+        return res.end("<html><body style='font-family:sans-serif;padding:24px;text-align:center'><h2>WhatsApp connecté ✅</h2><p>Tu peux fermer cette page.</p></body></html>");
       }
       if (!latestQr) {
-        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-        return res.end("<html><body style='font-family:sans-serif;padding:24px'><p>QR en cours de génération… recharge dans 3s.</p></body></html>");
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+        return res.end("<html><head><meta http-equiv='refresh' content='3'></head><body style='font-family:sans-serif;padding:24px;text-align:center'><p>QR en cours de génération… actualisation automatique.</p></body></html>");
       }
-      const dataUrl = await QRCode.toDataURL(latestQr, { width: 320, margin: 2 });
-      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      const dataUrl = await QRCode.toDataURL(latestQr, { width: 360, margin: 2 });
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
       return res.end(
-        `<html><body style='font-family:sans-serif;padding:24px;text-align:center'><h2>Scanne avec WhatsApp</h2><img src='${dataUrl}' alt='QR WhatsApp'/><p>WhatsApp &gt; Appareils connectés &gt; Connecter un appareil</p></body></html>`
+        `<html><head><meta http-equiv='refresh' content='10'></head><body style='font-family:sans-serif;padding:24px;text-align:center'><h2>Scanne avec WhatsApp</h2><img src='${dataUrl}' alt='QR WhatsApp' style='border:1px solid #ddd;border-radius:12px'/><p>WhatsApp &gt; Appareils connectés &gt; Connecter un appareil</p></body></html>`
       );
     }
 
@@ -178,7 +181,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === "POST" && url.pathname === "/send") {
-    if (!isAuthorized(req)) {
+    if (!isAuthorized(req, url)) {
       return sendJson(res, 401, { error: "Unauthorized" });
     }
     if (!isConnected || !sock) {
