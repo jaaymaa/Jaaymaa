@@ -2,10 +2,10 @@
 
 import { normalizePhone } from "@/lib/phone";
 import { setSessionCookie, clearSessionCookie } from "@/lib/auth";
-import { registerUser, loginUser } from "@/services/auth.service";
+import { registerUser, loginUser, resetUserPasswordByPhone } from "@/services/auth.service";
 import { createShop } from "@/services/shop.service";
 import { isAvailableSlug, suggestSlug } from "@/lib/slug";
-import { getDb, shops } from "@/db";
+import { getDb, shops, users } from "@/db";
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
@@ -15,11 +15,103 @@ import {
   resetLoginRateLimitDistributed,
   extractClientIpFromHeaders,
 } from "@/lib/rate-limit";
+import { createOtpCode, verifyOtpCode } from "@/services/otp.service";
+import { isWhatsAppGatewayConfigured, sendWhatsAppOtp } from "@/services/whatsapp-gateway.service";
 
 export type AuthResult = {
   error?: string;
   success?: boolean;
+  requiresOtp?: boolean;
 };
+
+export async function requestRegistrationOtp(rawPhone: string): Promise<AuthResult> {
+  const phone = normalizePhone(rawPhone || "");
+  if (!phone) {
+    return { error: "Le numéro de téléphone n'est pas valide." };
+  }
+
+  if (!isWhatsAppGatewayConfigured()) {
+    return { error: "Le service de vérification WhatsApp n'est pas configuré." };
+  }
+
+  const db = await getDb();
+  const existing = await db.select({ id: users.id }).from(users).where(eq(users.phone, phone)).get();
+  if (existing) {
+    return { error: "Un compte existe déjà avec ce numéro. Connecte-toi." };
+  }
+
+  const otp = await createOtpCode({ phone, purpose: "register" });
+  if (otp.error || !otp.code) {
+    return { error: otp.error || "Impossible de générer le code." };
+  }
+
+  const sent = await sendWhatsAppOtp(phone, otp.code, "register");
+  if (!sent.sent) {
+    return { error: sent.error || "Impossible d'envoyer le code sur WhatsApp." };
+  }
+
+  return { success: true, requiresOtp: true };
+}
+
+export async function requestPasswordResetOtp(rawPhone: string): Promise<AuthResult> {
+  const phone = normalizePhone(rawPhone || "");
+  if (!phone) {
+    return { error: "Le numéro de téléphone n'est pas valide." };
+  }
+
+  if (!isWhatsAppGatewayConfigured()) {
+    return { error: "Le service WhatsApp n'est pas disponible pour le moment." };
+  }
+
+  const db = await getDb();
+  const existing = await db.select({ id: users.id }).from(users).where(eq(users.phone, phone)).get();
+
+  // Toujours appliquer le cooldown OTP sans révéler si le numéro existe ou non
+  const otp = await createOtpCode({ phone, purpose: "reset_password" });
+  if (otp.error || !otp.code) {
+    return { error: otp.error || "Impossible de générer le code." };
+  }
+
+  if (existing) {
+    const sent = await sendWhatsAppOtp(phone, otp.code, "reset_password");
+    if (!sent.sent) {
+      return { error: sent.error || "Impossible d'envoyer le code sur WhatsApp." };
+    }
+  }
+
+  return { success: true, requiresOtp: true };
+}
+
+export async function confirmPasswordReset(params: {
+  phone: string;
+  otpCode: string;
+  newPassword: string;
+}): Promise<AuthResult> {
+  const phone = normalizePhone(params.phone || "");
+  if (!phone) {
+    return { error: "Le numéro de téléphone n'est pas valide." };
+  }
+  if (!params.newPassword || params.newPassword.length < 6) {
+    return { error: "Le nouveau mot de passe doit contenir au moins 6 caractères." };
+  }
+
+  const verification = await verifyOtpCode({
+    phone,
+    purpose: "reset_password",
+    code: params.otpCode || "",
+  });
+  if (!verification.valid) {
+    return { error: verification.error || "Code invalide." };
+  }
+
+  const db = await getDb();
+  const updated = await resetUserPasswordByPhone(db, phone, params.newPassword);
+  if (!updated) {
+    return { error: "Impossible de réinitialiser le mot de passe pour ce numéro." };
+  }
+
+  return { success: true };
+}
 
 export async function registerSeller(
   _prevState: unknown,
@@ -27,6 +119,7 @@ export async function registerSeller(
 ): Promise<AuthResult> {
   const rawPhone = formData.get("phone") as string;
   const password = formData.get("password") as string;
+  const otpCode = (formData.get("otpCode") as string)?.trim() || "";
   const shopName = (formData.get("shopName") as string)?.trim() || "";
   const rawSlug = (formData.get("slug") as string)?.trim() || "";
   const name = (formData.get("name") as string)?.trim() || shopName || "Vendeur";
@@ -42,6 +135,23 @@ export async function registerSeller(
   const phone = normalizePhone(rawPhone);
   if (!phone) {
     return { error: "Le numéro de téléphone n'est pas valide." };
+  }
+
+  if (isWhatsAppGatewayConfigured()) {
+    if (!otpCode) {
+      const otpRes = await requestRegistrationOtp(phone);
+      if (otpRes.error) return { error: otpRes.error };
+      return { requiresOtp: true };
+    }
+
+    const verification = await verifyOtpCode({
+      phone,
+      purpose: "register",
+      code: otpCode,
+    });
+    if (!verification.valid) {
+      return { error: verification.error || "Code de vérification invalide.", requiresOtp: true };
+    }
   }
 
   try {

@@ -239,6 +239,39 @@ export async function changeUserPassword(
   return true;
 }
 
+/** Réinitialise le mot de passe d'un utilisateur par téléphone et révoque ses sessions actives. */
+export async function resetUserPasswordByPhone(
+  db: AppDb,
+  phone: string,
+  newPassword: string
+): Promise<boolean> {
+  const normalizedPhone = normalizePhone(phone);
+  if (!normalizedPhone || !newPassword || newPassword.length < 6) {
+    return false;
+  }
+
+  const userRecord = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.phone, normalizedPhone))
+    .get();
+
+  if (!userRecord) return false;
+
+  const now = new Date();
+  await db
+    .update(users)
+    .set({ passwordHash: hashPassword(newPassword), updatedAt: now })
+    .where(eq(users.id, userRecord.id));
+
+  await db
+    .update(sessions)
+    .set({ revokedAt: now })
+    .where(and(eq(sessions.userId, userRecord.id), isNull(sessions.revokedAt)));
+
+  return true;
+}
+
 // ─── INSCRIPTION ET CONNEXION ───
 
 export async function registerUser(

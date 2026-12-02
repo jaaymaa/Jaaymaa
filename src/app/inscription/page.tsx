@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { JaaymaLoader } from "@/components/JaaymaLoader";
-import { registerSeller } from "../actions/auth";
+import { registerSeller, requestRegistrationOtp } from "../actions/auth";
 import { trackAnalyticsEvent } from "@/lib/analytics";
 import { Check } from "lucide-react";
 
@@ -23,6 +23,9 @@ export default function InscriptionPage() {
   const router = useRouter();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [otpStep, setOtpStep] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
+  const [resendSeconds, setResendSeconds] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -34,6 +37,30 @@ export default function InscriptionPage() {
     router.prefetch("/espace");
   }, [router]);
 
+  useEffect(() => {
+    if (resendSeconds <= 0) return;
+    const timer = window.setTimeout(() => setResendSeconds((s) => s - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [resendSeconds]);
+
+  async function handleResendOtp() {
+    if (isLoading || resendSeconds > 0) return;
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      const res = await requestRegistrationOtp(phone);
+      if (res.error) {
+        setError(res.error);
+      } else {
+        setResendSeconds(60);
+      }
+    } catch {
+      setError("Impossible de renvoyer le code pour le moment.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (isLoading) return;
@@ -44,8 +71,17 @@ export default function InscriptionPage() {
     const formData = new FormData();
     formData.append("phone", phone);
     formData.append("password", password);
+    if (otpStep && otpCode.trim()) {
+      formData.append("otpCode", otpCode.trim());
+    }
     try {
       const res = await registerSeller(null, formData);
+      if (res?.requiresOtp && !otpStep) {
+        setOtpStep(true);
+        setResendSeconds(60);
+        setIsSubmitting(false);
+        return;
+      }
       if (res?.error) {
         setError(res.error);
         setIsSubmitting(false);
@@ -104,46 +140,95 @@ export default function InscriptionPage() {
 
             {/* Formulaire Écran 08 posé directement sur fond jaune */}
             <form onSubmit={handleSubmit} className="space-y-3.5">
-              {/* Numéro de téléphone */}
-              <div>
-                <label className="block text-[12.5px] font-semibold text-[#5A4200] mb-1">
-                  Numéro de téléphone
-                </label>
-                <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-[#0F1E3D]">
-                    +221
-                  </span>
-                  <input
-                    name="phone"
-                    type="tel"
-                    autoComplete="tel"
-                    required
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    disabled={isLoading}
-                    placeholder="77 123 45 67"
-                    className="w-full pl-16 pr-4 py-3 rounded-2xl text-[15px] font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-white text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] focus:border-[#0F1E3D] transition-all"
-                  />
-                </div>
-              </div>
+              {!otpStep ? (
+                <>
+                  {/* Numéro de téléphone */}
+                  <div>
+                    <label className="block text-[12.5px] font-semibold text-[#5A4200] mb-1">
+                      Numéro de téléphone
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-[#0F1E3D]">
+                        +221
+                      </span>
+                      <input
+                        name="phone"
+                        type="tel"
+                        autoComplete="tel"
+                        required
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        disabled={isLoading}
+                        placeholder="77 123 45 67"
+                        className="w-full pl-16 pr-4 py-3 rounded-2xl text-[15px] font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-white text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] focus:border-[#0F1E3D] transition-all"
+                      />
+                    </div>
+                  </div>
 
-              {/* Mot de passe */}
-              <div>
-                <label className="block text-[12.5px] font-semibold text-[#5A4200] mb-1">
-                  Mot de passe
-                </label>
-                <input
-                  name="password"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={isLoading}
-                  placeholder="••••••••"
-                  className="w-full px-4 py-3 rounded-2xl text-[15px] font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-white text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] focus:border-[#0F1E3D] transition-all"
-                />
-              </div>
+                  {/* Mot de passe */}
+                  <div>
+                    <label className="block text-[12.5px] font-semibold text-[#5A4200] mb-1">
+                      Mot de passe
+                    </label>
+                    <input
+                      name="password"
+                      type="password"
+                      autoComplete="new-password"
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      disabled={isLoading}
+                      placeholder="••••••••"
+                      className="w-full px-4 py-3 rounded-2xl text-[15px] font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-white text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] focus:border-[#0F1E3D] transition-all"
+                    />
+                  </div>
+                </>
+              ) : (
+                <div className="space-y-3">
+                  <div className="rounded-2xl border-2 border-[#0F1E3D] bg-[#FFFBF2] px-4 py-3 text-xs font-semibold text-[#0F1E3D]">
+                    Un code à 6 chiffres vient d&apos;être envoyé sur WhatsApp au <strong>+221 {phone}</strong>.
+                  </div>
+                  <div>
+                    <label className="block text-[12.5px] font-semibold text-[#5A4200] mb-1">
+                      Code de confirmation (6 chiffres)
+                    </label>
+                    <input
+                      name="otpCode"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      required
+                      value={otpCode}
+                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      disabled={isLoading}
+                      placeholder="123456"
+                      className="w-full px-4 py-3 rounded-2xl text-center text-lg tracking-[0.35em] font-black outline-none border-[2.5px] border-[#0F1E3D] bg-white text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D]"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between text-xs font-bold text-[#0F1E3D]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOtpStep(false);
+                        setOtpCode("");
+                        setError(null);
+                      }}
+                      className="underline underline-offset-2"
+                    >
+                      Modifier le numéro
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isLoading || resendSeconds > 0}
+                      onClick={handleResendOtp}
+                      className="underline underline-offset-2 disabled:opacity-50"
+                    >
+                      {resendSeconds > 0 ? `Renvoyer (${resendSeconds}s)` : "Renvoyer le code"}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {error && (
                 <div className="p-3 rounded-xl border-2 border-[#C8265A] bg-[#C8265A]/15 text-[#8A163B] text-sm font-semibold">
@@ -161,8 +246,10 @@ export default function InscriptionPage() {
                   {isLoading ? (
                     <>
                       <JaaymaLoader size={24} variant="mini-ink" />
-                      <span>Création de ton espace…</span>
+                      <span>{otpStep ? "Vérification…" : "Envoi en cours…"}</span>
                     </>
+                  ) : otpStep ? (
+                    "Valider et créer mon espace"
                   ) : (
                     "Créer mon espace vendeur"
                   )}
@@ -263,44 +350,93 @@ export default function InscriptionPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs sm:text-sm font-semibold text-[#9AA6C6] mb-1.5">
-                  Numéro de téléphone
-                </label>
-                <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm sm:text-base font-bold text-[#0F1E3D]">
-                    +221
-                  </span>
-                  <input
-                    name="phone"
-                    type="tel"
-                    autoComplete="tel"
-                    required
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    disabled={isLoading}
-                    placeholder="77 123 45 67"
-                    className="w-full pl-16 pr-4 py-3.5 rounded-2xl text-base font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] text-[#0F1E3D] shadow-[3px_3px_0_#0A1530] focus:border-[#FFC83D] transition-all"
-                  />
-                </div>
-              </div>
+              {!otpStep ? (
+                <>
+                  <div>
+                    <label className="block text-xs sm:text-sm font-semibold text-[#9AA6C6] mb-1.5">
+                      Numéro de téléphone
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm sm:text-base font-bold text-[#0F1E3D]">
+                        +221
+                      </span>
+                      <input
+                        name="phone"
+                        type="tel"
+                        autoComplete="tel"
+                        required
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        disabled={isLoading}
+                        placeholder="77 123 45 67"
+                        className="w-full pl-16 pr-4 py-3.5 rounded-2xl text-base font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] text-[#0F1E3D] shadow-[3px_3px_0_#0A1530] focus:border-[#FFC83D] transition-all"
+                      />
+                    </div>
+                  </div>
 
-              <div>
-                <label className="block text-xs sm:text-sm font-semibold text-[#9AA6C6] mb-1.5">
-                  Mot de passe
-                </label>
-                <input
-                  name="password"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={isLoading}
-                  placeholder="••••••••"
-                  className="w-full px-4 py-3.5 rounded-2xl text-base font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] text-[#0F1E3D] shadow-[3px_3px_0_#0A1530] focus:border-[#FFC83D] transition-all"
-                />
-              </div>
+                  <div>
+                    <label className="block text-xs sm:text-sm font-semibold text-[#9AA6C6] mb-1.5">
+                      Mot de passe
+                    </label>
+                    <input
+                      name="password"
+                      type="password"
+                      autoComplete="new-password"
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      disabled={isLoading}
+                      placeholder="••••••••"
+                      className="w-full px-4 py-3.5 rounded-2xl text-base font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] text-[#0F1E3D] shadow-[3px_3px_0_#0A1530] focus:border-[#FFC83D] transition-all"
+                    />
+                  </div>
+                </>
+              ) : (
+                <div className="space-y-3.5">
+                  <div className="rounded-2xl border border-[#FFC83D]/40 bg-[#FFC83D]/15 px-4 py-3 text-sm font-medium text-[#FFFBF2]">
+                    Un code à 6 chiffres a été envoyé sur WhatsApp au <strong>+221 {phone}</strong>.
+                  </div>
+                  <div>
+                    <label className="block text-xs sm:text-sm font-semibold text-[#9AA6C6] mb-1.5">
+                      Code de confirmation (6 chiffres)
+                    </label>
+                    <input
+                      name="otpCode"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      required
+                      value={otpCode}
+                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      disabled={isLoading}
+                      placeholder="123456"
+                      className="w-full px-4 py-3.5 rounded-2xl text-center text-xl tracking-[0.4em] font-black outline-none border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] text-[#0F1E3D] shadow-[3px_3px_0_#0A1530] focus:border-[#FFC83D] transition-all"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between text-xs font-bold text-[#FFC83D]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOtpStep(false);
+                        setOtpCode("");
+                        setError(null);
+                      }}
+                      className="underline underline-offset-4 hover:text-white"
+                    >
+                      Modifier le numéro
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isLoading || resendSeconds > 0}
+                      onClick={handleResendOtp}
+                      className="underline underline-offset-4 hover:text-white disabled:opacity-50"
+                    >
+                      {resendSeconds > 0 ? `Renvoyer (${resendSeconds}s)` : "Renvoyer le code"}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {error && (
                 <div className="p-3.5 rounded-xl border-2 border-[#C8265A] bg-[#C8265A]/20 text-[#FF85A5] text-sm font-semibold">
@@ -317,8 +453,10 @@ export default function InscriptionPage() {
                   {isLoading ? (
                     <>
                       <JaaymaLoader size={26} />
-                      <span>Création de ton espace…</span>
+                      <span>{otpStep ? "Vérification…" : "Envoi en cours…"}</span>
                     </>
+                  ) : otpStep ? (
+                    "Valider et créer mon espace"
                   ) : (
                     "Créer mon espace vendeur"
                   )}

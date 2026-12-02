@@ -1,10 +1,15 @@
-import type { Order } from "@/types/schema";
-import { formatFcfa } from "@/lib/money";
 import { normalizePhone } from "@/lib/phone";
 
-const GATEWAY_TIMEOUT_MS = 2500;
+const GATEWAY_TIMEOUT_MS = 25000;
 
-export async function sendWhatsAppText(toPhone: string, text: string): Promise<{ sent: boolean; skipped?: boolean }> {
+export function isWhatsAppGatewayConfigured(): boolean {
+  return Boolean(process.env.WHATSAPP_GATEWAY_URL?.trim());
+}
+
+export async function sendWhatsAppText(
+  toPhone: string,
+  text: string
+): Promise<{ sent: boolean; skipped?: boolean; error?: string }> {
   const baseUrl = process.env.WHATSAPP_GATEWAY_URL?.trim().replace(/\/+$/, "");
   const secret = process.env.WHATSAPP_GATEWAY_SECRET?.trim();
   if (!baseUrl) {
@@ -13,7 +18,7 @@ export async function sendWhatsAppText(toPhone: string, text: string): Promise<{
 
   const normalized = normalizePhone(toPhone);
   if (!normalized || !text.trim()) {
-    return { sent: false, skipped: true };
+    return { sent: false, error: "Numéro ou message invalide." };
   }
 
   const controller = new AbortController();
@@ -33,41 +38,27 @@ export async function sendWhatsAppText(toPhone: string, text: string): Promise<{
       signal: controller.signal,
     });
 
-    return { sent: response.ok };
+    if (!response.ok) {
+      return { sent: false, error: "Le service WhatsApp est momentanément indisponible." };
+    }
+
+    return { sent: true };
   } catch {
-    return { sent: false };
+    return { sent: false, error: "Impossible de joindre le service WhatsApp." };
   } finally {
     clearTimeout(timeout);
   }
 }
 
-export async function sendOrderWhatsAppNotification(order: Order): Promise<void> {
-  const sellerWhatsapp = order.shop?.whatsapp;
-  if (!sellerWhatsapp) return;
+export async function sendWhatsAppOtp(
+  toPhone: string,
+  code: string,
+  purpose: "register" | "reset_password"
+): Promise<{ sent: boolean; skipped?: boolean; error?: string }> {
+  const message =
+    purpose === "register"
+      ? `Jaaymaa : ton code de confirmation d'inscription est *${code}*. Valable 10 minutes. Ne le partage avec personne.`
+      : `Jaaymaa : ton code pour réinitialiser ton mot de passe est *${code}*. Valable 10 minutes. Ne le partage avec personne.`;
 
-  const itemsText = (order.items || [])
-    .slice(0, 5)
-    .map((item) => `- ${item.name || "Article"}${item.options ? ` (${item.options})` : ""} x${item.quantity}`)
-    .join("\n");
-  const extraCount = (order.items?.length || 0) - 5;
-
-  const paymentLabel =
-    order.paymentMethod === "wave"
-      ? "Wave"
-      : order.paymentMethod === "orange_money"
-        ? "Orange Money"
-        : "Espèces";
-
-  const message = [
-    `Nouvelle commande *${order.reference}* sur *${order.shop?.name || "Jaaymaa"}*`,
-    `Client : ${order.customerName} (${order.customerPhone})`,
-    order.deliveryZone ? `Zone : ${order.deliveryZone}` : null,
-    itemsText,
-    extraCount > 0 ? `...et ${extraCount} autre(s) article(s)` : null,
-    `Total : *${formatFcfa(order.total)}* (${paymentLabel})`,
-  ]
-    .filter(Boolean)
-    .join("\n");
-
-  await sendWhatsAppText(sellerWhatsapp, message);
+  return sendWhatsAppText(toPhone, message);
 }

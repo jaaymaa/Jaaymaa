@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { JaaymaLoader } from "@/components/JaaymaLoader";
-import { loginSeller } from "../actions/auth";
+import { confirmPasswordReset, loginSeller, requestPasswordResetOtp } from "../actions/auth";
 
 function JaymaLogo() {
   return (
@@ -18,8 +18,13 @@ function JaymaLogo() {
 
 export default function ConnexionForm({ sessionNotice = false }: { sessionNotice?: boolean }) {
   const router = useRouter();
+  const [mode, setMode] = useState<"login" | "forgot_request" | "forgot_verify">("login");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [resendSeconds, setResendSeconds] = useState(0);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -30,11 +35,18 @@ export default function ConnexionForm({ sessionNotice = false }: { sessionNotice
     router.prefetch("/espace");
   }, [router]);
 
+  useEffect(() => {
+    if (resendSeconds <= 0) return;
+    const timer = window.setTimeout(() => setResendSeconds((s) => s - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [resendSeconds]);
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (isLoading) return;
 
     setError(null);
+    setSuccessMsg(null);
     setIsSubmitting(true);
 
     const formData = new FormData();
@@ -59,6 +71,70 @@ export default function ConnexionForm({ sessionNotice = false }: { sessionNotice
       }
     } catch {
       setError("Une erreur inattendue est survenue lors de la connexion.");
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleForgotRequest(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (isLoading) return;
+
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      const res = await requestPasswordResetOtp(phone);
+      if (res.error) {
+        setError(res.error);
+      } else {
+        setMode("forgot_verify");
+        setResendSeconds(60);
+      }
+    } catch {
+      setError("Impossible d'envoyer le code pour le moment.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleResendResetOtp() {
+    if (isLoading || resendSeconds > 0) return;
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      const res = await requestPasswordResetOtp(phone);
+      if (res.error) {
+        setError(res.error);
+      } else {
+        setResendSeconds(60);
+      }
+    } catch {
+      setError("Impossible de renvoyer le code pour le moment.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleConfirmReset(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (isLoading) return;
+
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      const res = await confirmPasswordReset({ phone, otpCode, newPassword });
+      if (res.error) {
+        setError(res.error);
+        setIsSubmitting(false);
+        return;
+      }
+      setMode("login");
+      setPassword("");
+      setOtpCode("");
+      setNewPassword("");
+      setSuccessMsg("Mot de passe mis à jour ! Tu peux maintenant te connecter.");
+    } catch {
+      setError("Une erreur est survenue lors de la réinitialisation.");
+    } finally {
       setIsSubmitting(false);
     }
   }
@@ -93,115 +169,277 @@ export default function ConnexionForm({ sessionNotice = false }: { sessionNotice
           {/* Colonne gauche : Héro typo */}
           <div className="text-left">
             <h1 className="font-bricolage font-black leading-[0.98] tracking-[-0.02em] text-white text-[38px] min-[360px]:text-[42px] sm:text-5xl lg:text-[clamp(2.7rem,4.8vw,4.25rem)]">
-              Content de<br />
-              <span className="text-[#FFC83D]">te revoir.</span>
+              {mode === "login" ? (
+                <>
+                  Content de<br />
+                  <span className="text-[#FFC83D]">te revoir.</span>
+                </>
+              ) : (
+                <>
+                  Nouveau<br />
+                  <span className="text-[#FFC83D]">mot de passe.</span>
+                </>
+              )}
             </h1>
             <p className="hidden lg:block mt-4 sm:mt-5 text-lg sm:text-xl lg:text-2xl font-medium text-[#FBE0EA]">
-              Tes commandes t&apos;attendent.
+              {mode === "login" ? "Tes commandes t'attendent." : "Reçois un code à 6 chiffres sur WhatsApp."}
             </p>
           </div>
 
-          {/* Colonne droite : Carte crème néo-brutaliste (Écran 09 maquette) */}
+          {/* Colonne droite : Carte crème néo-brutaliste */}
           <div className="w-full max-w-[344px] min-[400px]:max-w-[380px] sm:max-w-[420px] lg:max-w-[464px] mx-auto lg:ml-auto lg:mr-0">
             <div className="rounded-[28px] border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-5 sm:p-7 lg:p-8 shadow-[5px_5px_0_#0F1E3D]">
               <h2 className="hidden lg:block font-bricolage text-2xl sm:text-[30px] font-black text-[#0F1E3D] mb-5">
-                Connexion
+                {mode === "login" ? "Connexion" : "Réinitialisation"}
               </h2>
 
-              <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4">
-                {sessionNotice && (
-                  <div
-                    role="status"
-                    className="rounded-2xl border-2 px-4 py-3 text-sm font-medium bg-[#FEF3D6] border-[#D9A928] text-[#3F4B69]"
-                  >
-                    Ta session a expiré. Reconnecte-toi pour retrouver ton espace vendeur.
-                  </div>
-                )}
+              {mode === "login" && (
+                <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4">
+                  {sessionNotice && (
+                    <div
+                      role="status"
+                      className="rounded-2xl border-2 px-4 py-3 text-sm font-medium bg-[#FEF3D6] border-[#D9A928] text-[#3F4B69]"
+                    >
+                      Ta session a expiré. Reconnecte-toi pour retrouver ton espace vendeur.
+                    </div>
+                  )}
 
-                <div>
-                  <label className="block text-[12.5px] sm:text-sm font-semibold text-[#5B6785] mb-1.5">
-                    Numéro de téléphone
-                  </label>
-                  <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm sm:text-base font-bold text-[#0F1E3D]">
-                      +221
-                    </span>
+                  {successMsg && (
+                    <div
+                      role="status"
+                      className="rounded-2xl border-2 border-[#0E7C66] bg-[#D9F1E9] px-4 py-3 text-sm font-semibold text-[#075F4D]"
+                    >
+                      {successMsg}
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-[12.5px] sm:text-sm font-semibold text-[#5B6785] mb-1.5">
+                      Numéro de téléphone
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm sm:text-base font-bold text-[#0F1E3D]">
+                        +221
+                      </span>
+                      <input
+                        name="phone"
+                        type="tel"
+                        autoComplete="tel"
+                        required
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        disabled={isLoading}
+                        placeholder="77 123 45 67"
+                        className="w-full pl-16 pr-4 py-3 sm:py-3.5 rounded-2xl text-base font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-white text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] focus:border-[#C8265A] disabled:opacity-80 transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[12.5px] sm:text-sm font-semibold text-[#5B6785] mb-1.5">
+                      Mot de passe
+                    </label>
                     <input
-                      name="phone"
-                      type="tel"
-                      autoComplete="tel"
+                      name="password"
+                      type="password"
+                      autoComplete="current-password"
                       required
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
                       disabled={isLoading}
-                      placeholder="77 123 45 67"
-                      className="w-full pl-16 pr-4 py-3 sm:py-3.5 rounded-2xl text-base font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-white text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] focus:border-[#C8265A] disabled:opacity-80 transition-all"
+                      placeholder="••••••••"
+                      className="w-full px-4 py-3 sm:py-3.5 rounded-2xl text-base font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-white text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] focus:border-[#C8265A] disabled:opacity-80 transition-all"
                     />
                   </div>
-                </div>
 
-                <div>
-                  <label className="block text-[12.5px] sm:text-sm font-semibold text-[#5B6785] mb-1.5">
-                    Mot de passe
-                  </label>
-                  <input
-                    name="password"
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    disabled={isLoading}
-                    placeholder="••••••••"
-                    className="w-full px-4 py-3 sm:py-3.5 rounded-2xl text-base font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-white text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] focus:border-[#C8265A] disabled:opacity-80 transition-all"
-                  />
-                </div>
+                  {error && (
+                    <div className="px-4 py-3 rounded-xl border-2 border-[#C8265A] bg-[#C8265A]/10 text-[#C8265A] text-sm font-semibold">
+                      {error}
+                    </div>
+                  )}
 
-                {error && (
-                  <div className="px-4 py-3 rounded-xl border-2 border-[#C8265A] bg-[#C8265A]/10 text-[#C8265A] text-sm font-semibold">
-                    {error}
+                  <div className="pt-2">
+                    <button
+                      type="submit"
+                      disabled={isLoading}
+                      className="w-full py-3.5 sm:py-4 rounded-full font-bricolage font-black text-base sm:text-lg border-[2.5px] border-[#0F1E3D] bg-[#FFC83D] text-[#0F1E3D] shadow-[4px_4px_0_#0F1E3D] hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2 transition-all disabled:opacity-80"
+                    >
+                      {isLoading ? (
+                        <>
+                          <JaaymaLoader variant="mini-ink" size={26} />
+                          <span>Connexion en cours...</span>
+                        </>
+                      ) : (
+                        "Se connecter"
+                      )}
+                    </button>
                   </div>
-                )}
+                </form>
+              )}
 
-                <div className="pt-2">
+              {mode === "forgot_request" && (
+                <form onSubmit={handleForgotRequest} className="space-y-4">
+                  <p className="text-xs sm:text-sm font-medium text-[#5B6785]">
+                    Entre le numéro de ta boutique pour recevoir un code de vérification sur WhatsApp.
+                  </p>
+                  <div>
+                    <label className="block text-[12.5px] sm:text-sm font-semibold text-[#5B6785] mb-1.5">
+                      Numéro de téléphone
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm sm:text-base font-bold text-[#0F1E3D]">
+                        +221
+                      </span>
+                      <input
+                        name="phone"
+                        type="tel"
+                        autoComplete="tel"
+                        required
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        disabled={isLoading}
+                        placeholder="77 123 45 67"
+                        className="w-full pl-16 pr-4 py-3 sm:py-3.5 rounded-2xl text-base font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-white text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] focus:border-[#C8265A] disabled:opacity-80 transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  {error && (
+                    <div className="px-4 py-3 rounded-xl border-2 border-[#C8265A] bg-[#C8265A]/10 text-[#C8265A] text-sm font-semibold">
+                      {error}
+                    </div>
+                  )}
+
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full py-3.5 sm:py-4 rounded-full font-bricolage font-black text-base sm:text-lg border-[2.5px] border-[#0F1E3D] bg-[#FFC83D] text-[#0F1E3D] shadow-[4px_4px_0_#0F1E3D] hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2 transition-all disabled:opacity-80"
+                    className="w-full py-3.5 rounded-full font-bricolage font-black text-base border-[2.5px] border-[#0F1E3D] bg-[#FFC83D] text-[#0F1E3D] shadow-[4px_4px_0_#0F1E3D] hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2 transition-all disabled:opacity-80"
                   >
                     {isLoading ? (
                       <>
-                        <JaaymaLoader variant="mini-ink" size={26} />
-                        <span>Connexion en cours...</span>
+                        <JaaymaLoader variant="mini-ink" size={24} />
+                        <span>Envoi du code...</span>
                       </>
                     ) : (
-                      "Se connecter"
+                      "Recevoir le code WhatsApp"
                     )}
                   </button>
-                </div>
-              </form>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode("login");
+                      setError(null);
+                    }}
+                    className="block w-full text-center text-xs font-bold text-[#5B6785] underline underline-offset-2 hover:text-[#0F1E3D]"
+                  >
+                    Retour à la connexion
+                  </button>
+                </form>
+              )}
+
+              {mode === "forgot_verify" && (
+                <form onSubmit={handleConfirmReset} className="space-y-3.5">
+                  <div className="rounded-2xl border border-[#0F1E3D]/15 bg-white px-4 py-2.5 text-xs font-semibold text-[#0F1E3D]">
+                    Si ce numéro correspond à un compte, un code à 6 chiffres a été envoyé sur WhatsApp au <strong>+221 {phone}</strong>.
+                  </div>
+
+                  <div>
+                    <label className="block text-[12.5px] sm:text-sm font-semibold text-[#5B6785] mb-1.5">
+                      Code WhatsApp (6 chiffres)
+                    </label>
+                    <input
+                      name="otpCode"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      required
+                      value={otpCode}
+                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      disabled={isLoading}
+                      placeholder="123456"
+                      className="w-full px-4 py-3 rounded-2xl text-center text-lg tracking-[0.35em] font-black outline-none border-[2.5px] border-[#0F1E3D] bg-white text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] focus:border-[#C8265A]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[12.5px] sm:text-sm font-semibold text-[#5B6785] mb-1.5">
+                      Nouveau mot de passe (6 caractères min.)
+                    </label>
+                    <input
+                      name="newPassword"
+                      type="password"
+                      autoComplete="new-password"
+                      minLength={6}
+                      required
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      disabled={isLoading}
+                      placeholder="••••••••"
+                      className="w-full px-4 py-3 rounded-2xl text-base font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-white text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] focus:border-[#C8265A]"
+                    />
+                  </div>
+
+                  {error && (
+                    <div className="px-4 py-3 rounded-xl border-2 border-[#C8265A] bg-[#C8265A]/10 text-[#C8265A] text-sm font-semibold">
+                      {error}
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={isLoading}
+                    className="w-full py-3.5 rounded-full font-bricolage font-black text-base border-[2.5px] border-[#0F1E3D] bg-[#FFC83D] text-[#0F1E3D] shadow-[4px_4px_0_#0F1E3D] hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2 transition-all disabled:opacity-80"
+                  >
+                    {isLoading ? (
+                      <>
+                        <JaaymaLoader variant="mini-ink" size={24} />
+                        <span>Validation...</span>
+                      </>
+                    ) : (
+                      "Changer le mot de passe"
+                    )}
+                  </button>
+
+                  <div className="flex items-center justify-between pt-1 text-xs font-bold text-[#5B6785]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode("login");
+                        setError(null);
+                      }}
+                      className="underline underline-offset-2 hover:text-[#0F1E3D]"
+                    >
+                      Retour
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isLoading || resendSeconds > 0}
+                      onClick={handleResendResetOtp}
+                      className="underline underline-offset-2 hover:text-[#0F1E3D] disabled:opacity-50"
+                    >
+                      {resendSeconds > 0 ? `Renvoyer (${resendSeconds}s)` : "Renvoyer le code"}
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
 
             {/* Assistance & Inscription sous la carte */}
             <div className="mt-5 text-center space-y-1">
-              {process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP?.replace(/\D/g, "") ? (
-                <a
-                  href={`https://wa.me/${process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP.replace(/\D/g, "")}?text=Bonjour%20Jaaymaa%2C%20j%27ai%20oubli%C3%A9%20mon%20mot%20de%20passe`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-block text-[13.5px] font-semibold text-[#FFE3EC] hover:text-white transition-colors"
+              {mode === "login" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("forgot_request");
+                    setError(null);
+                    setSuccessMsg(null);
+                  }}
+                  className="inline-block text-[13.5px] font-semibold text-[#FFE3EC] hover:text-white transition-colors underline underline-offset-2"
                 >
-                  Mot de passe oublié ? Écris-nous<br />
-                  <span className="underline underline-offset-2">sur WhatsApp, on t&apos;aide.</span>
-                </a>
-              ) : (
-                <Link
-                  href="/mentions-legales#editeur"
-                  className="inline-block text-[13.5px] font-semibold text-[#FFE3EC] hover:text-white transition-colors"
-                >
-                  Mot de passe oublié ?<br />
-                  <span className="underline underline-offset-2">Contacter le support Jaaymaa</span>
-                </Link>
+                  Mot de passe oublié ? Réinitialiser par WhatsApp
+                </button>
               )}
               <div className="pt-3">
                 <Link

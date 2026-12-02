@@ -3,7 +3,6 @@
 import { normalizePhone } from "@/lib/phone";
 import { createOrder as createOrderService } from "@/services/order.service";
 import { sendOrderPushNotification } from "@/services/notification.service";
-import { sendOrderWhatsAppNotification } from "@/services/whatsapp-gateway.service";
 import { headers } from "next/headers";
 import { checkOrderRateLimitDistributed, extractClientIpFromHeaders } from "@/lib/rate-limit";
 
@@ -85,12 +84,9 @@ export async function createOrder(data: CheckoutData) {
       })),
     });
 
-    await Promise.allSettled([
-      order.shop?.ownerId
-        ? sendOrderPushNotification(order.shop.ownerId, order.id, order)
-        : Promise.resolve(),
-      sendOrderWhatsAppNotification(order),
-    ]);
+    if (order.shop?.ownerId) {
+      await sendOrderPushNotification(order.shop.ownerId, order.id, order);
+    }
 
     return {
       success: true,
