@@ -152,7 +152,6 @@ struct AccountHomeView: View {
                 .font(.caption)
                 .foregroundStyle(JaaymaStyle.muted)
                 .fixedSize(horizontal: false, vertical: true)
-                .accessibilityLiveRegion(.polite)
         }
         .padding(18)
         .background(.white, in: RoundedRectangle(cornerRadius: 25, style: .continuous))
