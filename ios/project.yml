@@ -10,8 +10,6 @@ targets:
     deploymentTarget: "26.0"
     sources:
       - path: JaaymaaAdmin
-    entitlements:
-      aps-environment: "$(APS_ENVIRONMENT)"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: sn.jaayma.admin
@@ -24,8 +22,3 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         IPHONEOS_DEPLOYMENT_TARGET: "26.0"
         SUPPORTS_MACCATALYST: NO
-      configs:
-        Debug:
-          APS_ENVIRONMENT: development
-        Release:
-          APS_ENVIRONMENT: production
