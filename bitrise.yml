@@ -1,0 +1,93 @@
+format_version: '25'
+default_step_lib_source: https://github.com/bitrise-io/bitrise-steplib.git
+project_type: ios
+
+meta:
+  bitrise.io:
+    stack: osx-xcode-27.2.x
+    machine_type_id: g2.mac.large
+
+workflows:
+  ios_unsigned_ipa:
+    title: Build unsigned iOS IPA
+    triggers:
+      push:
+        - branch: main
+    steps:
+      - git-clone: {}
+      - script:
+          title: Generate Xcode project and build unsigned app
+          inputs:
+            - content: |-
+                set -euo pipefail
+
+                cd "$BITRISE_SOURCE_DIR"
+                if ! command -v xcodegen >/dev/null 2>&1; then
+                  HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+                fi
+
+                cd ios
+                xcodegen generate --spec project.yml
+                cd "$BITRISE_SOURCE_DIR"
+
+                DERIVED_DATA="$BITRISE_SOURCE_DIR/build/ios-device"
+                xcodebuild \
+                  -project ios/JaaymaaAdmin.xcodeproj \
+                  -scheme JaaymaaAdmin \
+                  -sdk iphoneos \
+                  -configuration Release \
+                  -destination 'generic/platform=iOS' \
+                  -derivedDataPath "$DERIVED_DATA" \
+                  CODE_SIGNING_ALLOWED=NO \
+                  CODE_SIGNING_REQUIRED=NO \
+                  CODE_SIGN_IDENTITY="" \
+                  CODE_SIGN_ENTITLEMENTS="" \
+                  build
+
+                APP_PATH="$DERIVED_DATA/Build/Products/Release-iphoneos/JaaymaaAdmin.app"
+                IPA_STAGING="$(mktemp -d)"
+                IPA_PATH="$BITRISE_DEPLOY_DIR/JaaymaaAdmin.ipa"
+
+                test -d "$APP_PATH"
+                mkdir -p "$IPA_STAGING/Payload" "$BITRISE_DEPLOY_DIR"
+                ditto "$APP_PATH" "$IPA_STAGING/Payload/JaaymaaAdmin.app"
+                (
+                  cd "$IPA_STAGING"
+                  ditto -c -k --sequesterRsrc --keepParent Payload "$IPA_PATH"
+                )
+
+                unzip -Z1 "$IPA_PATH" | grep -q '^Payload/JaaymaaAdmin.app/Info.plist$'
+                if unzip -Z1 "$IPA_PATH" | grep -Eq '^Payload/JaaymaaAdmin.app/(_CodeSignature/|embedded.mobileprovision$)'; then
+                  echo "The IPA unexpectedly contains a signature or provisioning profile." >&2
+                  exit 1
+                fi
+      - deploy-to-bitrise-io: {}
+      - script:
+          title: Publish latest GitHub release
+          inputs:
+            - content: |-
+                set -euo pipefail
+
+                if [[ -z "${GITHUB_TOKEN:-}" ]]; then
+                  echo "Add GITHUB_TOKEN as a secret environment variable in Bitrise before publishing the GitHub release." >&2
+                  exit 1
+                fi
+
+                if ! command -v gh >/dev/null 2>&1; then
+                  HOMEBREW_NO_AUTO_UPDATE=1 brew install gh
+                fi
+
+                export GH_TOKEN="$GITHUB_TOKEN"
+                GH_REPO="jaaymaa/Jaaymaa"
+                IPA_PATH="$BITRISE_DEPLOY_DIR/JaaymaaAdmin.ipa"
+
+                if gh release view latest --repo "$GH_REPO" >/dev/null 2>&1; then
+                  gh release delete latest --repo "$GH_REPO" --cleanup-tag --yes
+                fi
+
+                gh release create latest "$IPA_PATH" \
+                  --repo "$GH_REPO" \
+                  --title "latest" \
+                  --notes "Unsigned iOS IPA for SideStore. Commit ${BITRISE_GIT_COMMIT}." \
+                  --latest \
+                  --target "$BITRISE_GIT_COMMIT"
