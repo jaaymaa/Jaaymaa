@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { Suspense } from "react";
 import { ArrowRight, BellRing, Check, Clock3, CreditCard, Smartphone } from "lucide-react";
 import { getCurrentSellerId } from "@/lib/auth";
 import { getPublicFeatures } from "@/services/admin.service";
@@ -10,6 +11,7 @@ import { exploreProducts } from "@/services/product.service";
 import { getSubscriptionPrices } from "@/services/subscription.service";
 import { formatFcfa } from "@/lib/money";
 import { getImageUrl } from "@/lib/images";
+import JaaymaAnimatedLogo from "@/components/JaaymaAnimatedLogo";
 
 export const metadata = {
   title: "Jaaymaa — Ta boutique en ligne, en un lien",
@@ -61,7 +63,7 @@ function Wordmark({ color = "#0F1E3D", size = 1 }: { color?: string; size?: numb
   );
 }
 
-export default async function LandingPage() {
+async function LandingContent() {
   const [sellerId, explorerEnabled, productResults, subscriptionPrices] = await Promise.all([
     getCurrentSellerId(),
     getPublicFeatures().then(({ explorerEnabled }) => explorerEnabled).catch(() => true),
@@ -86,9 +88,8 @@ export default async function LandingPage() {
             className="w-full px-5 pb-2 flex items-center justify-between max-w-2xl mx-auto"
             style={{ paddingTop: "calc(1.25rem + env(safe-area-inset-top))" }}
           >
-            <div className="flex items-center gap-2.5">
-              <LogoMark size={30} />
-              <Wordmark color="#fff" size={0.28} />
+            <div className="flex items-center">
+              <JaaymaAnimatedLogo variant="home" height={30} />
             </div>
 
             {sellerId ? (
@@ -472,9 +473,8 @@ export default async function LandingPage() {
         {/* ─── TOP NAVBAR ─── */}
         <header className="relative z-20 w-full">
           <nav className="mx-auto flex max-w-[1280px] items-center justify-between px-12 pt-7 pb-4">
-            <Link href="/" className="flex items-center gap-3 shrink-0">
-              <LogoMark size={34} />
-              <Wordmark color="#fff" size={0.31} />
+            <Link href="/" className="flex items-center shrink-0">
+              <JaaymaAnimatedLogo variant="home" height={34} />
             </Link>
 
             <div className="flex items-center gap-9 text-[17px] font-semibold text-white">
@@ -1087,5 +1087,13 @@ export default async function LandingPage() {
         </footer>
       </div>
     </>
+  );
+}
+
+export default function LandingPage() {
+  return (
+    <Suspense fallback={null}>
+      <LandingContent />
+    </Suspense>
   );
 }

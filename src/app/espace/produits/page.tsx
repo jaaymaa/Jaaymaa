@@ -6,7 +6,7 @@ import { getEffectivePlan, getProductLimit } from "@/lib/plans";
 import { getImageUrl } from "@/lib/images";
 import { listProductsByShop } from "@/services/product.service";
 import { Package, Plus, Lightbulb } from "lucide-react";
-import DeleteProductButton from "./DeleteProductButton";
+import DeleteProductButton, { ProductsMobile } from "./DeleteProductButton";
 import DuplicateProductButton from "./DuplicateProductButton";
 
 export const metadata = {
@@ -37,6 +37,11 @@ export default async function ProduitsPage() {
     const img = product.imageUrl ?? product.images?.[0]?.url;
     if (img) imageUrls[product.id] = getImageUrl(img) || img;
   }
+  const archivedImageUrls: Record<string, string> = {};
+  for (const product of archivedProducts) {
+    const img = product.imageUrl ?? product.images?.[0]?.url;
+    if (img) archivedImageUrls[product.id] = getImageUrl(img) || img;
+  }
 
   const activeCount = shopProducts.filter((p) => p.isActive).length;
   const effectivePlan = getEffectivePlan(shop.plan, shop.planExpiresAt);
@@ -44,7 +49,28 @@ export default async function ProduitsPage() {
   const isLimitReached = activeCount >= limit;
 
   return (
-    <div className="mx-auto max-w-xl p-5 md:max-w-6xl md:px-8 md:py-7 xl:max-w-[1400px]">
+    <>
+      <ProductsMobile
+        products={shopProducts.map((product) => ({
+          id: product.id,
+          name: product.name,
+          price: product.price,
+          stock: product.stock ?? 0,
+          isActive: Boolean(product.isActive),
+          imageUrl: imageUrls[product.id] ?? null,
+        }))}
+        archivedProducts={archivedProducts.map((product) => ({
+          id: product.id,
+          name: product.name,
+          price: product.price,
+          stock: product.stock ?? 0,
+          isActive: false,
+          imageUrl: archivedImageUrls[product.id] ?? null,
+        }))}
+        limit={limit}
+        plan={effectivePlan}
+      />
+      <div className="hidden mx-auto max-w-xl p-5 md:block md:max-w-6xl md:px-8 md:py-7 xl:max-w-[1400px]">
       {/*  HEADER  */}
       <div className="flex items-end justify-between mb-6">
         <div>
@@ -261,5 +287,6 @@ export default async function ProduitsPage() {
         </section>
       )}
     </div>
+    </>
   );
 }

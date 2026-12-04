@@ -40,14 +40,6 @@ async function isMaintenanceEnabled(request: NextRequest) {
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Product details open in the shop catalog modal, so old shared URLs return to the shop.
-  const productDetailMatch = pathname.match(/^\/([^/.]+)\/produit\/[^/]+\/?$/);
-  if (productDetailMatch) {
-    const url = request.nextUrl.clone();
-    url.pathname = `/${productDetailMatch[1]}`;
-    return NextResponse.redirect(url, 307);
-  }
-
   // Protect the /espace and /admin routes and all sub-routes
   if (pathname.startsWith("/espace") || pathname.startsWith("/admin")) {
     const sessionToken = request.cookies.get(SESSION_COOKIE)?.value;
@@ -134,7 +126,7 @@ export async function middleware(request: NextRequest) {
 
   const firstSegment = pathname.split("/").filter(Boolean)[0] || "";
   const isPublicShopPage =
-    /^\/[^/.]+$/.test(pathname) &&
+    /^\/[^/.]+(?:\/produit\/[^/]+)?$/.test(pathname) &&
     ![
       "espace",
       "admin",

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct AdminLoginView: View {
     @EnvironmentObject private var session: AdminSessionStore
+    var onSignedIn: () -> Void = {}
     @State private var phone = ""
     @State private var password = ""
     @State private var message: String?
@@ -96,6 +97,7 @@ struct AdminLoginView: View {
         Task {
             do {
                 try await session.signIn(phone: phone, password: password)
+                onSignedIn()
             } catch {
                 message = error.localizedDescription
             }

@@ -4,8 +4,9 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { ArrowLeft, ArrowRight, Home, Compass, Store, MapPin } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, MapPin, Search, SlidersHorizontal } from "lucide-react";
 import { JaaymaLoader } from "@/components/JaaymaLoader";
+import JaaymaAnimatedLogo from "@/components/JaaymaAnimatedLogo";
 import { getImageUrl } from "@/lib/images";
 import ProductImageFrame, { WAX_PATTERNS } from "@/components/ProductImageFrame";
 import PriceDisplay from "@/components/PriceDisplay";
@@ -250,6 +251,7 @@ export default function ExplorerFeed({
   const [isLoading, setIsLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<ExploreItem | null>(null);
+  const [mobileCategoryOpen, setMobileCategoryOpen] = useState(false);
   const closeSelectedProduct = useCallback(() => setSelectedProduct(null), []);
   const spotlightShop = view === "shops" ? shops[0] : products[0]?.shop ?? shops[0];
   const spotlightProduct = view === "products" ? products[0] : undefined;
@@ -354,37 +356,21 @@ export default function ExplorerFeed({
     loadResults({ view, category: selectedCat, query, page: targetPage });
 
   const openProduct = (item: ExploreItem) => {
+    if (typeof window !== "undefined" && window.innerWidth >= 768) {
+      router.push(`/${item.shop.slug}/produit/${encodeURIComponent(item.product.id)}`);
+      return;
+    }
     setSelectedProduct(item);
     void router.prefetch(`/${item.shop.slug}?product=${encodeURIComponent(item.product.id)}`);
   };
 
   return (
-    <div className="min-h-screen bg-[#FFC83D] pb-24 sm:pb-24 md:pb-16">
+    <div className="min-h-screen bg-[#FFC83D] pb-12 md:pb-16">
       {/* ─── DESKTOP HEADER (Identique au design jaayma-desktop.svg - 02 Explorer) ─── */}
       <header className="hidden w-full bg-[#FFC83D] md:block">
         <nav className="mx-auto flex max-w-[1200px] items-center justify-between px-10 py-4">
-          <Link href="/" className="flex items-center gap-3">
-            <svg width={34} height={34} viewBox="0 0 120 120" fill="none">
-              <path d="M38 4H82A34 34 0 0 1 116 38V82A34 34 0 0 1 82 116H10A6 6 0 0 1 4 110V38A34 34 0 0 1 38 4Z" fill="#0F1E3D" />
-              <path d="M64 46V76C64 90 57 97 44 97" stroke="#FFC83D" strokeWidth="12" strokeLinecap="round" fill="none" />
-              <circle cx="64" cy="28" r="7.5" fill="#C8265A" />
-            </svg>
-            <svg width={136} height={28} viewBox="0 0 440 88" fill="none">
-              <g stroke="#0F1E3D" strokeWidth="10" fill="none" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M22 20V64C22 78 16 84 8 84" />
-                <circle cx="66" cy="40" r="20" />
-                <path d="M86 20V60" />
-                <circle cx="130" cy="40" r="20" />
-                <path d="M150 20V60" />
-                <path d="M174 20V40A18 18 0 0 0 210 40M210 20V64C210 78 204 84 196 84" />
-                <path d="M234 20V60M234 33A13 13 0 0 1 260 33V60M260 33A13 13 0 0 1 286 33V60" />
-                <circle cx="330" cy="40" r="20" />
-                <path d="M350 20V60" />
-                <circle cx="390" cy="40" r="20" />
-                <path d="M410 20V60" />
-              </g>
-              <circle cx="22" cy="4" r="6.5" fill="#C8265A" />
-            </svg>
+          <Link href="/" className="flex items-center shrink-0">
+            <JaaymaAnimatedLogo variant="explorer" height={34} />
           </Link>
 
           <div className="flex items-center gap-8 text-sm font-semibold text-[#46536F]">
@@ -521,48 +507,32 @@ export default function ExplorerFeed({
         </div>
       </section>
 
-      {/* ─── MOBILE HEADER (inchangé pour le mode mobile) ─── */}
+      {/* ─── MOBILE HEADER (Allégé selon maquette, couleurs Jaaymaa) ─── */}
       <div className="md:hidden">
-        <div className="mx-auto flex max-w-2xl items-center justify-between px-5 pt-5">
-          <Link
-            href="/"
-            prefetch={true}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border-[2px] border-ink bg-white font-black text-xs text-ink shadow-[2.5px_2.5px_0_#0F1E3D] active:scale-95 transition-all"
-            aria-label="Retour à l'accueil Jaaymaa"
-          >
-            <ArrowLeft size={16} strokeWidth={2.5} />
-            <span>Accueil</span>
-          </Link>
+        <div className="mx-auto max-w-2xl px-4 pt-4">
+          {/* Logo en haut à gauche sans surcharge */}
+          <div className="mb-3 flex items-center justify-between">
+            <Link
+              href="/"
+              prefetch={true}
+              className="inline-flex items-center active:scale-95 transition-transform"
+              aria-label="Accueil Jaaymaa"
+            >
+              <JaaymaAnimatedLogo variant="explorer" height={30} />
+            </Link>
+          </div>
 
-          <Link href="/" prefetch={true} className="flex items-center gap-2 active:scale-95 transition-transform" aria-label="Accueil Jaaymaa">
-            <svg width="28" height="28" viewBox="0 0 120 120" fill="none">
-              <path d="M38 4H82A34 34 0 0 1 116 38V82A34 34 0 0 1 82 116H10A6 6 0 0 1 4 110V38A34 34 0 0 1 38 4Z" fill="#0F1E3D" />
-              <path d="M64 46V76C64 90 57 97 44 97" stroke="#FFC83D" strokeWidth="12" strokeLinecap="round" fill="none" />
-              <circle cx="64" cy="28" r="7.5" fill="#C8265A" />
-            </svg>
-            <span className="font-bricolage font-black text-ink text-lg tracking-tight">Jaaymaa</span>
-          </Link>
-
-          <Link
-            href={accountHref}
-            prefetch={true}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border-[2px] border-ink bg-[#0F1E3D] text-[#FFC83D] text-xs font-black shadow-[2.5px_2.5px_0_#0F1E3D] active:scale-95 transition-all"
-          >
-            <Store size={14} />
-            <span>{isSellerLoggedIn ? "Mon espace" : "Vendre"}</span>
-          </Link>
-        </div>
-
-        <div className="mx-auto max-w-2xl px-5 pt-4">
-          <div className="mb-3">
-            <h1 className="font-bricolage font-black text-2xl tracking-tight text-ink sm:text-3xl">
+          {/* Titre + sous-titre */}
+          <div className="mb-3.5">
+            <h1 className="font-bricolage text-[28px] font-black leading-none tracking-tight text-[#0F1E3D]">
               Explorer
             </h1>
-            <p className="text-xs font-semibold text-[#0F1E3D]/70 mt-0.5">
-              Trouve tes produits et boutiques préférés au Sénégal
+            <p className="mt-1 text-xs font-semibold text-[#0F1E3D]/75">
+              Produits et boutiques préférés au Sénégal
             </p>
           </div>
 
+          {/* Barre de recherche avec bouton filtre circulaire à droite */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -571,13 +541,10 @@ export default function ExplorerFeed({
             }}
             className="mb-3.5"
           >
-            <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-full border-[2px] border-ink bg-white shadow-[3px_3px_0_#0F1E3D]">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0F1E3D" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="11" cy="11" r="6.5" />
-                <path d="M16 16l5 5" />
-              </svg>
+            <div className="flex items-center gap-2 rounded-full border-[2px] border-[#0F1E3D] bg-[#FFFBF2] p-1.5 pl-4 shadow-[2.5px_2.5px_0_#0F1E3D]">
+              <Search size={17} strokeWidth={2.4} className="shrink-0 text-[#0F1E3D]/60" />
               <input
-                type="text"
+                type="search"
                 name="q"
                 value={query}
                 onChange={(e) => {
@@ -588,62 +555,124 @@ export default function ExplorerFeed({
                     loadResults({ view, category: selectedCat, query: nextQuery, page: 1 });
                   }, 400);
                 }}
-                placeholder={view === "shops" ? "Boutique" : "Produit"}
-                className="min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none placeholder:text-[#3F4B69]/50"
-                style={{ color: "#0F1E3D" }}
+                placeholder={view === "shops" ? "Rechercher une boutique..." : "Rechercher un produit..."}
+                className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-[#0F1E3D] outline-none placeholder:text-[#3F4B69]/55"
               />
               <button
-                type="submit"
-                disabled={isLoading}
-                className="shrink-0 rounded-full border-2 border-ink bg-[#FFC83D] text-[#0F1E3D] shadow-[1.5px_1.5px_0_#0F1E3D] px-3.5 py-1.5 text-xs font-black active:scale-95 transition-transform"
+                type="button"
+                aria-label="Filtrer par catégorie"
+                aria-expanded={mobileCategoryOpen}
+                onClick={() => setMobileCategoryOpen((open) => !open)}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#0F1E3D] bg-[#0F1E3D] text-[#FFC83D] transition-transform active:scale-95"
               >
-                {isLoading ? <JaaymaLoader variant="mini-ink" size={20} /> : "OK"}
+                {isLoading ? (
+                  <JaaymaLoader variant="mini" size={18} />
+                ) : (
+                  <SlidersHorizontal size={16} strokeWidth={2.4} />
+                )}
               </button>
             </div>
           </form>
 
-          {/* Tab mobile */}
-          <div className="mb-3.5 grid grid-cols-2 gap-1.5 rounded-full border-[2px] border-ink bg-[#0F1E3D] p-1">
+          {/* Onglets soulignés : Produits | Boutiques */}
+          <div className="mb-3 flex items-center gap-6 border-b border-[#0F1E3D]/15">
             {(["products", "shops"] as const).map((item) => {
               const active = view === item;
               return (
                 <button
                   key={item}
                   type="button"
-                  onClick={() => handleViewChange(item)}
-                  className={`rounded-full py-1.5 text-xs font-black transition-all ${
-                    active ? "bg-[#FFC83D] text-[#0F1E3D]" : "bg-transparent text-white/80"
+                  onClick={() => {
+                    setMobileCategoryOpen(false);
+                    handleViewChange(item);
+                  }}
+                  className={`relative pb-2.5 font-bricolage text-sm transition-colors ${
+                    active
+                      ? "font-black text-[#0F1E3D]"
+                      : "font-bold text-[#0F1E3D]/55 hover:text-[#0F1E3D]/80"
                   }`}
                 >
                   {item === "products" ? "Produits" : "Boutiques"}
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 bottom-0 h-[3px] rounded-full bg-[#0F1E3D]"
+                    />
+                  )}
                 </button>
               );
             })}
           </div>
 
-          {/* Catégories scrollables */}
-          <div className="mb-4 flex flex-wrap justify-center gap-2 pb-2">
-            {CATEGORIES.map((cat) => {
-              const isSelected = selectedCat === cat;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => handleCategoryClick(cat)}
-                  className={`shrink-0 text-xs font-bold px-3.5 py-1.5 rounded-full border-[2px] border-ink ${
-                    isSelected ? "bg-[#0F1E3D] text-[#FFC83D]" : "bg-white/80 text-ink"
-                  }`}
-                >
-                  {cat}
-                </button>
-              );
-            })}
+          {/* Barre filtre catégorie déroulante + compteur */}
+          <div className="relative mb-4 flex items-center justify-between gap-3">
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setMobileCategoryOpen((open) => !open)}
+                aria-expanded={mobileCategoryOpen}
+                aria-haspopup="listbox"
+                className="inline-flex items-center gap-2 rounded-full border-[2px] border-[#0F1E3D] bg-[#FFFBF2] px-3.5 py-1.5 text-xs font-black text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] transition-transform active:scale-95"
+              >
+                <span>{selectedCat}</span>
+                <ChevronDown
+                  size={15}
+                  strokeWidth={2.6}
+                  className={`transition-transform duration-200 ${mobileCategoryOpen ? "rotate-180" : ""}`}
+                />
+              </button>
+
+              {mobileCategoryOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40 bg-[#0F1E3D]/35 backdrop-blur-[1px]"
+                    onClick={() => setMobileCategoryOpen(false)}
+                    aria-hidden="true"
+                  />
+                  <div
+                    role="listbox"
+                    aria-label="Catégories"
+                    className="absolute left-0 top-[calc(100%+8px)] z-50 w-56 overflow-hidden rounded-2xl border-[2px] border-[#0F1E3D] bg-[#FFFBF2] p-1.5 shadow-[4px_4px_0_#0F1E3D]"
+                  >
+                    {CATEGORIES.map((cat) => {
+                      const isSelected = selectedCat === cat;
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          role="option"
+                          aria-selected={isSelected}
+                          onClick={() => {
+                            setMobileCategoryOpen(false);
+                            handleCategoryClick(cat);
+                          }}
+                          className={`flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs transition-colors ${
+                            isSelected
+                              ? "bg-[#FFC83D]/55 font-black text-[#0F1E3D]"
+                              : "font-bold text-[#0F1E3D]/80 hover:bg-[#FFC83D]/25"
+                          }`}
+                        >
+                          <span>{cat}</span>
+                          {isSelected && <Check size={15} strokeWidth={2.8} className="text-[#0F1E3D]" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
+
+            <span className="text-xs font-bold text-[#0F1E3D]/70">
+              {view === "products"
+                ? `${products.length} produit${products.length > 1 ? "s" : ""}`
+                : `${shops.length} boutique${shops.length > 1 ? "s" : ""}`}
+            </span>
           </div>
         </div>
       </div>
 
       {/* ─── MAIN FEED (Desktop & Mobile) ─── */}
-      <main className="mx-auto max-w-2xl px-5 md:max-w-[1200px] md:px-10 md:pt-8">
+      <main className="mx-auto max-w-2xl px-4 md:max-w-[1200px] md:px-10 md:pt-8">
         {/* Desktop Feed Header with View Switcher */}
         <div className="mb-6 hidden items-center justify-between gap-4 md:flex">
           <div>
@@ -678,26 +707,6 @@ export default function ExplorerFeed({
                 Boutiques
               </button>
             </div>
-          </div>
-        </div>
-
-        {/* Mobile Feed Header */}
-        <div className="mb-6 flex items-center justify-between md:hidden">
-          {(view === "shops" || selectedCat !== "Tous" || query) && (
-            <h2 className="font-bricolage font-black text-2xl tracking-tight text-[#0F1E3D]">
-              {view === "shops"
-                ? query ? `Boutiques pour « ${query} »` : "Boutiques"
-                : selectedCat !== "Tous" ? selectedCat : `Résultats pour « ${query} »`}
-            </h2>
-          )}
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => handleViewChange(view === "shops" ? "products" : "shops")}
-              className="text-sm font-bold text-[#0F1E3D] hover:underline"
-            >
-              {view === "shops" ? "Voir les produits →" : "Voir toutes les boutiques →"}
-            </button>
           </div>
         </div>
 
@@ -1076,45 +1085,6 @@ export default function ExplorerFeed({
           </Link>
         </div>
       </main>
-
-      {/* Bottom nav compacte inspirée de l'espace */}
-      <nav
-        aria-label="Navigation principale"
-        className="fixed inset-x-0 bottom-0 z-50 bg-gradient-to-t from-[#FFC83D] via-[#FFC83D]/95 to-transparent px-3 pt-1 md:hidden"
-        style={{ paddingBottom: "max(0.25rem, calc(env(safe-area-inset-bottom) * 0.4))" }}
-      >
-        <div className="mx-auto flex max-w-md items-center justify-between rounded-full border-[2.5px] border-ink bg-[#FFFBF2] p-1 text-ink shadow-[3px_3px_0_#0F1E3D]">
-          {/* Accueil */}
-          <Link
-            href="/"
-            prefetch={true}
-            aria-label="Accueil"
-            className="flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-[#65708A] hover:bg-white hover:text-ink transition-colors active:scale-95"
-          >
-            <Home size={18} strokeWidth={2.4} />
-            <span className="font-bricolage text-[11px] font-bold leading-none">Accueil</span>
-          </Link>
-
-          {/* Explorer (actif) */}
-          <div
-            className="flex items-center justify-center gap-1.5 rounded-full border-2 border-ink bg-sun px-3.5 py-1.5 text-ink shadow-[2px_2px_0_#0F1E3D]"
-          >
-            <Compass size={18} strokeWidth={2.6} />
-            <span className="font-bricolage text-[11px] font-black leading-none whitespace-nowrap">Explorer</span>
-          </div>
-
-          {/* Vendre */}
-          <Link
-            href={accountHref}
-            prefetch={true}
-            aria-label={isSellerLoggedIn ? "Mon espace vendeur" : "Vendre"}
-            className="flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-[#65708A] hover:bg-white hover:text-ink transition-colors active:scale-95"
-          >
-            <Store size={18} strokeWidth={2.4} />
-            <span className="font-bricolage text-[11px] font-bold leading-none">{isSellerLoggedIn ? "Espace" : "Vendre"}</span>
-          </Link>
-        </div>
-      </nav>
     </div>
   );
 }

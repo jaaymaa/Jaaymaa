@@ -260,6 +260,21 @@ export const pushSubscriptions = sqliteTable(
   ]
 );
 
+export const nativePushTokens = sqliteTable(
+  "native_push_tokens",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    token: text("token").notNull().unique(),
+    environment: text("environment").notNull().default("production"),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [index("idx_native_push_tokens_user_id").on(table.userId)]
+);
+
 export const adminBroadcasts = sqliteTable(
   "admin_broadcasts",
   {
@@ -284,6 +299,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   shops: many(shops),
   sessions: many(sessions),
   pushSubscriptions: many(pushSubscriptions),
+  nativePushTokens: many(nativePushTokens),
 }));
 
 export const sessionsRelations = relations(sessions, ({ one }) => ({
@@ -349,6 +365,13 @@ export const subscriptionPaymentsRelations = relations(subscriptionPayments, ({ 
 export const pushSubscriptionsRelations = relations(pushSubscriptions, ({ one }) => ({
   user: one(users, {
     fields: [pushSubscriptions.userId],
+    references: [users.id],
+  }),
+}));
+
+export const nativePushTokensRelations = relations(nativePushTokens, ({ one }) => ({
+  user: one(users, {
+    fields: [nativePushTokens.userId],
     references: [users.id],
   }),
 }));

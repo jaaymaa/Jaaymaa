@@ -1,10 +1,12 @@
 workflows:
   ios-admin-sideload:
-    name: Jaaymaa Admin · IPA pour Sideloadly
+    name: Jaaymaa Admin · IPA non signée pour SideStore
     max_build_duration: 60
     instance_type: mac_mini_m2
     environment:
       xcode: "27.1"
+      groups:
+        - github_release
     scripts:
       - name: Generate the Xcode project
         script: |
@@ -13,31 +15,136 @@ workflows:
           fi
           cd "$CM_BUILD_DIR/ios"
           xcodegen generate --spec project.yml
-      - name: Build for physical iPhone without signing
+      - name: Build Release for iPhone without signing
         script: |
           set -euo pipefail
           xcodebuild \
             -project "$CM_BUILD_DIR/ios/JaaymaaAdmin.xcodeproj" \
             -scheme JaaymaaAdmin \
             -sdk iphoneos \
-            -configuration Debug \
+            -configuration Release \
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$CM_BUILD_DIR/build/ios-device" \
             CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS= \
             build
-      - name: Package unsigned IPA for Sideloadly
+      - name: Package unsigned IPA for SideStore
         script: |
           set -euo pipefail
-          APP_PATH="$CM_BUILD_DIR/build/ios-device/Build/Products/Debug-iphoneos/JaaymaaAdmin.app"
+          APP_PATH="$CM_BUILD_DIR/build/ios-device/Build/Products/Release-iphoneos/JaaymaaAdmin.app"
+          IPA_PATH="$CM_BUILD_DIR/build/JaaymaaAdmin.ipa"
           test -d "$APP_PATH"
+          rm -rf "$CM_BUILD_DIR/build/ipa"
           mkdir -p "$CM_BUILD_DIR/build/ipa/Payload"
           ditto "$APP_PATH" "$CM_BUILD_DIR/build/ipa/Payload/JaaymaaAdmin.app"
           cd "$CM_BUILD_DIR/build/ipa"
-          ditto -c -k --sequesterRsrc --keepParent Payload "$CM_BUILD_DIR/build/JaaymaaAdmin-sideload.ipa"
-          unzip -Z1 "$CM_BUILD_DIR/build/JaaymaaAdmin-sideload.ipa" | grep -q '^Payload/JaaymaaAdmin.app/Info.plist$'
+          ditto -c -k --sequesterRsrc --keepParent Payload "$IPA_PATH"
+          unzip -Z1 "$IPA_PATH" | grep -q '^Payload/JaaymaaAdmin.app/Info.plist$'
+          if unzip -Z1 "$IPA_PATH" | grep -Eq '^Payload/JaaymaaAdmin.app/(_CodeSignature/|embedded.mobileprovision$)'; then
+            echo "The IPA unexpectedly contains a signature or provisioning profile."
+            exit 1
+          fi
+      - name: Publish or replace the latest GitHub release IPA
+        script: |
+          #!/bin/bash
+          set -euo pipefail
+          : "${GITHUB_TOKEN:?Add GITHUB_TOKEN as a secret in Codemagic's github_release group}"
+
+          OWNER="jaaymaa"
+          REPOSITORY="Jaaymaa"
+          RELEASE_TAG="latest"
+          ASSET_NAME="JaaymaaAdmin.ipa"
+          API_URL="https://api.github.com/repos/${OWNER}/${REPOSITORY}"
+          IPA_PATH="$CM_BUILD_DIR/build/${ASSET_NAME}"
+          RESPONSE_FILE="$(mktemp)"
+          PAYLOAD_FILE="$(mktemp)"
+          trap 'rm -f "$RESPONSE_FILE" "$PAYLOAD_FILE"' EXIT
+          test -f "$IPA_PATH"
+
+          api_request() {
+            local output_file="$1"
+            shift
+            curl --silent --show-error --output "$output_file" --write-out '%{http_code}' \
+              -H 'Accept: application/vnd.github+json' \
+              -H 'Content-Type: application/json' \
+              -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+              -H 'X-GitHub-Api-Version: 2026-03-10' \
+              "$@"
+          }
+
+          RELEASE_BODY="IPA non signée SideStore · build ${BUILD_NUMBER:-unknown} · commit ${CM_COMMIT:-unknown}"
+          export RELEASE_TAG RELEASE_BODY
+          python3 - <<'PY' > "$PAYLOAD_FILE"
+          import json, os
+          print(json.dumps({
+              "tag_name": os.environ["RELEASE_TAG"],
+              "target_commitish": os.environ.get("CM_COMMIT", "main"),
+              "name": os.environ["RELEASE_TAG"],
+              "body": os.environ["RELEASE_BODY"],
+              "draft": False,
+              "prerelease": False,
+              "make_latest": "true",
+          }))
+          PY
+
+          STATUS="$(api_request "$RESPONSE_FILE" "$API_URL/releases/tags/$RELEASE_TAG")"
+          if [[ "$STATUS" == "404" ]]; then
+            STATUS="$(api_request "$RESPONSE_FILE" -X POST --data-binary "@$PAYLOAD_FILE" "$API_URL/releases")"
+            if [[ "$STATUS" != "201" ]]; then
+              cat "$RESPONSE_FILE"
+              echo "GitHub could not create the latest release (HTTP $STATUS)."
+              exit 1
+            fi
+          elif [[ "$STATUS" == "200" ]]; then
+            RELEASE_ID="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])' < "$RESPONSE_FILE")"
+            STATUS="$(api_request "$RESPONSE_FILE" -X PATCH --data-binary "@$PAYLOAD_FILE" "$API_URL/releases/$RELEASE_ID")"
+            if [[ "$STATUS" != "200" ]]; then
+              cat "$RESPONSE_FILE"
+              echo "GitHub could not update the latest release (HTTP $STATUS)."
+              exit 1
+            fi
+          else
+            cat "$RESPONSE_FILE"
+            echo "GitHub could not look up the latest release (HTTP $STATUS)."
+            exit 1
+          fi
+
+          RELEASE_ID="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])' < "$RESPONSE_FILE")"
+          STATUS="$(api_request "$RESPONSE_FILE" "$API_URL/releases/$RELEASE_ID/assets?per_page=100")"
+          if [[ "$STATUS" != "200" ]]; then
+            cat "$RESPONSE_FILE"
+            echo "GitHub could not list release assets (HTTP $STATUS)."
+            exit 1
+          fi
+
+          ASSET_ID="$(ASSET_NAME="$ASSET_NAME" python3 -c 'import json,os,sys; assets=json.load(sys.stdin); print(next((asset["id"] for asset in assets if asset["name"] == os.environ["ASSET_NAME"]), ""))' < "$RESPONSE_FILE")"
+          if [[ -n "$ASSET_ID" ]]; then
+            STATUS="$(api_request "$RESPONSE_FILE" -X DELETE "$API_URL/releases/assets/$ASSET_ID")"
+            if [[ "$STATUS" != "204" ]]; then
+              cat "$RESPONSE_FILE"
+              echo "GitHub could not remove the previous IPA asset (HTTP $STATUS)."
+              exit 1
+            fi
+          fi
+
+          STATUS="$(curl --silent --show-error --output "$RESPONSE_FILE" --write-out '%{http_code}' \
+            -X POST \
+            -H 'Accept: application/vnd.github+json' \
+            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            -H 'X-GitHub-Api-Version: 2026-03-10' \
+            -H 'Content-Type: application/octet-stream' \
+            --data-binary "@$IPA_PATH" \
+            "https://uploads.github.com/repos/${OWNER}/${REPOSITORY}/releases/${RELEASE_ID}/assets?name=${ASSET_NAME}")"
+          if [[ "$STATUS" != "201" ]]; then
+            cat "$RESPONSE_FILE"
+            echo "GitHub could not upload the IPA asset (HTTP $STATUS)."
+            exit 1
+          fi
+          echo "Published https://github.com/${OWNER}/${REPOSITORY}/releases/latest/download/${ASSET_NAME}"
     artifacts:
-      - build/*.ipa
-      - build/JaaymaaAdmin-sideload.ipa
+      - build/JaaymaaAdmin.ipa
       - /tmp/xcodebuild_logs/*.log
 
   ios-admin-simulator:

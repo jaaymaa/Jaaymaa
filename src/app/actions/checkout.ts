@@ -3,6 +3,7 @@
 import { normalizePhone } from "@/lib/phone";
 import { createOrder as createOrderService } from "@/services/order.service";
 import { sendOrderPushNotification } from "@/services/notification.service";
+import { sendNativeOrderPushNotification } from "@/services/native-push.service";
 import { headers } from "next/headers";
 import { checkOrderRateLimitDistributed, extractClientIpFromHeaders } from "@/lib/rate-limit";
 
@@ -85,7 +86,10 @@ export async function createOrder(data: CheckoutData) {
     });
 
     if (order.shop?.ownerId) {
-      await sendOrderPushNotification(order.shop.ownerId, order.id, order);
+      await Promise.all([
+        sendOrderPushNotification(order.shop.ownerId, order.id, order),
+        sendNativeOrderPushNotification(order.shop.ownerId, order.id, order),
+      ]);
     }
 
     return {

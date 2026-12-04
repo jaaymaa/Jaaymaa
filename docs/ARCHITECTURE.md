@@ -1,7 +1,7 @@
 # Architecture Jaayma.sn
 
 > Document vivant — mis à jour à chaque changement d'architecture significatif.
-> Dernière mise à jour : Phase 0 Audit (novembre 2026)
+> Dernière mise à jour : notifications natives iOS (décembre 2026)
 
 ---
 
@@ -52,7 +52,7 @@ Elle tourne entièrement sur **Cloudflare Workers** via `@opennextjs/cloudflare`
 │  ├── /uploads/*      — Génération signed URLs Neon Storage       │
 │  ├── /subscriptions/*— Paiements Wave/OM                         │
 │  ├── /admin/*        — Back-office admin                         │
-│  └── /notifications/*— Push VAPID                                │
+│  └── /notifications/*— Push Web VAPID                             │
 └─────────────────────────────────────────────────────────────────┘
                          │
                          ▼
@@ -464,3 +464,13 @@ CREATE TABLE shop_visits (
 - Déclenchement : `*/5 * * * *`
 - Action : ping `${API_BASE_URL}/health` pour garder le Hugging Face Space actif (évite le cold start)
 - **À supprimer en Phase 2** quand le backend D1 local remplace le backend externe
+
+---
+
+## 11. Notifications natives iOS (ajout décembre 2026)
+
+- Le vendeur autorise les alertes depuis l’onglet **Compte** de l’app iOS. L’app lit le cookie `jaay_session` de son `WKWebsiteDataStore` et envoie le jeton APNs à `POST /api/notifications/native`.
+- Le Worker valide la session et rattache le jeton à l’utilisateur vendeur dans `native_push_tokens`. Le jeton est déplacé vers le compte courant si le vendeur change de compte sur le même iPhone.
+- À la création d’une commande, le serveur envoie en parallèle l’alerte Web Push VAPID existante et l’alerte APNs native, avec un lien vers `/espace/commandes/{orderId}`.
+- Le service APNs utilise une clé `.p8` et les secrets Worker `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_AUTH_KEY` et `APNS_TOPIC`. Le bundle id attendu est `sn.jaayma.admin`.
+- La migration `drizzle/migrations/0005_native_push_tokens.sql` doit être appliquée sur D1. L’app doit aussi être signée avec un profil Apple qui inclut Push Notifications; les builds Debug utilisent APNs sandbox et les builds Release utilisent la production.

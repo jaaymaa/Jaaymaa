@@ -211,6 +211,37 @@ export async function deleteProduct(id: string) {
   }
 }
 
+export async function setProductActiveState(
+  id: string,
+  isActive: boolean
+): Promise<{ error?: string; success?: boolean }> {
+  const sellerId = await getCurrentSellerId();
+  if (!sellerId) return { error: "Non autorisé." };
+
+  try {
+    const ctx = await getCurrentSellerContext();
+    const shop = ctx?.shop ?? (await getShopByOwner(sellerId));
+    if (!shop) return { error: "Boutique introuvable." };
+
+    const product = await getProductById(id);
+    if (!product || product.shopId !== shop.id || product.status === "ARCHIVED") {
+      return { error: "Produit introuvable." };
+    }
+
+    await updateProductService(id, { status: isActive ? "ACTIVE" : "DRAFT" }, sellerId);
+    updateTag("products");
+    revalidatePath("/espace", "layout");
+    revalidatePath("/espace/produits");
+    revalidatePath("/explorer");
+    revalidatePath(`/${shop.slug}`);
+    return { success: true };
+  } catch (error) {
+    return {
+      error: error instanceof Error ? error.message : "Impossible de modifier la visibilité du produit.",
+    };
+  }
+}
+
 export async function duplicateProduct(id: string): Promise<{ error?: string; success?: boolean; productId?: string }> {
   const sellerId = await getCurrentSellerId();
   if (!sellerId) return { error: "Non autorisé." };

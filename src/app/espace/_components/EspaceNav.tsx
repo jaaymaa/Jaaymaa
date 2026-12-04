@@ -60,10 +60,10 @@ const NAV = [
   },
 ];
 
-function LogoMark({ size = 34 }: { size?: number }) {
+function LogoMark({ size = 34, plain = false }: { size?: number; plain?: boolean }) {
   return (
     <span
-      className="flex shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-sun"
+      className={`flex shrink-0 items-center justify-center bg-sun ${plain ? "rounded-md" : "rounded-xl border-2 border-ink"}`}
       style={{ width: size, height: size }}
       aria-hidden="true"
     >
@@ -172,18 +172,15 @@ export default function EspaceNav() {
         </div>
       </aside>
 
-      <header
-        className="sticky top-2 z-40 mx-auto max-w-5xl px-3 md:hidden"
-        style={{ top: "calc(0.5rem + env(safe-area-inset-top))" }}
-      >
-        <div className="flex items-center justify-between rounded-full border-[2.5px] border-ink bg-[#FFFBF2] px-3 py-2.5 text-ink shadow-[3px_3px_0_#0F1E3D]">
+      <header className="sticky top-0 z-40 w-full bg-[#F0EDE8] px-4 pb-1 pt-[calc(0.5rem+env(safe-area-inset-top))] text-ink md:hidden">
+        <div className="flex items-center justify-between py-1">
           <Link
             href="/"
             prefetch={true}
             aria-label="Accueil du site Jaaymaa"
             className="flex min-w-0 items-center gap-2.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8265A]"
           >
-            <LogoMark size={32} />
+            <LogoMark size={29} plain />
             <span className="min-w-0">
               <span className="block truncate font-bricolage text-sm font-black leading-tight">Jaaymaa</span>
               <span className="block truncate text-[10px] font-semibold text-[#65708A]">Espace vendeur</span>
@@ -193,7 +190,7 @@ export default function EspaceNav() {
             <button
               type="button"
               onClick={() => setShowLogoutModal(true)}
-              className="rounded-full border-2 border-ink px-2.5 py-1.5 text-[10px] font-black text-[#3F4B69] transition-colors hover:bg-[#F6C3D2]"
+              className="rounded-full border border-[#0F1E3D]/10 bg-white px-2.5 py-1.5 text-[10px] font-black text-[#3F4B69] transition-colors hover:bg-[#F6C3D2]"
             >
               Quitter
             </button>
@@ -202,7 +199,7 @@ export default function EspaceNav() {
               prefetch={true}
               aria-label="Paramètres du compte"
               title="Paramètres"
-              className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-ink bg-sun text-ink transition-colors hover:bg-[#FFD766] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8265A]"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#0F1E3D]/10 bg-white transition-colors hover:bg-[#FFD766] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8265A]"
             >
               <Settings size={17} strokeWidth={2.4} aria-hidden="true" />
             </Link>
@@ -263,13 +260,9 @@ export default function EspaceNav() {
       <nav
         aria-label="Navigation espace vendeur"
         className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 pt-2 md:hidden"
-        style={{ paddingBottom: "max(0.25rem, calc(env(safe-area-inset-bottom) * 0.4))" }}
+        style={{ paddingBottom: "max(0.65rem, calc(env(safe-area-inset-bottom) - 1rem))" }}
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0F1E3D] via-[#0F1E3D]/95 to-transparent"
-        />
-        <div className="pointer-events-auto relative mx-auto flex w-full max-w-md items-center justify-between rounded-full border-[2.5px] border-ink bg-[#FFFBF2] p-1 text-ink shadow-[3px_3px_0_#0F1E3D]">
+        <div className="pointer-events-auto relative mx-auto grid min-h-[72px] w-full max-w-md grid-cols-5 items-center gap-1 rounded-[30px] border border-white/55 bg-[#FFFBF2]/85 p-1.5 text-ink shadow-[0_10px_30px_rgba(7,19,46,0.24),inset_0_1px_0_rgba(255,255,255,0.8)] backdrop-blur-2xl">
           {NAV.map((item) => {
             const active = isItemActive(item.href);
             return (
@@ -279,14 +272,18 @@ export default function EspaceNav() {
                 prefetch={true}
                 aria-label={item.name}
                 aria-current={active ? "page" : undefined}
-                className={`flex items-center justify-center gap-1.5 rounded-full transition-colors ${
+                className={`flex min-w-0 min-h-[58px] flex-col items-center justify-center gap-0.5 rounded-[22px] px-1 py-1.5 transition-[background-color,color,transform] duration-200 active:scale-[0.96] ${
                   active
-                    ? "border-2 border-ink bg-sun px-3 py-1.5 text-ink"
-                    : "p-2 text-[#65708A] hover:bg-white hover:text-ink"
+                    ? "bg-sun text-ink shadow-[0_3px_8px_rgba(15,30,61,0.12)]"
+                    : "text-[#65708A] hover:bg-white/70 hover:text-ink"
                 }`}
               >
-                {item.icon}
-                {active && <span className="font-bricolage text-[10px] font-black leading-none whitespace-nowrap">{item.mobileName}</span>}
+                <span className="flex h-[22px] w-[22px] items-center justify-center [&>svg]:!h-[22px] [&>svg]:!w-[22px]">
+                  {item.icon}
+                </span>
+                <span className={`max-w-full truncate font-bricolage text-[9px] leading-none whitespace-nowrap ${active ? "font-black" : "font-semibold"}`}>
+                  {item.mobileName}
+                </span>
               </Link>
             );
           })}

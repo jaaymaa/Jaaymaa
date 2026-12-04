@@ -9,9 +9,11 @@ import { duplicateProduct } from "../../actions/product";
 export default function DuplicateProductButton({
   id,
   name,
+  variant = "icon",
 }: {
   id: string;
   name: string;
+  variant?: "icon" | "menu-item";
 }) {
   const router = useRouter();
   const [isDuplicating, setIsDuplicating] = useState(false);
@@ -44,11 +46,14 @@ export default function DuplicateProductButton({
       type="button"
       onClick={handleDuplicate}
       disabled={isDuplicating}
-      className="p-2 text-[#7A87A5] hover:text-[#0E7C66] hover:bg-[#0E7C66]/10 rounded-xl transition-colors disabled:opacity-50"
+      className={variant === "menu-item"
+        ? "flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-bold text-[#0F1E3D] transition-colors hover:bg-[#F0EDE8] disabled:opacity-50"
+        : "p-2 text-[#7A87A5] hover:text-[#0E7C66] hover:bg-[#0E7C66]/10 rounded-xl transition-colors disabled:opacity-50"}
       title="Dupliquer l'article (brouillon)"
       aria-label={`Dupliquer ${name}`}
     >
-      {isDuplicating ? <JaaymaLoader size={24} /> : <Copy className="w-4 h-4" />}
+      {isDuplicating ? <JaaymaLoader size={20} /> : <Copy className="h-3.5 w-3.5" />}
+      {variant === "menu-item" && <span>Dupliquer</span>}
     </button>
   );
 }

@@ -16,6 +16,7 @@ import { DEFAULT_PRODUCT_IMAGE_KEY, getProductStartingPrice, getProductVariantPr
 import { Video, Play, ShoppingBag } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 /* ─── VideoThumb : capture la 1ère frame via canvas avec fallback video ─── */
 function VideoThumb({ src, className }: { src: string; className?: string }) {
@@ -557,7 +558,8 @@ export default function ProductList({
   themeColor: string;
   lowestDeliveryFee: string;
 }) {
-  const { addItem, items, shopId: cartShopId, clearCart } = useCartStore();
+  const router = useRouter();
+  const { addItem, items, shopId: cartShopId, clearCart, removeItem, updateQuantity } = useCartStore();
   const [modalProduct, setModalProduct] = useState<ProductCard | null>(null);
   const skipNextModalScrollRef = useRef(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -760,34 +762,41 @@ export default function ProductList({
                     const hasVariablePrice = variantOptions.some((option) => option.priceByValue !== undefined);
                     const startingPrice = getProductStartingPrice(product.price, variantOptions);
 
+                    const productHref = `/${shopSlug}/produit/${product.id}`;
+
                     return (
                       <div
                         key={`desktop-${product.id}`}
                         id={`product-desktop-${product.id}`}
-                        className="group rounded-2xl border-[2.5px] border-ink bg-[#FFFBF2] shadow-[4px_4px_0_#0F1E3D] overflow-hidden cursor-pointer active:scale-95 transition-all hover:-translate-y-1 hover:shadow-[6px_6px_0_#0F1E3D] flex flex-col justify-between"
-                        onClick={() => handleTap(product)}
+                        className="group rounded-2xl border-[2.5px] border-ink bg-[#FFFBF2] shadow-[4px_4px_0_#0F1E3D] overflow-hidden transition-all hover:-translate-y-1 hover:shadow-[6px_6px_0_#0F1E3D] flex flex-col justify-between"
                       >
                         {/* Image Frame identique au mobile */}
-                        <div className="relative isolate">
+                        <Link href={productHref} className="relative isolate block cursor-pointer">
                           <ProductImageFrame imageUrl={product.imageUrl} alt={product.name} wax={wax} height={270} desktopClean cover desktopContain />
                           {/* Dot favori */}
                           <span
                             className="absolute top-3 right-3 z-20 w-3 h-3 rounded-full border-[2px] border-ink"
                             style={{ backgroundColor: "#C8265A" }}
                           />
-                        </div>
+                        </Link>
 
                         {/* Infos identiques au mobile */}
                         <div className="px-3.5 pt-2.5 pb-3.5 flex items-end justify-between gap-2">
-                          <div className="min-w-0 flex-1">
-                            <p className="line-clamp-2 min-h-[2.5rem] text-sm font-bold leading-tight text-ink">{product.name}</p>
+                          <Link href={productHref} className="min-w-0 flex-1 cursor-pointer">
+                            <p className="line-clamp-2 min-h-[2.5rem] text-sm font-bold leading-tight text-ink group-hover:underline">{product.name}</p>
                             {hasVariablePrice && <span className="mt-1 block text-[10px] font-semibold text-muted">À partir de</span>}
                             <PriceDisplay amount={startingPrice} className="text-xl font-black leading-tight text-ink mt-1" />
-                          </div>
-                          {/* Plus button identique au mobile */}
+                          </Link>
+                          {/* Plus button : ajout rapide si pas d'options, sinon ouvre la page produit */}
                           <button
                             type="button"
-                            onClick={(e) => handleCardAdd(e, product)}
+                            onClick={() => {
+                              if (optionCount > 0) {
+                                router.push(productHref);
+                              } else {
+                                handleAdd(product);
+                              }
+                            }}
                             className="w-9 h-9 rounded-full border-[2px] border-ink flex items-center justify-center shrink-0 active:scale-90 transition-transform shadow-[2px_2px_0_#0F1E3D] hover:scale-105"
                             style={{ backgroundColor: qty > 0 ? "#0E7C66" : themeColor, color: qty > 0 ? "#FFFFFF" : themeForeground }}
                             aria-label={optionCount > 0 ? `Choisir les options pour ${product.name}` : `Ajouter ${product.name} au panier`}
@@ -849,9 +858,20 @@ export default function ProductList({
                 <div className="rounded-[26px] border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-6 shadow-[5px_5px_0_#0F1E3D]">
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="font-bricolage text-[24px] font-black text-[#0F1E3D]">Ton panier</h3>
-                    <span className="rounded-full border border-[#0F1E3D]/20 bg-[#FFC83D]/40 px-3 py-1 text-xs font-bold text-[#0F1E3D]">
-                      {cartShopId === shopId ? `${items.reduce((sum, it) => sum + it.quantity, 0)} article${items.reduce((sum, it) => sum + it.quantity, 0) > 1 ? "s" : ""}` : "0 article"}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      {cartShopId === shopId && items.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={clearCart}
+                          className="rounded-full border border-[#0F1E3D]/15 bg-white px-2.5 py-1 text-[11px] font-bold text-[#C8265A] transition-colors hover:border-[#C8265A]"
+                        >
+                          Vider
+                        </button>
+                      )}
+                      <span className="rounded-full border border-[#0F1E3D]/20 bg-[#FFC83D]/40 px-3 py-1 text-xs font-bold text-[#0F1E3D]">
+                        {cartShopId === shopId ? `${items.reduce((sum, it) => sum + it.quantity, 0)} article${items.reduce((sum, it) => sum + it.quantity, 0) > 1 ? "s" : ""}` : "0 article"}
+                      </span>
+                    </div>
                   </div>
 
                   {cartShopId !== shopId || items.length === 0 ? (
@@ -878,13 +898,46 @@ export default function ProductList({
                               </div>
                               <div className="min-w-0 flex-1">
                                 <p className="line-clamp-2 text-sm font-bold leading-tight text-[#0F1E3D]">{item.product.name}</p>
-                                <p className="text-[12px] text-[#5B6785] mt-0.5">
-                                  {item.selectedOptions ? Object.values(item.selectedOptions).join(", ") + " · " : ""}x{item.quantity}
-                                </p>
+                                {item.selectedOptions && (
+                                  <p className="text-[11px] text-[#5B6785] mt-0.5 truncate">
+                                    {Object.values(item.selectedOptions).join(", ")}
+                                  </p>
+                                )}
+                                <div className="mt-1.5 flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    aria-label={`Diminuer ${item.product.name}`}
+                                    onClick={() => updateQuantity(item.product.id, item.quantity - 1, item.optionsString)}
+                                    className="flex h-6 w-6 items-center justify-center rounded-full border border-[#0F1E3D]/20 bg-white text-xs font-black text-[#0F1E3D] hover:border-[#0F1E3D]"
+                                  >
+                                    -
+                                  </button>
+                                  <span className="min-w-[1.25rem] text-center text-xs font-black text-[#0F1E3D]">
+                                    {item.quantity}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    aria-label={`Augmenter ${item.product.name}`}
+                                    onClick={() => updateQuantity(item.product.id, item.quantity + 1, item.optionsString)}
+                                    className="flex h-6 w-6 items-center justify-center rounded-full border border-[#0F1E3D]/20 bg-white text-xs font-black text-[#0F1E3D] hover:border-[#0F1E3D]"
+                                  >
+                                    +
+                                  </button>
+                                </div>
                               </div>
-                              <p className="text-sm font-black text-[#0F1E3D] shrink-0">
-                                {formatFcfa(item.product.price * item.quantity)}
-                              </p>
+                              <div className="flex flex-col items-end gap-1 shrink-0">
+                                <p className="text-sm font-black text-[#0F1E3D]">
+                                  {formatFcfa(item.product.price * item.quantity)}
+                                </p>
+                                <button
+                                  type="button"
+                                  aria-label={`Supprimer ${item.product.name}`}
+                                  onClick={() => removeItem(item.product.id, item.optionsString)}
+                                  className="text-[11px] font-bold text-[#C8265A] hover:underline"
+                                >
+                                  Supprimer
+                                </button>
+                              </div>
                             </div>
                           );
                         })}
