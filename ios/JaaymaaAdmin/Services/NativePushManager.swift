@@ -17,8 +17,9 @@ final class NativePushManager: ObservableObject {
     @Published private(set) var statusMessage: String
 
     private init() {
-        isEnabled = UserDefaults.standard.bool(forKey: enabledKey)
-        if isEnabled {
+        let enabled = UserDefaults.standard.bool(forKey: enabledKey)
+        isEnabled = enabled
+        if enabled {
             statusMessage = UserDefaults.standard.bool(forKey: configuredKey)
                 ? "Les alertes de commande sont activées sur cet iPhone."
                 : "Cet iPhone est enregistré. La configuration APNs du serveur reste nécessaire pour recevoir les alertes."
