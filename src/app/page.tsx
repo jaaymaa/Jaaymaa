@@ -652,12 +652,9 @@ async function LandingContent() {
           </div>
         </section>
 
-        {/* ─── BOTTOM WAX BORDER STRIP (from SVG) ─── */}
-        <div className="relative z-20 w-full h-6 wax-losange border-t-[3px] border-[#0F1E3D]" />
-
         {/* ─── EXPLORER SECTION DESKTOP (présente sur mobile, ajoutée sur desktop) ─── */}
         {explorerEnabled && (
-          <section className="relative z-10 border-b-[3px] border-[#0F1E3D] bg-[#FFFBF2] px-6 py-14 sm:px-10 lg:px-12 lg:py-16 xl:py-20">
+          <section className="relative z-10 border-t-[3px] border-b-[3px] border-[#0F1E3D] bg-[#FFFBF2] px-6 py-14 sm:px-10 lg:px-12 lg:py-16 xl:py-20">
             <div className="mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12 xl:gap-20">
               <div className="lg:col-span-6">
                 <p className="text-xs font-black uppercase tracking-[0.18em] text-[#C8265A]">
