@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { AlertTriangle, CheckCircle2, Info, ShieldAlert, Trash2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Info, ShieldAlert } from "lucide-react";
 import { getSessionToken } from "@/lib/auth";
 import { getSystemLogs } from "@/services/logger.service";
 import { AdminError, AdminPageTitle, AdminPagination, adminPanelClass } from "../AdminUI";
-import { purgeSystemLogsAction } from "./actions";
+import AdminLogPurgeControls from "./AdminLogPurgeControls";
 
 export const metadata = { title: "Logs & Incidents · Administration Jaaymaa" };
 export const dynamic = "force-dynamic";
@@ -149,17 +149,7 @@ export default async function AdminLogsPage({ searchParams }: { searchParams: Se
               </div>
             </form>
 
-            <form action={purgeSystemLogsAction} className="flex items-center gap-2">
-              <input type="hidden" name="mode" value="old" />
-              <button
-                type="submit"
-                className="inline-flex items-center gap-1.5 rounded-xl border-2 border-ink/20 bg-white px-3 py-2.5 text-xs font-bold text-ink hover:border-ink"
-                title="Supprimer les logs de plus de 30 jours"
-              >
-                <Trash2 size={14} />
-                Purger &gt; 30j
-              </button>
-            </form>
+            <AdminLogPurgeControls totalLogs={data.total} />
           </div>
         </section>
 

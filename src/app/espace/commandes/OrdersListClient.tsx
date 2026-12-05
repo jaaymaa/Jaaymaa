@@ -16,9 +16,11 @@ export type OrderListItem = {
   total: number;
   createdAt: string;
   itemsSummary: string;
+  firstItemPreview: string;
 };
 
 type FilterKey = "all" | "new" | "paid" | "preparing" | "delivered";
+type OrderCounts = Record<FilterKey, number>;
 
 const FILTERS: { key: FilterKey; label: string }[] = [
   { key: "all", label: "Toutes" },
@@ -57,7 +59,13 @@ function getStatusBadge(status: string) {
   }
 }
 
-export default function OrdersListClient({ orders }: { orders: OrderListItem[] }) {
+export default function OrdersListClient({
+  orders,
+  counts,
+}: {
+  orders: OrderListItem[];
+  counts: OrderCounts;
+}) {
   const [filter, setFilter] = useState<FilterKey>("all");
   const [search, setSearch] = useState("");
 
@@ -84,36 +92,37 @@ export default function OrdersListClient({ orders }: { orders: OrderListItem[] }
     <>
       {/* Filtres et recherche, accessibles sur toutes les tailles d’écran */}
       <div className="flex flex-col gap-3 pb-4 md:flex-row md:items-center md:justify-between md:pb-5">
-        <div className="flex flex-wrap gap-2">
+        <div className="order-2 my-3 flex gap-1.5 overflow-x-auto pb-0.5 md:order-1 md:my-0 md:flex-wrap md:gap-2 md:overflow-visible md:pb-0">
           {FILTERS.map((f) => {
             const active = filter === f.key;
             return (
               <button
                 key={f.key}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setFilter(f.key)}
-                className={`px-4 py-2 rounded-full font-bold text-[13px] border-[2px] shrink-0 transition-colors md:rounded-xl md:border md:px-4 md:py-2 md:text-xs ${
+                className={`inline-flex h-[27px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-[10px] font-black transition-colors md:h-auto md:rounded-xl md:border md:px-4 md:py-2 md:text-xs ${
                   active
-                    ? "border-sun bg-[#FFC83D] text-[#0F1E3D] md:border-[#0F1E3D] md:bg-[#0F1E3D] md:text-[#FFC83D]"
-                    : "border-[#3A4A75] text-white md:border-[#E2E8F0] md:bg-white md:text-[#475569] md:hover:bg-[#F8FAFC]"
+                    ? "border-[#FFC83D] bg-[#FFC83D] text-[#0F1E3D] md:border-[#0F1E3D] md:bg-[#0F1E3D] md:text-[#FFC83D]"
+                    : "border-[#D4D7DF] bg-white text-[#0F1E3D] md:border-[#E2E8F0] md:text-[#475569] md:hover:bg-[#F8FAFC]"
                 }`}
               >
-                {f.label}
+                {f.label}: {counts[f.key]}
               </button>
             );
           })}
         </div>
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <label className="flex w-full items-center gap-2.5 rounded-xl border border-[#3A4A75] bg-[#16264D] px-3.5 py-3 focus-within:border-[#FFC83D] md:w-72 md:border-[#CBD5E1] md:bg-white md:px-3.5 md:py-2 md:shadow-sm md:focus-within:border-[#0F1E3D]">
-            <Search size={15} className="shrink-0 text-[#C3CCE6] md:text-[#64748B]" />
+        <div className="order-1 flex flex-col gap-2 sm:flex-row sm:items-center md:order-2">
+          <label className="flex h-[40px] w-full items-center gap-2 rounded-full border border-[#D9DCE3] bg-white px-3 text-[#65708A] focus-within:border-[#0E7C66] focus-within:ring-2 focus-within:ring-[#0E7C66]/15 md:h-auto md:w-72 md:rounded-xl md:border-[#CBD5E1] md:px-3.5 md:py-2 md:shadow-sm md:focus-within:border-[#0F1E3D] md:focus-within:ring-0">
+            <Search size={17} className="shrink-0 text-[#65708A]" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Rechercher client ou réf..."
+              placeholder="Rechercher dans mes commandes"
               aria-label="Rechercher une commande par client ou référence"
-              className="min-w-0 flex-1 bg-transparent text-xs font-semibold text-white outline-none placeholder:font-normal placeholder:text-[#94A3B8] md:text-[#0F1E3D]"
+              className="min-w-0 flex-1 bg-transparent text-xs font-semibold text-[#0F1E3D] outline-none placeholder:font-normal placeholder:text-[#8A94A9]"
             />
           </label>
           {filteredOrders.length > 0 && (
@@ -143,7 +152,7 @@ export default function OrdersListClient({ orders }: { orders: OrderListItem[] }
                 a.remove();
                 window.setTimeout(() => URL.revokeObjectURL(url), 1000);
               }}
-              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#3A4A75] bg-[#16264D] px-3.5 py-2.5 text-xs font-bold text-white transition-colors hover:border-[#FFC83D] md:border-[#CBD5E1] md:bg-white md:py-2 md:text-[#0F1E3D] md:shadow-sm md:hover:bg-[#F8FAFC]"
+              className="hidden shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-xs font-bold text-[#0F1E3D] transition-colors md:inline-flex md:py-2 md:shadow-sm md:hover:bg-[#F8FAFC]"
               title="Exporter les commandes affichées au format CSV (Excel)"
             >
               <Download size={14} />
@@ -159,77 +168,70 @@ export default function OrdersListClient({ orders }: { orders: OrderListItem[] }
         </div>
       ) : (
         <>
-          {/* ─── MOBILE LIST (Tickets en dents de scie inchangés) ─── */}
+          {/* ─── MOBILE LIST (Tickets plats en haut, dents de scie en bas) ─── */}
           <div className="space-y-4 md:hidden">
             {filteredOrders.map((order) => {
-              const st = order.status?.toLowerCase();
-              const isNew = st === "new";
-              const isDelivered = st === "delivered";
-              const isPreparing = st === "preparing";
-              const initials = order.customerName.substring(0, 2).toUpperCase();
-              const desc = order.itemsSummary.substring(0, 30);
+              const badge = getStatusBadge(order.status);
+              const nameParts = (order.customerName || "CL").trim().split(/\s+/);
+              const initials =
+                nameParts.length >= 2
+                  ? `${nameParts[0][0]}${nameParts[1][0]}`.toUpperCase()
+                  : (nameParts[0] || "CL").substring(0, 2).toUpperCase();
+              const formattedPrice = `${order.total.toLocaleString("fr-FR").replace(/\s/g, " ")} F`;
 
               return (
-                <div key={order.id} className="relative">
-                  {/* Dents haut */}
-                  <svg viewBox="0 0 344 18" preserveAspectRatio="none" style={{ width: "100%", height: 18, display: "block" }}>
-                    <path d="M0 18H344V0L334.6 9L325.1 0L315.7 9L306.3 0L296.9 9L287.4 0L278.0 9L268.6 0L259.1 9L249.7 0L240.3 9L230.9 0L221.4 9L212.0 0L202.6 9L193.1 0L183.7 9L174.3 0L164.9 9L155.4 0L146.0 9L136.6 0L127.1 9L117.7 0L108.3 9L98.9 0L89.4 9L80.0 0L70.6 9L61.0 0L51.8 9L42.5 0L33.2 9L23.4 0L14.0 9L4.6 0L0 9Z" fill="#FFFBF2" stroke="#0F1E3D" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-                  </svg>
-
-                  {/* Corps */}
-                  <div className="px-5 py-4 flex items-start sm:items-center gap-3 relative" style={{ backgroundColor: "#FFFBF2" }}>
-                    {isNew && (
-                      <div className="absolute right-4 top-2">
-                        <span className="text-[10px] font-black px-2 py-0.5 rounded border-[2px]" style={{ borderColor: "#C8265A", color: "#C8265A", transform: "rotate(-5deg)", display: "inline-block" }}>
-                          NOUVELLE
+                <Link
+                  key={order.id}
+                  href={`/espace/commandes/${order.id}`}
+                  prefetch={true}
+                  className="block active:scale-[0.99] transition-transform"
+                >
+                  <div className="bg-[#FFFBF2] px-4 pt-4 pb-2 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 rounded-full bg-[#FFE3A3] flex items-center justify-center shrink-0">
+                        <span className="font-bricolage font-black text-[#0F1E3D] text-xs">
+                          {initials}
                         </span>
                       </div>
-                    )}
-                    {isDelivered && (
-                      <div className="absolute right-4 top-2">
-                        <span className="text-[10px] font-black px-2 py-0.5 rounded border-[2px]" style={{ borderColor: "#3F4B69", color: "#3F4B69", transform: "rotate(-5deg)", display: "inline-block" }}>
-                          LIVRÉE
-                        </span>
+                      <div className="min-w-0">
+                        <p className="font-bricolage font-bold text-[#0F1E3D] text-[15px] leading-tight truncate">
+                          {order.customerName}
+                        </p>
+                        <p className="mt-0.5 overflow-hidden whitespace-nowrap text-clip text-xs text-[#64748B]" title={order.firstItemPreview}>
+                          {order.firstItemPreview || "Produit indisponible"}
+                        </p>
                       </div>
-                    )}
-                    {isPreparing && (
-                      <div className="absolute right-4 top-2">
-                        <span className="text-[10px] font-black px-2 py-0.5 rounded border-[2px]" style={{ borderColor: "#0E7C66", color: "#0E7C66", transform: "rotate(-5deg)", display: "inline-block" }}>
-                          EN PRÉP.
-                        </span>
-                      </div>
-                    )}
-
-                    <div
-                      className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 border-[2px] border-ink shadow-sm"
-                      style={{
-                        backgroundColor:
-                          ["#FFC83D", "#F6C3D2", "#CFEFE6", "#DCE5FF"][
-                            Math.abs((order.customerName || "CL").charCodeAt(0)) % 4
-                          ],
-                      }}
-                    >
-                      <span className="font-bricolage font-black text-ink text-sm">{initials}</span>
                     </div>
 
-                    <div className="flex-1 min-w-0 pr-16 mt-3">
-                      <p className="font-bold text-ink text-[15px] truncate">{order.customerName}</p>
-                      <p className="text-xs truncate" style={{ color: "#3F4B69" }}>{desc || "..."}</p>
-                      <p className="mt-2 whitespace-nowrap font-bricolage font-black text-ink text-xs leading-tight sm:hidden">{formatFcfa(order.total)}</p>
-                    </div>
-
-                    <div className="absolute right-5 bottom-4 hidden sm:block">
-                      <p className="font-bricolage font-black text-ink text-lg">{formatFcfa(order.total)}</p>
+                    <div className="flex flex-col items-end shrink-0 gap-1.5">
+                      <p className="font-bricolage font-black text-[#0F1E3D] text-[15px] leading-none whitespace-nowrap">
+                        {formattedPrice}
+                      </p>
+                      <span
+                        className="inline-block text-[10px] font-black tracking-wide px-2.5 py-0.5 rounded-md border-[1.5px] -rotate-3"
+                        style={{
+                          borderColor: badge.mobileColor,
+                          color: badge.mobileColor,
+                        }}
+                      >
+                        {badge.mobileLabel}
+                      </span>
                     </div>
                   </div>
 
                   {/* Dents bas */}
-                  <svg viewBox="0 0 344 18" preserveAspectRatio="none" style={{ width: "100%", height: 18, display: "block" }}>
-                    <path d="M0 0H344V18L334.6 9L325.1 18L315.7 9L306.3 18L296.9 9L287.4 18L278.0 9L268.6 18L259.1 9L249.7 18L240.3 9L230.9 18L221.4 9L212.0 18L202.6 9L193.1 18L183.7 9L174.3 18L164.9 9L155.4 18L146.0 9L136.6 18L127.1 9L117.7 18L108.3 9L98.9 18L89.4 9L80.0 18L70.6 9L61.1 18L51.7 9L42.3 18L32.9 9L23.4 18L14.0 9L4.6 18L0 9Z" fill="#FFFBF2" stroke="#0F1E3D" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                  <svg
+                    viewBox="0 0 344 12"
+                    preserveAspectRatio="none"
+                    className="w-full h-[12px] block"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M0 0H344V12L334.6 3L325.1 12L315.7 3L306.3 12L296.9 3L287.4 12L278.0 3L268.6 12L259.1 3L249.7 12L240.3 3L230.9 12L221.4 3L212.0 12L202.6 3L193.1 12L183.7 3L174.3 12L164.9 3L155.4 12L146.0 3L136.6 12L127.1 3L117.7 12L108.3 3L98.9 12L89.4 3L80.0 12L70.6 3L61.1 12L51.7 3L42.3 12L32.9 3L23.4 12L14.0 3L4.6 12L0 6Z"
+                      fill="#FFFBF2"
+                    />
                   </svg>
-
-                  <Link href={`/espace/commandes/${order.id}`} prefetch={true} className="absolute inset-0 z-10 block" />
-                </div>
+                </Link>
               );
             })}
           </div>

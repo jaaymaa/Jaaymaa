@@ -7,6 +7,114 @@ export function isWhatsAppGatewayConfigured(): boolean {
   return Boolean(process.env.WHATSAPP_GATEWAY_URL?.trim());
 }
 
+export async function getWhatsAppGatewayHealth(): Promise<{
+  configured: boolean;
+  reachable: boolean;
+  connected: boolean;
+  hasQr?: boolean;
+  error?: string;
+}> {
+  const baseUrl = process.env.WHATSAPP_GATEWAY_URL?.trim().replace(/\/+$/, "");
+  const secret = process.env.WHATSAPP_GATEWAY_SECRET?.trim();
+  if (!baseUrl) {
+    return { configured: false, reachable: false, connected: false };
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  try {
+    const healthRes = await fetch(`${baseUrl}/health`, {
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (!healthRes.ok) {
+      return {
+        configured: true,
+        reachable: false,
+        connected: false,
+        error: `HTTP ${healthRes.status}`,
+      };
+    }
+    const healthData = (await healthRes.json().catch(() => ({}))) as { ok?: boolean; connected?: boolean };
+    const connected = Boolean(healthData.connected);
+
+    let hasQr = false;
+    if (!connected && secret) {
+      const qrRes = await fetch(`${baseUrl}/qr`, {
+        headers: { Authorization: `Bearer ${secret}` },
+        cache: "no-store",
+        signal: AbortSignal.timeout(4000),
+      }).catch(() => null);
+      if (qrRes?.ok) {
+        const qrData = (await qrRes.json().catch(() => null)) as { hasQr?: boolean } | null;
+        hasQr = Boolean(qrData?.hasQr);
+      }
+    }
+
+    return {
+      configured: true,
+      reachable: true,
+      connected,
+      hasQr,
+    };
+  } catch (err) {
+    return {
+      configured: true,
+      reachable: false,
+      connected: false,
+      error: err instanceof Error ? err.message : "Service injoignable",
+    };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export async function getWhatsAppGatewayQr(): Promise<{
+  configured: boolean;
+  connected: boolean;
+  hasQr: boolean;
+  qr: string | null;
+  error?: string;
+}> {
+  const baseUrl = process.env.WHATSAPP_GATEWAY_URL?.trim().replace(/\/+$/, "");
+  const secret = process.env.WHATSAPP_GATEWAY_SECRET?.trim();
+  if (!baseUrl) {
+    return { configured: false, connected: false, hasQr: false, qr: null, error: "Passerelle non configurée." };
+  }
+
+  try {
+    const res = await fetch(`${baseUrl}/qr`, {
+      headers: secret ? { Authorization: `Bearer ${secret}` } : {},
+      cache: "no-store",
+      signal: AbortSignal.timeout(7000),
+    });
+    if (!res.ok) {
+      return {
+        configured: true,
+        connected: false,
+        hasQr: false,
+        qr: null,
+        error: `Passerelle HTTP ${res.status}`,
+      };
+    }
+    const data = (await res.json()) as { connected?: boolean; hasQr?: boolean; qr?: string | null };
+    return {
+      configured: true,
+      connected: Boolean(data.connected),
+      hasQr: Boolean(data.hasQr),
+      qr: data.qr ?? null,
+    };
+  } catch (err) {
+    return {
+      configured: true,
+      connected: false,
+      hasQr: false,
+      qr: null,
+      error: err instanceof Error ? err.message : "Passerelle inaccessible.",
+    };
+  }
+}
+
 export async function sendWhatsAppText(
   toPhone: string,
   text: string

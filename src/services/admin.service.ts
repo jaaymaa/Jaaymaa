@@ -118,12 +118,36 @@ export async function getPublicFeatures(customDb?: AppDb): Promise<{
 export async function getAdminOverview(customDb?: AppDb) {
   const db = customDb || (await getDb());
 
+  const now = new Date();
   const [totalShopsRes] = await db.select({ count: count() }).from(shops);
   const [activeShopsRes] = await db.select({ count: count() }).from(shops).where(eq(shops.status, "ACTIVE"));
   const [draftShopsRes] = await db.select({ count: count() }).from(shops).where(eq(shops.status, "DRAFT"));
   const [suspendedShopsRes] = await db.select({ count: count() }).from(shops).where(eq(shops.status, "SUSPENDED"));
-  const [proShopsRes] = await db.select({ count: count() }).from(shops).where(eq(shops.plan, "pro"));
-  const [proPlusShopsRes] = await db.select({ count: count() }).from(shops).where(eq(shops.plan, "pro_plus"));
+  const [planStats] = await db
+    .select({
+      proShops: sql<number>`count(case when ${and(
+        eq(shops.plan, "pro"),
+        or(isNull(shops.planExpiresAt), gte(shops.planExpiresAt, now))
+      )} then 1 end)`,
+      proPlusShops: sql<number>`count(case when ${and(
+        eq(shops.plan, "pro_plus"),
+        or(isNull(shops.planExpiresAt), gte(shops.planExpiresAt, now))
+      )} then 1 end)`,
+      expiredProShops: sql<number>`count(case when ${and(
+        eq(shops.plan, "pro"),
+        lt(shops.planExpiresAt, now)
+      )} then 1 end)`,
+      expiredProPlusShops: sql<number>`count(case when ${and(
+        eq(shops.plan, "pro_plus"),
+        lt(shops.planExpiresAt, now)
+      )} then 1 end)`,
+    })
+    .from(shops)
+    .all();
+  const [pendingPaymentsRes] = await db
+    .select({ count: count() })
+    .from(subscriptionPayments)
+    .where(eq(subscriptionPayments.status, "pending"));
 
   const [sellersRes] = await db.select({ count: count() }).from(users);
   const [activeProductsRes] = await db.select({ count: count() }).from(products).where(eq(products.status, "ACTIVE"));
@@ -165,10 +189,11 @@ export async function getAdminOverview(customDb?: AppDb) {
       activeShops: activeShopsRes?.count || 0,
       draftShops: draftShopsRes?.count || 0,
       suspendedShops: suspendedShopsRes?.count || 0,
-      proShops: proShopsRes?.count || 0,
-      proPlusShops: proPlusShopsRes?.count || 0,
-      expiredProShops: 0,
-      expiredProPlusShops: 0,
+      proShops: Number(planStats?.proShops || 0),
+      proPlusShops: Number(planStats?.proPlusShops || 0),
+      expiredProShops: Number(planStats?.expiredProShops || 0),
+      expiredProPlusShops: Number(planStats?.expiredProPlusShops || 0),
+      pendingPayments: pendingPaymentsRes?.count || 0,
       sellers: sellersRes?.count || 0,
       activeProducts: activeProductsRes?.count || 0,
       totalOrders: totalOrdersRes?.count || 0,
@@ -383,7 +408,9 @@ export async function getAdminOrders(
       or(
         like(sql`lower(${orders.reference})`, term),
         like(sql`lower(${orders.customerName})`, term),
-        like(orders.customerPhone, term)
+        like(orders.customerPhone, term),
+        like(sql`lower(${shops.name})`, term),
+        like(sql`lower(${shops.slug})`, term)
       )!
     );
   }
@@ -396,7 +423,11 @@ export async function getAdminOrders(
 
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-  const [totalRes] = await db.select({ count: count() }).from(orders).where(whereClause);
+  const [totalRes] = await db
+    .select({ count: count() })
+    .from(orders)
+    .innerJoin(shops, eq(orders.shopId, shops.id))
+    .where(whereClause);
   const total = totalRes?.count || 0;
   const totalPages = Math.ceil(total / pageSize) || 1;
 
@@ -418,19 +449,44 @@ export async function getAdminOrders(
 
   const items = await Promise.all(
     orderRows.map(async ({ order: o, shop }) => {
-      const [itemsCount] = await db.select({ count: count() }).from(orderItems).where(eq(orderItems.orderId, o.id));
+      const orderItemRows = await db
+        .select({
+          id: orderItems.id,
+          quantity: orderItems.quantity,
+          unitPrice: orderItems.unitPrice,
+          options: orderItems.options,
+          productName: products.name,
+        })
+        .from(orderItems)
+        .leftJoin(products, eq(orderItems.productId, products.id))
+        .where(eq(orderItems.orderId, o.id))
+        .all();
+
       return {
         id: o.id,
         reference: o.reference,
+        publicToken: o.publicToken,
         customerName: o.customerName,
         customerPhone: o.customerPhone,
+        deliveryAddress: o.deliveryAddress,
+        deliveryZone: o.deliveryZone,
+        note: o.note,
+        subtotal: o.subtotal,
+        deliveryFee: o.deliveryFee,
         total: o.total,
         status: o.status,
         paymentMethod: o.paymentMethod,
         paymentStatus: o.paymentStatus,
         createdAt: o.createdAt.toISOString(),
         shop,
-        _count: { items: itemsCount?.count || 0 },
+        items: orderItemRows.map((item) => ({
+          id: item.id,
+          name: item.productName || "Produit supprimé",
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          options: item.options,
+        })),
+        _count: { items: orderItemRows.length },
       };
     })
   );

@@ -4,6 +4,7 @@ import { getAdminOrders } from "@/services/admin.service";
 import { formatFcfa } from "@/lib/money";
 import { AdminError, AdminPageTitle, AdminPagination, adminPanelClass } from "../AdminUI";
 import AdminFilterForm from "../AdminFilterForm";
+import AdminOrderDetailButton from "./AdminOrderDetailButton";
 
 export const metadata = { title: "Commandes · Administration Jaaymaa" };
 type SearchParams = Promise<{ q?: string; status?: string; payment?: string; page?: string }>;
@@ -39,14 +40,35 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
 
         <section className={`${adminPanelClass()} mt-5 overflow-hidden`}>
           <div className="overflow-x-auto"><table className="w-full min-w-[830px] border-collapse text-left md:block md:min-w-0 2xl:table 2xl:min-w-[830px]">
-            <thead className="md:hidden 2xl:table-header-group"><tr className="bg-[#F0EDE8] text-[10px] font-black uppercase tracking-[0.13em] text-muted"><th className="px-4 py-3.5 sm:px-5">Référence</th><th className="px-4 py-3.5">Client</th><th className="px-4 py-3.5">Boutique</th><th className="px-4 py-3.5">Montant & paiement</th><th className="px-4 py-3.5">Statut</th></tr></thead>
-            <tbody className="md:grid md:grid-cols-2 md:gap-3 md:p-3 2xl:table-row-group 2xl:gap-0 2xl:p-0">{result.items.length === 0 ? <tr className="md:col-span-2 md:block 2xl:table-row"><td colSpan={5} className="px-5 py-12 text-center text-sm text-muted md:block 2xl:table-cell">Aucune commande ne correspond à ces filtres.</td></tr> : result.items.map((order) => (
+            <thead className="md:hidden 2xl:table-header-group"><tr className="bg-[#F0EDE8] text-[10px] font-black uppercase tracking-[0.13em] text-muted"><th className="px-4 py-3.5 sm:px-5">Référence</th><th className="px-4 py-3.5">Client</th><th className="px-4 py-3.5">Boutique</th><th className="px-4 py-3.5">Montant & paiement</th><th className="px-4 py-3.5">Statut</th><th className="px-4 py-3.5 text-right">Détails</th></tr></thead>
+            <tbody className="md:grid md:grid-cols-2 md:gap-3 md:p-3 2xl:table-row-group 2xl:gap-0 2xl:p-0">{result.items.length === 0 ? <tr className="md:col-span-2 md:block 2xl:table-row"><td colSpan={6} className="px-5 py-12 text-center text-sm text-muted md:block 2xl:table-cell">Aucune commande ne correspond à ces filtres.</td></tr> : result.items.map((order) => (
               <tr key={order.id} className="border-t border-ink/10 text-sm transition-colors hover:bg-ink/[0.03] md:grid md:grid-cols-2 md:rounded-[20px] md:border md:border-ink/10 md:bg-white md:p-2 md:shadow-[2px_2px_0_#0F1E3D] 2xl:table-row 2xl:rounded-none 2xl:border-0 2xl:border-t 2xl:bg-transparent 2xl:p-0 2xl:shadow-none">
                 <td className="px-4 py-4 sm:px-5 md:block md:px-2 md:py-2 2xl:table-cell 2xl:px-4 2xl:py-4"><span className="mb-1 hidden text-[9px] font-black uppercase tracking-[0.12em] text-muted md:block 2xl:hidden">Référence</span><p className="font-mono text-xs font-black text-[#9A6500]">{order.reference}</p><p className="mt-1 text-[11px] text-muted">{formatDate(order.createdAt)}</p></td>
                 <td className="px-4 py-4 md:block md:px-2 md:py-2 2xl:table-cell 2xl:px-4 2xl:py-4"><span className="mb-1 hidden text-[9px] font-black uppercase tracking-[0.12em] text-muted md:block 2xl:hidden">Client</span><p className="font-bold text-ink">{order.customerName}</p><a href={`tel:${order.customerPhone}`} className="mt-1 block text-xs text-muted hover:text-[#9A6500]">{order.customerPhone}</a></td>
                 <td className="px-4 py-4 md:block md:px-2 md:py-2 2xl:table-cell 2xl:px-4 2xl:py-4"><span className="mb-1 hidden text-[9px] font-black uppercase tracking-[0.12em] text-muted md:block 2xl:hidden">Boutique</span><a href={`/${order.shop.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-ink hover:text-[#9A6500]">{order.shop.name}<ArrowUpRight size={12} /></a><p className="mt-1 text-[11px] text-muted">{order._count.items} article{order._count.items !== 1 ? "s" : ""}</p></td>
                 <td className="px-4 py-4 md:block md:px-2 md:py-2 2xl:table-cell 2xl:px-4 2xl:py-4"><span className="mb-1 hidden text-[9px] font-black uppercase tracking-[0.12em] text-muted md:block 2xl:hidden">Montant & paiement</span><p className="font-bricolage font-black text-ink">{formatFcfa(order.total)}</p><p className={`mt-1 text-[10px] font-black uppercase ${order.paymentStatus.toLowerCase() === "paid" ? "text-baobab" : "text-[#8A5A00]"}`}>{order.paymentStatus.toLowerCase() === "paid" ? "Payée" : "En attente"} · {paymentLabel(order.paymentMethod)}</p></td>
-                <td className="px-4 py-4 md:col-span-2 md:block md:px-2 md:py-2 2xl:table-cell 2xl:px-4 2xl:py-4"><span className="mb-1 hidden text-[9px] font-black uppercase tracking-[0.12em] text-muted md:block 2xl:hidden">Statut</span><span className="rounded-full border border-ink/15 bg-ink/5 px-2.5 py-1 text-[10px] font-black text-muted">{statusLabel(order.status)}</span></td>
+                <td className="px-4 py-4 md:block md:px-2 md:py-2 2xl:table-cell 2xl:px-4 2xl:py-4"><span className="mb-1 hidden text-[9px] font-black uppercase tracking-[0.12em] text-muted md:block 2xl:hidden">Statut</span><span className="rounded-full border border-ink/15 bg-ink/5 px-2.5 py-1 text-[10px] font-black text-muted">{statusLabel(order.status)}</span></td>
+                <td className="px-4 py-4 text-right md:col-span-2 md:block md:px-2 md:py-2 md:text-left 2xl:table-cell 2xl:px-4 2xl:py-4 2xl:text-right">
+                  <AdminOrderDetailButton
+                    order={{
+                      reference: order.reference,
+                      publicToken: order.publicToken,
+                      customerName: order.customerName,
+                      customerPhone: order.customerPhone,
+                      deliveryAddress: order.deliveryAddress,
+                      deliveryZone: order.deliveryZone,
+                      note: order.note,
+                      subtotal: order.subtotal,
+                      deliveryFee: order.deliveryFee,
+                      total: order.total,
+                      statusLabel: statusLabel(order.status),
+                      paymentLabel: paymentLabel(order.paymentMethod),
+                      createdAtLabel: formatDate(order.createdAt),
+                      shop: order.shop,
+                      items: order.items,
+                    }}
+                  />
+                </td>
               </tr>
             ))}</tbody>
           </table></div>

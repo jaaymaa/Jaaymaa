@@ -1,10 +1,12 @@
 import { CheckCircle2, CircleAlert, Database, KeyRound, Mail, Smartphone, Users } from "lucide-react";
 import { getSessionToken } from "@/lib/auth";
 import { getAdminSettings } from "@/services/admin.service";
+import { getWhatsAppGatewayHealth } from "@/services/whatsapp-gateway.service";
 import { AdminError, AdminPageTitle, adminPanelClass } from "../AdminUI";
 import ExplorerVisibilityControl from "./ExplorerVisibilityControl";
 import MaintenanceModeControl from "./MaintenanceModeControl";
 import ProPriceControl from "./ProPriceControl";
+import WhatsAppGatewayControl from "./WhatsAppGatewayControl";
 
 export const metadata = { title: "Réglages · Administration Jaaymaa" };
 
@@ -12,7 +14,10 @@ export default async function AdminSettingsPage() {
   const token = await getSessionToken();
   if (!token) return <AdminError message="Votre session a expiré. Reconnectez-vous." />;
   try {
-    const settings = await getAdminSettings();
+    const [settings, gatewayHealth] = await Promise.all([
+      getAdminSettings(),
+      getWhatsAppGatewayHealth(),
+    ]);
     const checks = [
       { title: "Base de données Cloudflare D1", detail: "La base de données du Worker a répondu avec succès.", ready: settings.databaseConnected, icon: <Database size={18} /> },
       { title: "Web Push / VAPID", detail: settings.push.configured ? `Clés présentes · ${settings.push.subject || "Sujet non défini"}` : "Clés VAPID absentes sur le Worker Cloudflare.", ready: settings.push.configured, icon: <Smartphone size={18} /> },
@@ -22,6 +27,7 @@ export default async function AdminSettingsPage() {
       <>
         <AdminPageTitle eyebrow="Configuration de la plateforme" title="Réglages" description="Vérifiez l’état des services essentiels et les comptes autorisés. Les clés secrètes restent protégées et ne sont jamais affichées dans le navigateur." />
 
+        <WhatsAppGatewayControl initialStatus={gatewayHealth} />
         <ExplorerVisibilityControl initialEnabled={settings.explorerEnabled} />
         <MaintenanceModeControl initialEnabled={settings.maintenanceEnabled} />
         <ProPriceControl
@@ -59,6 +65,7 @@ export default async function AdminSettingsPage() {
             <EnvItem name="GA_SERVICE_ACCOUNT_JSON" description="Secret JSON du compte de service en lecture seule Analytics" />
             <EnvItem name="VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY" description="Clés du service de notifications push · clé privée à stocker comme secret" />
             <EnvItem name="VAPID_SUBJECT" description="Contact technique au format mailto:" />
+            <EnvItem name="WHATSAPP_GATEWAY_URL / WHATSAPP_GATEWAY_SECRET" description="URL de la passerelle Render et secret partagé pour OTP & QR code" />
           </div>
         </section>
       </>

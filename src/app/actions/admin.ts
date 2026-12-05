@@ -11,6 +11,11 @@ import {
   adminUpdateShopPlan as adminUpdateShopPlanService,
   adminUpdateShopStatus as adminUpdateShopStatusService,
 } from "@/services/admin.service";
+import {
+  confirmSubscriptionPayment,
+  rejectSubscriptionPayment,
+} from "@/services/subscription.service";
+import { getWhatsAppGatewayHealth } from "@/services/whatsapp-gateway.service";
 import { sendAdminPushAnnouncement } from "@/services/notification.service";
 
 async function requireAdmin() {
@@ -70,21 +75,67 @@ export async function checkIsAdmin(): Promise<{
 
 export async function setShopPlan(
   shopId: string,
-  plan: "free" | "pro" | "pro_plus"
+  plan: "free" | "pro" | "pro_plus",
+  durationDays = 30
 ) {
+  const safeDuration =
+    plan === "free"
+      ? 0
+      : Number.isSafeInteger(durationDays) && durationDays >= 1 && durationDays <= 3650
+        ? durationDays
+        : 30;
   try {
     await requireAdmin();
-    await adminUpdateShopPlanService(shopId, plan, plan === "free" ? 0 : 30);
+    await adminUpdateShopPlanService(shopId, plan, safeDuration);
 
     revalidatePath("/admin");
     revalidatePath("/admin/abonnements");
     revalidatePath("/admin/boutiques");
     revalidatePath("/espace/abonnement");
     revalidatePath("/espace");
-    return { success: true };
+    return { success: true, durationDays: safeDuration };
   } catch (error) {
     const msg = error instanceof Error ? error.message : "Erreur lors de la mise à jour.";
     return { error: msg };
+  }
+}
+
+export async function confirmSubscriptionPaymentAction(paymentId: string, durationDays = 30) {
+  const safeDuration = Number.isSafeInteger(durationDays) && durationDays >= 1 && durationDays <= 3650 ? durationDays : 30;
+  try {
+    await requireAdmin();
+    const res = await confirmSubscriptionPayment(paymentId, safeDuration);
+    revalidatePath("/admin");
+    revalidatePath("/admin/abonnements");
+    revalidatePath("/admin/boutiques");
+    revalidatePath("/espace/abonnement");
+    revalidatePath("/espace");
+    return res;
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Impossible de confirmer le paiement." };
+  }
+}
+
+export async function rejectSubscriptionPaymentAction(paymentId: string) {
+  try {
+    await requireAdmin();
+    const res = await rejectSubscriptionPayment(paymentId);
+    revalidatePath("/admin");
+    revalidatePath("/admin/abonnements");
+    revalidatePath("/espace/abonnement");
+    return res;
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Impossible de rejeter le paiement." };
+  }
+}
+
+export async function checkWhatsAppGatewayStatusAction() {
+  try {
+    await requireAdmin();
+    const status = await getWhatsAppGatewayHealth();
+    return { success: true as const, status };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Impossible de vérifier la passerelle WhatsApp." };
   }
 }
 

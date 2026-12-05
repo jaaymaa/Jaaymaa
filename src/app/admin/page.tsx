@@ -59,7 +59,7 @@ export default async function AdminDashboardPage() {
             <h2 className="mt-1 font-bricolage text-lg font-black">Gestion de la plateforme</h2>
             <div className="mt-4 grid gap-2">
               <QuickLink href="/admin/boutiques" title="Gérer les boutiques" description="Publication, suspension et catalogue" icon={<Store size={17} />} />
-              <QuickLink href="/admin/abonnements" title="Abonnements Pro et Pro+" description={`${metrics.proShops + metrics.proPlusShops} actifs · ${metrics.expiredProShops + metrics.expiredProPlusShops} expirés`} icon={<CreditCard size={17} />} />
+              <QuickLink href="/admin/abonnements" title="Abonnements Pro et Pro+" description={`${metrics.proShops + metrics.proPlusShops} actifs · ${metrics.expiredProShops + metrics.expiredProPlusShops} expirés${metrics.pendingPayments ? ` · ${metrics.pendingPayments} paiement(s) en attente` : ""}`} icon={<CreditCard size={17} />} />
               <QuickLink href="/admin/notifications" title="Envoyer une notification" description="Informer les vendeurs abonnés au push" icon={<Bell size={17} />} />
             </div>
           </section>

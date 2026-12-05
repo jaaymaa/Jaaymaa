@@ -42,12 +42,36 @@ export default async function CommandesPage({
     const u = Math.floor(new Date(o.createdAt).getTime() / 1000);
     return u >= startOfTodayUnix;
   }).length;
+  const orderCounts = {
+    all: ordersList.length,
+    new: ordersList.filter((order) => String(order.status).toLowerCase() === "new").length,
+    preparing: ordersList.filter((order) => {
+      const status = String(order.status).toLowerCase();
+      return status === "preparing" || status === "out_for_delivery";
+    }).length,
+    paid: ordersList.filter((order) => String(order.paymentStatus).toLowerCase() === "paid").length,
+    delivered: ordersList.filter((order) => String(order.status).toLowerCase() === "delivered").length,
+  };
+  const dateLabel = new Intl.DateTimeFormat("fr-FR", {
+    day: "numeric",
+    month: "long",
+    timeZone: "Africa/Dakar",
+  }).format(new Date());
 
   const offset = (currentPage - 1) * ORDERS_PER_PAGE;
   const pageOrders = ordersList.slice(offset, offset + ORDERS_PER_PAGE);
   const hasNextPage = ordersList.length > offset + ORDERS_PER_PAGE;
 
   const serializedOrders: OrderListItem[] = pageOrders.map((order) => {
+    const firstItem = order.items?.[0];
+    const firstItemName = firstItem?.name || firstItem?.product?.name || "";
+    const firstItemPreview = firstItem && firstItemName
+      ? [
+          firstItem.quantity > 1 ? `${firstItem.quantity} ` : "",
+          firstItemName,
+          firstItem.options ? ` · ${firstItem.options}` : "",
+        ].join("")
+      : "";
     const itemsSummary = (order.items ?? [])
       .map((i) => {
         const base = i.name || i.product?.name;
@@ -66,21 +90,32 @@ export default async function CommandesPage({
       total: order.total || 0,
       createdAt: new Date(order.createdAt).toISOString(),
       itemsSummary,
+      firstItemPreview,
     };
   });
 
   return (
     <div className="mx-auto max-w-xl p-5 md:max-w-6xl md:px-8 md:py-7 xl:max-w-[1400px]">
       {/*  HEADER  */}
-      <div className="mb-5 md:mb-6">
-        <p className="text-sm font-medium mb-1 text-[#C3CCE6] md:text-[#64748B]">
+      <div className="mb-3 md:mb-6">
+        <div className="md:hidden">
+          <h1 className="font-bricolage text-[25px] font-black leading-tight tracking-[-0.02em] text-white">
+            Mes commandes
+          </h1>
+          <p className="mt-0.5 text-[11px] font-medium text-[#C3CCE6]">
+            {dateLabel} · {todayCount} aujourd’hui · {ordersList.length} au total
+          </p>
+        </div>
+        <div className="hidden md:block">
+        <p className="text-sm font-medium mb-1 text-[#64748B]">
           {todayCount > 0
             ? `Aujourd'hui, ${todayCount} ${todayCount === 1 ? "commande" : "commandes"}`
             : "Aucune commande aujourd'hui"}
         </p>
-        <h1 className="font-bricolage font-black text-white leading-none md:text-[#0F1E3D]" style={{ fontSize: "clamp(2rem, 8vw, 2.5rem)", letterSpacing: "-0.02em" }}>
+        <h1 className="font-bricolage font-black leading-none text-[#0F1E3D]" style={{ fontSize: "clamp(2rem, 8vw, 2.5rem)", letterSpacing: "-0.02em" }}>
           Commandes
         </h1>
+        </div>
       </div>
 
       <OrderNotifications sellerId={sellerContext.sellerId} hideWhenEnabled />
@@ -108,7 +143,7 @@ export default async function CommandesPage({
           </Link>
         </div>
       ) : (
-        <OrdersListClient orders={serializedOrders} />
+        <OrdersListClient orders={serializedOrders} counts={orderCounts} />
       )}
       {(currentPage > 1 || hasNextPage) && (
         <nav aria-label="Pages de commandes" className="flex items-center justify-center gap-3 mt-8">

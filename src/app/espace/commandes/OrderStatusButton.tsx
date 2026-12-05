@@ -25,12 +25,14 @@ export default function OrderStatusButton({
   orderId,
   currentStatus,
   currentPaymentStatus,
+  paymentMethod,
   onStatusChange,
   onPaymentChange,
 }: {
   orderId: string;
   currentStatus: OrderStatus;
   currentPaymentStatus?: PaymentStatus;
+  paymentMethod?: string;
   onStatusChange?: (status: OrderStatus) => void;
   onPaymentChange?: (payment: PaymentStatus) => void;
 }) {
@@ -45,6 +47,12 @@ export default function OrderStatusButton({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const nextStatus = NEXT_STATUS[status];
+  const paymentMethodLabel =
+    paymentMethod === "wave"
+      ? "Wave"
+      : paymentMethod === "orange_money"
+        ? "Orange Money"
+        : "Espèces";
 
   // ─── 0ms OPTIMISTIC STATUS ADVANCE ───
   function handleAdvance() {
@@ -152,7 +160,7 @@ export default function OrderStatusButton({
           type="button"
           onClick={handleTogglePayment}
           disabled={isPaymentSyncing}
-          className="w-full py-4 rounded-full font-bold text-[15px] border-[2.5px] border-ink flex items-center justify-center gap-2 active:scale-95 transition-all bg-sun text-ink shadow-[4px_4px_0_#0F1E3D] disabled:opacity-80 md:rounded-xl md:border-2 md:border-ink md:py-3.5 md:shadow-[3px_3px_0_#0F1E3D] md:hover:bg-[#ffd25d]"
+          className="md:order-2 w-full py-4 rounded-full font-bold text-[15px] border-[2.5px] border-ink flex items-center justify-center gap-2 active:scale-95 transition-all bg-sun text-ink shadow-[4px_4px_0_#0F1E3D] disabled:opacity-80 md:rounded-xl md:border-2 md:border-ink md:py-3.5 md:shadow-[3px_3px_0_#0F1E3D] md:hover:bg-[#ffd25d]"
         >
           {isPaymentSyncing ? (
             <>
@@ -168,14 +176,26 @@ export default function OrderStatusButton({
           type="button"
           onClick={handleTogglePayment}
           disabled={isPaymentSyncing}
-          className="w-full py-4 rounded-full font-bold text-[15px] border-[2.5px] flex items-center justify-center gap-2 active:scale-95 transition-all bg-baobab border-baobab text-white disabled:opacity-80 md:rounded-xl md:border-2 md:border-ink md:py-3.5 md:shadow-[3px_3px_0_#0F1E3D]"
+          className="md:order-2 w-full py-4 rounded-full font-bold text-[15px] border-[2.5px] flex items-center justify-center gap-2 active:scale-95 transition-all bg-baobab border-baobab text-white disabled:opacity-80 md:rounded-none md:border-0 md:border-b md:border-[#E9E5DE] md:bg-transparent md:py-3 md:text-left md:text-ink md:shadow-none md:justify-between"
         >
           {isPaymentSyncing ? (
             <JaaymaLoader size={32} />
           ) : (
-            <CheckCircle2 className="w-5 h-5 text-white" />
+            <>
+              <span className="hidden items-center gap-2 md:flex">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-baobab text-white">
+                  <CheckCircle2 className="h-4 w-4 text-white" />
+                </span>
+                <span className="text-left text-sm font-bold leading-tight">
+                  Paiement validé
+                  <span className="block text-xs font-medium text-[#64748B]">{paymentMethodLabel}</span>
+                </span>
+              </span>
+              <CheckCircle2 className="w-5 h-5 text-white md:hidden" />
+              <span className="md:hidden">Paiement validé (Annuler)</span>
+              <span className="hidden text-xs font-medium text-[#64748B] underline md:inline">Annuler</span>
+            </>
           )}
-          <span>Paiement validé (Annuler)</span>
         </button>
       )}
 
@@ -185,7 +205,7 @@ export default function OrderStatusButton({
           type="button"
           onClick={handleAdvance}
           disabled={isStatusSyncing}
-          className="w-full py-4 rounded-full font-bold text-[15px] border-[2px] flex items-center justify-center gap-2 active:scale-95 transition-all bg-white/5 hover:bg-white/10 border-white/20 text-white disabled:opacity-80 md:rounded-xl md:border-2 md:border-ink md:py-3.5 md:bg-[#0F1E3D] md:hover:bg-[#192F5C] md:shadow-[3px_3px_0_#0F1E3D]"
+          className="md:order-1 w-full py-4 rounded-full font-bold text-[15px] border-[2px] flex items-center justify-center gap-2 active:scale-95 transition-all bg-white/5 hover:bg-white/10 border-white/20 text-white disabled:opacity-80 md:rounded-xl md:border-2 md:border-ink md:py-3.5 md:bg-sun md:text-ink md:hover:bg-[#ffd25d] md:shadow-[3px_3px_0_#0F1E3D]"
         >
           {isStatusSyncing ? (
             <JaaymaLoader size={32} />
@@ -200,7 +220,7 @@ export default function OrderStatusButton({
           type="button"
           onClick={() => setShowCancelModal(true)}
           disabled={isStatusSyncing}
-          className="w-full py-3 rounded-full font-bold text-sm flex items-center justify-center gap-2 active:scale-95 transition-all mt-2 text-hibiscus hover:bg-hibiscus/15 disabled:opacity-60 md:mt-0 md:rounded-xl md:border md:border-hibiscus/15 md:py-3.5"
+          className="md:order-3 w-full py-3 rounded-full font-bold text-sm flex items-center justify-center gap-2 active:scale-95 transition-all mt-2 text-hibiscus hover:bg-hibiscus/15 disabled:opacity-60 md:mt-0 md:rounded-xl md:border md:border-hibiscus/20 md:py-3.5"
           style={{ backgroundColor: "rgba(200,38,90,0.08)" }}
         >
           Annuler la commande

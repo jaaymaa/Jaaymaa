@@ -194,12 +194,18 @@ export async function getSystemLogs(params: {
   };
 }
 
-export async function purgeSystemLogs(olderThanDays = LOG_RETENTION_DAYS): Promise<void> {
+export async function purgeSystemLogs(olderThanDays = LOG_RETENTION_DAYS): Promise<number> {
   const db = await getDb();
   if (olderThanDays <= 0) {
+    const [{ value: before }] = await db.select({ value: count() }).from(systemLogs);
     await db.delete(systemLogs);
-    return;
+    return Number(before || 0);
   }
   const cutoff = new Date(Date.now() - olderThanDays * 24 * 60 * 60 * 1000);
+  const [{ value: before }] = await db
+    .select({ value: count() })
+    .from(systemLogs)
+    .where(lt(systemLogs.createdAt, cutoff));
   await db.delete(systemLogs).where(lt(systemLogs.createdAt, cutoff));
+  return Number(before || 0);
 }

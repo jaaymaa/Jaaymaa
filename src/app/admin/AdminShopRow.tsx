@@ -32,10 +32,11 @@ export default function AdminShopRow({ shop }: ShopRowProps) {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [currentPlan, setCurrentPlan] = useState<"free" | "pro" | "pro_plus">(shop.plan);
+  const [durationDays, setDurationDays] = useState<number>(30);
   const [isSuspended, setIsSuspended] = useState(shop.isSuspended);
   const [showSuspendModal, setShowSuspendModal] = useState(false);
 
-  const selectedPlanDuration = 30;
+  const selectedPlanDuration = durationDays;
   const selectedPlanLabel = currentPlan === "pro_plus" ? "Pro+" : "Pro";
 
   let expiryFormatted = "";
@@ -52,7 +53,7 @@ export default function AdminShopRow({ shop }: ShopRowProps) {
     setLoading(true);
     setError("");
     setSuccess("");
-    const res = await setShopPlan(shop.id, nextPlan);
+    const res = await setShopPlan(shop.id, nextPlan, nextPlan === "free" ? 0 : selectedPlanDuration);
     if (!res.error) {
       setSuccess(nextPlan === "free" ? "Plan Gratuit activé." : `Plan ${selectedPlanLabel} actif pour ${selectedPlanDuration} jours.`);
       router.refresh();
@@ -182,9 +183,23 @@ export default function AdminShopRow({ shop }: ShopRowProps) {
               className="min-h-9 rounded-full border-2 border-ink bg-papier px-3 text-xs font-bold text-ink outline-none focus:ring-2 focus:ring-sun disabled:opacity-60"
             >
               <option value="free">Gratuit</option>
-              <option value="pro">Pro · 30 jours</option>
-              <option value="pro_plus">Pro+ · 30 jours</option>
+              <option value="pro">Pro</option>
+              <option value="pro_plus">Pro+</option>
             </select>
+            {currentPlan !== "free" && (
+              <select
+                aria-label={`Durée pour ${shop.name}`}
+                value={durationDays}
+                onChange={(event) => setDurationDays(Number(event.target.value))}
+                disabled={loading}
+                className="min-h-9 rounded-full border-2 border-ink bg-white px-2.5 text-xs font-bold text-ink outline-none focus:ring-2 focus:ring-sun disabled:opacity-60"
+              >
+                <option value={7}>7 j</option>
+                <option value={30}>30 j</option>
+                <option value={90}>90 j</option>
+                <option value={365}>1 an</option>
+              </select>
+            )}
             <button
               type="button"
               onClick={handleSavePlan}

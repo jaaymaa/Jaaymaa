@@ -3,9 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { formatFcfa } from "@/lib/money";
+import { getImageUrl } from "@/lib/images";
 import { normalizePhone } from "@/lib/phone";
 import { waLink } from "@/lib/whatsapp";
+import ProductImageFrame, { WAX_PATTERNS } from "@/components/ProductImageFrame";
 import OrderStatusButton from "../OrderStatusButton";
+import { Check, MapPin, Truck } from "lucide-react";
 import type { Order } from "@/types/schema";
 import type { OrderStatus, PaymentStatus } from "@/lib/orders";
 
@@ -53,7 +56,7 @@ export default function OrderDetailView({ order }: { order: Order }) {
   return (
     <div className="mx-auto min-h-screen max-w-xl p-5 bg-[#0F1E3D] md:min-h-0 md:bg-transparent md:max-w-6xl md:px-8 md:py-7 xl:max-w-[1320px]">
       {/* ─── HEADER ─── */}
-      <div className="flex items-center gap-3 mb-6 md:mb-4">
+      <div className="flex items-center gap-3 mb-6 md:mb-3">
         <Link
           href="/espace/commandes"
           prefetch={true}
@@ -91,18 +94,66 @@ export default function OrderDetailView({ order }: { order: Order }) {
             </span>
           )}
         </div>
+        <p className="hidden shrink-0 text-xs font-medium text-[#64748B] md:block">
+          Reçue {timeStr.toLowerCase()}
+        </p>
       </div>
+
+      <section aria-label="Progression de la commande" className="mb-5 hidden grid-cols-4 md:grid">
+        {[
+          { value: "new", label: "Nouvelle" },
+          { value: "preparing", label: "En préparation" },
+          { value: "out_for_delivery", label: "En route" },
+          { value: "delivered", label: "Livrée" },
+        ].map((step, index) => {
+          const stepIndex = ["new", "preparing", "out_for_delivery", "delivered"].indexOf(status);
+          const reached = status !== "cancelled" && index <= stepIndex;
+          const isCurrent = index === stepIndex && status !== "cancelled";
+
+          return (
+            <div key={step.value} className="relative flex min-w-0 flex-col items-center">
+              {index > 0 && (
+                <span
+                  aria-hidden="true"
+                  className={`absolute left-0 right-1/2 top-3 h-0.5 ${reached ? "bg-[#0E7C66]" : "bg-[#D9D6D0]"}`}
+                />
+              )}
+              {index < 3 && (
+                <span
+                  aria-hidden="true"
+                  className={`absolute left-1/2 right-0 top-3 h-0.5 ${index < stepIndex ? "bg-[#0E7C66]" : "bg-[#D9D6D0]"}`}
+                />
+              )}
+              <span
+                className={`relative z-10 flex h-6 w-6 items-center justify-center rounded-full border-2 ${isCurrent ? "border-[#FFC83D] bg-[#FFC83D] text-[#0F1E3D] ring-4 ring-[#FFC83D]/25" : reached ? "border-[#0E7C66] bg-[#0E7C66] text-white" : "border-[#CBD5E1] bg-white text-transparent"}`}
+                aria-current={isCurrent ? "step" : undefined}
+              >
+                {reached ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : null}
+              </span>
+              <span className={`mt-2 text-xs font-semibold ${isCurrent ? "text-[#0F1E3D]" : "text-[#64748B]"}`}>
+                {step.label}
+              </span>
+            </div>
+          );
+        })}
+      </section>
+      {status === "cancelled" && (
+        <p className="mb-5 hidden rounded-xl border border-[#C8265A]/20 bg-[#FCE7EC] px-4 py-3 text-sm font-semibold text-[#C8265A] md:block">
+          Cette commande a été annulée.
+        </p>
+      )}
 
       <div className="md:grid md:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)] md:items-start md:gap-6 xl:gap-8">
       {/* ─── TICKET COMMANDE ─── */}
-      <div className="relative bg-[#0F1E3D] md:bg-[#FFFBF2] md:border-x-[2.5px] md:border-ink md:shadow-[6px_6px_0_#0F1E3D]">
+      <div className="relative bg-[#0F1E3D] md:bg-transparent md:border-0 md:shadow-none">
         {/* Dents haut */}
-        <svg viewBox="0 0 344 18" preserveAspectRatio="none" aria-hidden="true" style={{ width: "100%", height: 18, display: "block" }}>
+        <svg className="block md:hidden" viewBox="0 0 344 18" preserveAspectRatio="none" aria-hidden="true" style={{ width: "100%", height: 18 }}>
           <path d="M0 18H344V0L334.6 9L325.1 0L315.7 9L306.3 0L296.9 9L287.4 0L278.0 9L268.6 0L259.1 9L249.7 0L240.3 9L230.9 0L221.4 9L212.0 0L202.6 9L193.1 0L183.7 9L174.3 0L164.9 9L155.4 0L146.0 9L136.6 0L127.1 9L117.7 0L108.3 9L98.9 0L89.4 9L80.0 0L70.6 9L61.0 0L51.8 9L42.5 0L33.2 9L23.4 0L14.0 9L4.6 0L0 9Z" fill="#FFFBF2" stroke="#0F1E3D" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
         </svg>
 
         {/* Corps du ticket */}
-        <div className="px-5 py-2 bg-[#FFFBF2] md:p-6 xl:p-7">
+        <div className="px-5 py-2 bg-[#FFFBF2] md:bg-transparent md:p-0">
+          <div className="md:rounded-2xl md:border md:border-[#E6E2DA] md:bg-white md:p-4">
           {/* Client */}
           <div className="flex items-center gap-4 mb-6 md:gap-3 md:mb-4">
             <div
@@ -121,15 +172,17 @@ export default function OrderDetailView({ order }: { order: Order }) {
               <p className="text-xs font-medium mt-0.5" style={{ color: "#3F4B69" }}>{timeStr}</p>
             </div>
             <div className="flex gap-2">
-              <a href={`tel:${order.customerPhone}`} className="w-11 h-11 rounded-full flex items-center justify-center border-[2px] border-ink bg-sun shadow-[2px_2px_0_#0F1E3D] active:scale-95 transition-transform md:w-10 md:h-10" aria-label="Appeler le client">
+              <a href={`tel:${order.customerPhone}`} className="w-11 h-11 rounded-full flex items-center justify-center border-[2px] border-ink bg-sun shadow-[2px_2px_0_#0F1E3D] active:scale-95 transition-transform md:h-9 md:w-auto md:gap-2 md:px-3 md:shadow-none" aria-label="Appeler le client">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F1E3D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
                 </svg>
+                <span className="hidden text-xs font-bold md:inline">Appeler</span>
               </a>
-              <a href={customerWhatsAppHref} target="_blank" rel="noreferrer" className="w-11 h-11 rounded-full flex items-center justify-center border-[2px] border-ink bg-[#0E7C66] shadow-[2px_2px_0_#0F1E3D] active:scale-95 transition-transform md:w-10 md:h-10" aria-label="Contacter sur WhatsApp">
+              <a href={customerWhatsAppHref} target="_blank" rel="noreferrer" className="w-11 h-11 rounded-full flex items-center justify-center border-[2px] border-ink bg-[#0E7C66] shadow-[2px_2px_0_#0F1E3D] active:scale-95 transition-transform md:h-9 md:w-auto md:gap-2 md:px-3 md:shadow-none" aria-label="Contacter sur WhatsApp">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
                 </svg>
+                <span className="hidden text-xs font-bold text-white md:inline">WhatsApp</span>
               </a>
             </div>
           </div>
@@ -138,22 +191,46 @@ export default function OrderDetailView({ order }: { order: Order }) {
 
           {/* Adresse */}
           <div className="mb-4 md:mb-3">
-            <p className="text-xs font-bold mb-1" style={{ color: "#3F4B69" }}>Livraison</p>
-            {order.deliveryZone && <p className="text-sm font-bold text-[#0E7C66]">Zone : {order.deliveryZone}</p>}
-            <p className="text-[15px] font-bold text-ink">{order.customerAddress || "Adresse non spécifiée"}</p>
+            <div className="md:flex md:items-start md:gap-3">
+              <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FEF3D6] text-ink md:flex">
+                <Truck className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-bold mb-1" style={{ color: "#3F4B69" }}>Livraison</p>
+                {order.deliveryZone && <p className="text-sm font-bold text-[#0E7C66]">Zone : {order.deliveryZone}</p>}
+                <div className="md:flex md:items-start md:gap-1.5">
+                  <MapPin className="mt-0.5 hidden h-3.5 w-3.5 shrink-0 text-[#64748B] md:block" />
+                  <p className="text-[15px] font-bold text-ink">{order.customerAddress || "Adresse non spécifiée"}</p>
+                </div>
+              </div>
+            </div>
+          </div>
           </div>
 
-          <div className="h-px border-b-[1.5px] border-dashed border-ink/20 w-full mb-4 md:mb-3" />
+          <div className="h-px border-b-[1.5px] border-dashed border-ink/20 w-full mb-4 md:hidden" />
 
           {/* Articles */}
+          <div className="md:mt-3 md:rounded-2xl md:border md:border-[#E6E2DA] md:bg-white md:p-4">
+          <h2 className="mb-3 hidden font-bricolage text-base font-black text-ink md:block">Articles commandés</h2>
           <div className="space-y-2 mb-4 md:space-y-1.5 md:mb-3">
-            {items.map((item) => (
+            {items.map((item, index) => (
               <div key={item.id} className="flex justify-between items-start text-[15px] font-bold md:text-sm">
-                <div className="min-w-0 pr-4">
+                <div className="min-w-0 pr-4 md:flex md:items-center md:gap-3">
+                  <div className="hidden h-[68px] w-[68px] shrink-0 md:block">
+                    <ProductImageFrame
+                      imageUrl={getImageUrl(item.product?.imageUrl ?? item.product?.images?.[0]?.url)}
+                      alt={item.name || item.product?.name || "Produit commandé"}
+                      wax={WAX_PATTERNS[index % WAX_PATTERNS.length]}
+                      height={68}
+                    />
+                  </div>
+                  <div className="min-w-0">
                   <p className="break-words text-ink">{item.name} {item.quantity > 1 && `(x${item.quantity})`}</p>
                   {item.options && (
                     <p className="text-xs text-[#0E7C66] font-bold">{item.options}</p>
                   )}
+                  <p className="mt-0.5 hidden text-xs font-medium text-[#64748B] md:block">Quantité : {item.quantity}</p>
+                  </div>
                 </div>
                 <p className="text-ink shrink-0">{formatFcfa(item.unitPrice * item.quantity)}</p>
               </div>
@@ -198,21 +275,23 @@ export default function OrderDetailView({ order }: { order: Order }) {
               </div>
             )}
           </div>
+          </div>
         </div>
 
         {/* Dents bas */}
-        <svg viewBox="0 0 344 18" preserveAspectRatio="none" aria-hidden="true" style={{ width: "100%", height: 18, display: "block" }}>
+        <svg className="block md:hidden" viewBox="0 0 344 18" preserveAspectRatio="none" aria-hidden="true" style={{ width: "100%", height: 18 }}>
           <path d="M0 0H344V18L334.6 9L325.1 18L315.7 9L306.3 18L296.9 9L287.4 18L278.0 9L268.6 18L259.1 9L249.7 18L240.3 9L230.9 18L221.4 9L212.0 18L202.6 9L193.1 18L183.7 9L174.3 18L164.9 9L155.4 18L146.0 9L136.6 18L127.1 9L117.7 18L108.3 9L98.9 18L89.4 9L80.0 18L70.6 9L61.1 18L51.7 9L42.3 18L32.9 9L23.4 18L14.0 9L4.6 18L0 9Z" fill="#FFFBF2" stroke="#0F1E3D" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
         </svg>
       </div>
 
       {/* ─── BOUTONS D'ACTION SYNCHRONISÉS À 0ms ─── */}
-      <div className="mt-6 flex flex-col gap-3 md:mt-0 md:rounded-[24px] md:border-[2.5px] md:border-ink md:bg-[#FFFBF2] md:p-6 md:shadow-[6px_6px_0_#0F1E3D]">
+      <div className="mt-6 flex flex-col gap-3 md:mt-0 md:rounded-2xl md:border md:border-[#E6E2DA] md:bg-white md:p-5 md:shadow-sm">
         <p className="hidden font-bricolage text-base font-black text-ink md:block">
-          Actions sur la commande
+          Prochaine étape
         </p>
         <OrderStatusButton
           orderId={order.id}
+          paymentMethod={order.paymentMethod}
           currentStatus={status}
           currentPaymentStatus={paymentStatus}
           onStatusChange={setStatus}

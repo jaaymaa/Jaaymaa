@@ -12,6 +12,12 @@ export default function RouteScrollReset() {
     if (previousPathname.current === pathname) return;
     previousPathname.current = pathname;
     recoverBodyScrollLock();
+
+    if (!window.location.hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    }
   }, [pathname]);
 
   useEffect(() => {

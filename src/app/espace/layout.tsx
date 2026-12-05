@@ -1,8 +1,18 @@
+import type { Metadata } from "next";
 import { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentSellerContextStrict, getSessionToken } from "@/lib/auth";
 import EspaceNav from "./_components/EspaceNav";
 import RefreshOnResume from "./_components/RefreshOnResume";
+
+export const metadata: Metadata = {
+  manifest: "/espace-manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Jaaymaa",
+  },
+};
 
 export default async function EspaceLayout({ children }: { children: ReactNode }) {
   const [sellerContext, token] = await Promise.all([

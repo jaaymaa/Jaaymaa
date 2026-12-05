@@ -22,6 +22,7 @@ import {
   confirmSubscriptionPayment,
   rejectSubscriptionPayment,
 } from "@/services/subscription.service";
+import { getSystemLogs } from "@/services/logger.service";
 import { sendAdminPushAnnouncement } from "@/services/notification.service";
 
 type RouteContext = { params: Promise<{ section: string }> };
@@ -77,7 +78,7 @@ export async function GET(request: Request, { params }: RouteContext) {
         {
           const result = await getAdminSubscriptions({
             q,
-            plan: boundedEnum(url.searchParams.get("plan"), ["all", "pro", "pro_plus", "expired"]),
+            plan: boundedEnum(url.searchParams.get("plan"), ["all", "pro", "pro_plus", "expired", "free"]),
             page,
           });
           return nativeAdminJson({
@@ -91,6 +92,17 @@ export async function GET(request: Request, { params }: RouteContext) {
             },
           });
         }
+      case "logs": {
+        const level = boundedEnum(url.searchParams.get("level"), ["error", "warn", "info"]);
+        const category = boundedEnum(url.searchParams.get("category"), ["auth", "whatsapp", "product", "upload", "order", "system"]);
+        return nativeAdminJson(await getSystemLogs({
+          level,
+          category,
+          search: q || undefined,
+          page,
+          pageSize: 25,
+        }));
+      }
       case "subscription-payments":
       case "payments": {
         const paymentStatus = boundedEnum(url.searchParams.get("status"), ["pending", "paid", "failed", "expired"]);

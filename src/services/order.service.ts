@@ -7,7 +7,7 @@ import { normalizePhone } from "@/lib/phone";
 import { normalizeShopRecord } from "./shop.service";
 import { parseDeliveryZones } from "@/lib/delivery-zones";
 import { formatProductSelections, getProductVariantPrice, parseProductOptionsJson, validateProductSelections } from "@/lib/product-variants";
-import { fetchProductsByIdsInChunks } from "@/lib/db-helpers";
+import { fetchProductImagesInChunks, fetchProductsByIdsInChunks } from "@/lib/db-helpers";
 
 function generatePublicToken(): string {
   return Buffer.from(randomBytes(16))
@@ -233,11 +233,21 @@ export async function getOrderByPublicToken(
   const items = await db.select().from(orderItems).where(eq(orderItems.orderId, orderRecord.id)).all();
 
   const productIds = items.map((i) => i.productId);
-  const dbProducts = await fetchProductsByIdsInChunks(db, productIds);
+  const [dbProducts, dbProductImages] = await Promise.all([
+    fetchProductsByIdsInChunks(db, productIds),
+    fetchProductImagesInChunks(db, productIds),
+  ]);
   const productMap = new Map(dbProducts.map((p) => [p.id, p]));
+  const imageMap = new Map<string, typeof dbProductImages>();
+  for (const img of dbProductImages) {
+    const existing = imageMap.get(img.productId);
+    if (existing) existing.push(img);
+    else imageMap.set(img.productId, [img]);
+  }
 
   const mappedItems: OrderItem[] = items.map((i) => {
     const prod = productMap.get(i.productId);
+    const imgs = imageMap.get(i.productId) ?? [];
     return {
       id: i.id,
       orderId: i.orderId,
@@ -256,6 +266,14 @@ export async function getOrderByPublicToken(
           stock: prod.stock,
           position: prod.position,
           status: prod.status as "DRAFT" | "ACTIVE" | "ARCHIVED",
+          imageUrl: imgs[0]?.url ?? null,
+          images: imgs.map((img) => ({
+            id: img.id,
+            productId: img.productId,
+            url: img.url,
+            alt: img.alt,
+            position: img.position,
+          })),
           createdAt: prod.createdAt,
           updatedAt: prod.updatedAt,
         }
@@ -354,6 +372,12 @@ export async function listOrdersByShop(
   if (orderIds.length > 0) {
     allItems = await db.select().from(orderItems).where(sql`${orderItems.orderId} IN ${orderIds}`).all();
   }
+  const productsById = new Map(
+    (await fetchProductsByIdsInChunks(db, allItems.map((item) => item.productId))).map((product) => [
+      product.id,
+      product,
+    ])
+  );
 
   const itemsByOrder = new Map<string, typeof allItems>();
   for (const item of allItems) {
@@ -388,6 +412,7 @@ export async function listOrdersByShop(
         quantity: i.quantity,
         unitPrice: i.unitPrice,
         options: i.options,
+        name: productsById.get(i.productId)?.name,
       })),
       createdAt: o.createdAt,
       updatedAt: o.updatedAt,
