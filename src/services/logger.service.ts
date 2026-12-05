@@ -2,7 +2,7 @@ import { getDb, systemLogs } from "@/db";
 import { and, count, desc, eq, gte, like, lt, or } from "drizzle-orm";
 
 export type LogLevel = "info" | "warn" | "error";
-export type LogCategory = "auth" | "whatsapp" | "product" | "upload" | "order" | "system";
+export type LogCategory = "auth" | "whatsapp" | "product" | "upload" | "order" | "system" | "admin";
 
 export interface SystemLogEntry {
   id: string;
@@ -135,7 +135,7 @@ export async function getSystemLogs(params: {
   }
   if (
     params.category &&
-    ["auth", "whatsapp", "product", "upload", "order", "system"].includes(params.category)
+    ["auth", "whatsapp", "product", "upload", "order", "system", "admin"].includes(params.category)
   ) {
     conditions.push(eq(systemLogs.category, params.category));
   }

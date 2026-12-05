@@ -1,4 +1,4 @@
-import { ArrowUpRight, Search, ShoppingBag } from "lucide-react";
+import { ArrowUpRight, Download, Search, ShoppingBag } from "lucide-react";
 import { getSessionToken } from "@/lib/auth";
 import { getAdminOrders } from "@/services/admin.service";
 import { formatFcfa } from "@/lib/money";
@@ -29,7 +29,25 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
     };
     return (
       <>
-        <AdminPageTitle eyebrow="Suivi des ventes" title="Commandes" description="Consultez les commandes de toutes les boutiques et repérez rapidement les paiements en attente ou les commandes à traiter." action={<span className="rounded-xl border border-ink/10 bg-ink/5 px-3 py-2 text-xs font-bold text-muted"><ShoppingBag size={14} className="mr-1.5 inline text-[#9A6500]" />{result.total} commande{result.total !== 1 ? "s" : ""}</span>} />
+        <AdminPageTitle
+          eyebrow="Suivi des ventes"
+          title="Commandes"
+          description="Consultez les commandes de toutes les boutiques et repérez rapidement les paiements en attente ou les commandes à traiter."
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-xl border border-ink/10 bg-ink/5 px-3 py-2 text-xs font-bold text-muted">
+                <ShoppingBag size={14} className="mr-1.5 inline text-[#9A6500]" />
+                {result.total} commande{result.total !== 1 ? "s" : ""}
+              </span>
+              <a
+                href="/api/admin/export?type=orders"
+                className="inline-flex items-center gap-1.5 rounded-xl border-2 border-ink bg-papier px-3 py-2 text-xs font-black text-ink shadow-[2px_2px_0_#0F1E3D] hover:-translate-y-0.5 transition-transform"
+              >
+                <Download size={13} /> Exporter CSV
+              </a>
+            </div>
+          }
+        />
 
         <AdminFilterForm action="/admin/commandes" className={`${adminPanelClass()} grid gap-3 p-4 sm:grid-cols-[minmax(220px,1fr)_190px_170px_auto] sm:items-center sm:p-5 md:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_190px_170px_auto] xl:items-center`}>
           <label className="relative block"><Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" /><input type="search" name="q" defaultValue={query} placeholder="Référence, client, téléphone, boutique…" className="w-full rounded-xl border border-ink/15 bg-papier py-3 pl-10 pr-3 text-sm font-semibold text-ink outline-none focus:border-sun" /></label>
@@ -51,6 +69,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
                 <td className="px-4 py-4 text-right md:col-span-2 md:block md:px-2 md:py-2 md:text-left 2xl:table-cell 2xl:px-4 2xl:py-4 2xl:text-right">
                   <AdminOrderDetailButton
                     order={{
+                      id: order.id,
                       reference: order.reference,
                       publicToken: order.publicToken,
                       customerName: order.customerName,
@@ -61,6 +80,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
                       subtotal: order.subtotal,
                       deliveryFee: order.deliveryFee,
                       total: order.total,
+                      status: order.status,
                       statusLabel: statusLabel(order.status),
                       paymentLabel: paymentLabel(order.paymentMethod),
                       createdAtLabel: formatDate(order.createdAt),

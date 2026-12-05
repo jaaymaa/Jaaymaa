@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { setShopPlan, setShopSuspension } from "@/app/actions/admin";
-import { ExternalLink, Package, ShoppingBag, Ban, CheckCircle2, FileText, Sparkles, Zap } from "lucide-react";
+import { deleteShopAction, setShopPlan, setShopSuspension } from "@/app/actions/admin";
+import { ExternalLink, MessageCircle, Package, ShoppingBag, Ban, CheckCircle2, FileText, Sparkles, Trash2, Zap } from "lucide-react";
 import { JaaymaLoader } from "@/components/JaaymaLoader";
 import ConfirmModal from "@/components/ConfirmModal";
 
@@ -35,9 +36,12 @@ export default function AdminShopRow({ shop }: ShopRowProps) {
   const [durationDays, setDurationDays] = useState<number>(30);
   const [isSuspended, setIsSuspended] = useState(shop.isSuspended);
   const [showSuspendModal, setShowSuspendModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   const selectedPlanDuration = durationDays;
   const selectedPlanLabel = currentPlan === "pro_plus" ? "Pro+" : "Pro";
+  const sellerDigits = shop.sellerPhone.replace(/\D/g, "");
+  const sellerWaHref = sellerDigits.length >= 8 ? `https://wa.me/${sellerDigits}` : null;
 
   let expiryFormatted = "";
   if (shop.planExpiresAt) {
@@ -80,6 +84,21 @@ export default function AdminShopRow({ shop }: ShopRowProps) {
     setLoading(false);
   }
 
+  async function handleConfirmDelete() {
+    setShowDeleteModal(false);
+    setLoading(true);
+    setError("");
+    setSuccess("");
+    const res = await deleteShopAction(shop.id);
+    if (!res.error) {
+      setSuccess("Boutique supprimée.");
+      router.refresh();
+    } else {
+      setError(res.error);
+    }
+    setLoading(false);
+  }
+
   return (
     <tr className={`border-t border-ink/10 text-sm transition-colors hover:bg-ink/[0.03] md:grid md:grid-cols-2 md:rounded-[20px] md:border md:border-ink/10 md:bg-white md:p-2 md:shadow-[2px_2px_0_#0F1E3D] 2xl:table-row 2xl:rounded-none 2xl:border-0 2xl:border-t 2xl:bg-transparent 2xl:p-0 2xl:shadow-none ${isSuspended ? "bg-hibiscus/[0.06]" : ""}`}>
       {/* Shop Info */}
@@ -114,10 +133,10 @@ export default function AdminShopRow({ shop }: ShopRowProps) {
       {/* Products & Orders */}
       <td className="py-4 px-4 text-xs font-medium text-muted md:block md:min-w-0 md:px-2 md:py-2 2xl:table-cell 2xl:px-4 2xl:py-4">
         <span className="mb-1 hidden text-[9px] font-black uppercase tracking-[0.12em] text-muted md:block 2xl:hidden">Activité</span>
-        <div className="flex items-center gap-1.5">
+        <Link href={`/admin/produits?q=${encodeURIComponent(shop.slug)}`} className="flex items-center gap-1.5 hover:text-ink">
           <Package size={13} className="shrink-0 text-muted/70" />
-          <span>{shop.productCount} {shop.productCount === 1 ? "produit" : "produits"}</span>
-        </div>
+          <span className="underline decoration-ink/20 underline-offset-2">{shop.productCount} {shop.productCount === 1 ? "produit" : "produits"}</span>
+        </Link>
         <div className="mt-1 flex items-center gap-1.5">
           <ShoppingBag size={13} className="shrink-0 text-muted/70" />
           <span>{shop.orderCount} {shop.orderCount === 1 ? "commande" : "commandes"}</span>
@@ -217,19 +236,43 @@ export default function AdminShopRow({ shop }: ShopRowProps) {
               )}
             </button>
           </div>
-          {/* Suspend Button */}
-          <button
-            type="button"
-            onClick={() => setShowSuspendModal(true)}
-            disabled={loading}
-            className={`text-xs font-bold px-3 py-1.5 rounded-full border-[2px] border-ink transition-all ${
-              isSuspended
-                ? "bg-baobab text-white hover:-translate-y-0.5"
-                : "bg-papier text-hibiscus hover:bg-hibiscus/10"
-            }`}
-          >
-            {isSuspended ? "Rétablir" : "Suspendre"}
-          </button>
+          {/* Suspend, WhatsApp & Delete Buttons */}
+          <div className="flex flex-wrap items-center justify-end gap-1.5">
+            {sellerWaHref && (
+              <a
+                href={sellerWaHref}
+                target="_blank"
+                rel="noreferrer"
+                title="Contacter le vendeur sur WhatsApp"
+                className="inline-flex items-center gap-1 rounded-full border-[2px] border-ink bg-[#E7F5EF] px-2.5 py-1.5 text-xs font-black text-[#087B5C] hover:-translate-y-0.5 transition-transform"
+              >
+                <MessageCircle size={12} /> WA
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowSuspendModal(true)}
+              disabled={loading}
+              className={`text-xs font-bold px-3 py-1.5 rounded-full border-[2px] border-ink transition-all ${
+                isSuspended
+                  ? "bg-baobab text-white hover:-translate-y-0.5"
+                  : "bg-papier text-hibiscus hover:bg-hibiscus/10"
+              }`}
+            >
+              {isSuspended ? "Rétablir" : "Suspendre"}
+            </button>
+            {shop.orderCount === 0 && (
+              <button
+                type="button"
+                onClick={() => setShowDeleteModal(true)}
+                disabled={loading}
+                title="Supprimer cette boutique (0 commande)"
+                className="inline-flex items-center gap-1 rounded-full border-[2px] border-hibiscus/40 bg-hibiscus/10 px-2.5 py-1.5 text-xs font-black text-[#8C1C41] hover:bg-hibiscus/20 disabled:opacity-60"
+              >
+                <Trash2 size={12} />
+              </button>
+            )}
+          </div>
         </div>
 
         <ConfirmModal
@@ -245,6 +288,18 @@ export default function AdminShopRow({ shop }: ShopRowProps) {
           confirmLabel={isSuspended ? "Oui, rétablir" : "Oui, suspendre"}
           cancelLabel="Annuler"
           variant={isSuspended ? "primary" : "danger"}
+          icon="warning"
+          isLoading={loading}
+        />
+        <ConfirmModal
+          isOpen={showDeleteModal}
+          onClose={() => setShowDeleteModal(false)}
+          onConfirm={handleConfirmDelete}
+          title="Supprimer cette boutique ?"
+          description={`La boutique "${shop.name}" (/${shop.slug}) ainsi que ses produits seront supprimés définitivement. Action irréversible.`}
+          confirmLabel="Oui, supprimer définitivement"
+          cancelLabel="Annuler"
+          variant="danger"
           icon="warning"
           isLoading={loading}
         />

@@ -1,6 +1,8 @@
+import { randomBytes } from "node:crypto";
 import { eq, and, desc, count, sum, sql, like, or, gte, lt, isNull, inArray, exists, notExists } from "drizzle-orm";
-import { getDb, getRoutingKV, shops, products, orders, users, platformSettings, adminBroadcasts, orderItems, pushSubscriptions, subscriptionPayments, type AppDb } from "@/db";
+import { getDb, getRoutingKV, shops, products, productImages, orders, users, sessions, platformSettings, adminBroadcasts, orderItems, pushSubscriptions, subscriptionPayments, type AppDb } from "@/db";
 import { normalizePhone } from "@/lib/phone";
+import { hashPassword } from "@/services/auth.service";
 import { invalidateShopKvCache } from "@/services/shop.service";
 import { getGoogleAnalyticsDashboard, getGoogleAnalyticsRealtime } from "@/services/google-analytics.service";
 import { isPushConfigured } from "@/services/notification.service";
@@ -149,6 +151,30 @@ export async function getAdminOverview(customDb?: AppDb) {
     .from(subscriptionPayments)
     .where(eq(subscriptionPayments.status, "pending"));
 
+  const startOfMonth = new Date();
+  startOfMonth.setUTCDate(1);
+  startOfMonth.setUTCHours(0, 0, 0, 0);
+
+  const [saasTotalRes] = await db
+    .select({
+      total: sum(subscriptionPayments.amount),
+      count: count(),
+    })
+    .from(subscriptionPayments)
+    .where(eq(subscriptionPayments.status, "paid"));
+
+  const [saasMonthRes] = await db
+    .select({
+      total: sum(subscriptionPayments.amount),
+    })
+    .from(subscriptionPayments)
+    .where(
+      and(
+        eq(subscriptionPayments.status, "paid"),
+        gte(subscriptionPayments.paidAt, startOfMonth)
+      )
+    );
+
   const [sellersRes] = await db.select({ count: count() }).from(users);
   const [activeProductsRes] = await db.select({ count: count() }).from(products).where(eq(products.status, "ACTIVE"));
 
@@ -202,6 +228,9 @@ export async function getAdminOverview(customDb?: AppDb) {
       revenue: Number(revenueRes?.total || 0),
       todayOrders: todayOrdersRes?.count || 0,
       revenueToday: Number(todayRevenueRes?.total || 0),
+      saasRevenueTotal: Number(saasTotalRes?.total || 0),
+      saasRevenueMonth: Number(saasMonthRes?.total || 0),
+      saasPaidCount: saasTotalRes?.count || 0,
     },
     recentOrders: recentOrders.map((o) => ({
       id: o.id,
@@ -770,4 +799,249 @@ export async function adminUpdateShopStatus(
   }
 
   return { success: true, slug: currentShop.slug };
+}
+
+export async function getAdminProducts(
+  params: { q?: string; status?: string; page?: number },
+  customDb?: AppDb
+) {
+  const db = customDb || (await getDb());
+  const page = Math.max(1, params.page || 1);
+  const pageSize = 20;
+  const offset = (page - 1) * pageSize;
+
+  const conditions = [];
+  if (params.q) {
+    const term = `%${params.q.trim().toLowerCase()}%`;
+    conditions.push(
+      or(
+        like(sql`lower(${products.name})`, term),
+        like(sql`lower(${shops.name})`, term),
+        like(sql`lower(${shops.slug})`, term)
+      )!
+    );
+  }
+  if (params.status && ["ACTIVE", "DRAFT", "ARCHIVED"].includes(params.status)) {
+    conditions.push(eq(products.status, params.status));
+  }
+
+  const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+  const [[totalRes], rows] = await Promise.all([
+    db
+      .select({ count: count() })
+      .from(products)
+      .innerJoin(shops, eq(products.shopId, shops.id))
+      .where(whereClause),
+    db
+      .select({
+        product: products,
+        shop: {
+          id: shops.id,
+          name: shops.name,
+          slug: shops.slug,
+          status: shops.status,
+        },
+      })
+      .from(products)
+      .innerJoin(shops, eq(products.shopId, shops.id))
+      .where(whereClause)
+      .orderBy(desc(products.createdAt))
+      .limit(pageSize)
+      .offset(offset)
+      .all(),
+  ]);
+
+  const total = totalRes?.count || 0;
+  const totalPages = Math.ceil(total / pageSize) || 1;
+  const productIds = rows.map(({ product }) => product.id);
+  const images = productIds.length
+    ? await db
+        .select({
+          productId: productImages.productId,
+          url: productImages.url,
+          position: productImages.position,
+        })
+        .from(productImages)
+        .where(inArray(productImages.productId, productIds))
+        .all()
+    : [];
+
+  const firstImageMap = new Map<string, string>();
+  for (const img of images.sort((a, b) => a.position - b.position)) {
+    if (!firstImageMap.has(img.productId)) {
+      firstImageMap.set(img.productId, img.url);
+    }
+  }
+
+  return {
+    items: rows.map(({ product, shop }) => ({
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      stock: product.stock,
+      status: product.status,
+      createdAt: product.createdAt.toISOString(),
+      imageUrl: firstImageMap.get(product.id) ?? null,
+      shop,
+    })),
+    total,
+    page,
+    pageSize,
+    totalPages,
+  };
+}
+
+export async function adminUpdateProductStatus(
+  productId: string,
+  status: "ACTIVE" | "ARCHIVED",
+  customDb?: AppDb
+) {
+  const db = customDb || (await getDb());
+  const row = await db
+    .select({
+      id: products.id,
+      name: products.name,
+      shopSlug: shops.slug,
+    })
+    .from(products)
+    .innerJoin(shops, eq(products.shopId, shops.id))
+    .where(eq(products.id, productId))
+    .get();
+
+  if (!row) throw new Error("Produit introuvable.");
+
+  await db
+    .update(products)
+    .set({ status, updatedAt: new Date() })
+    .where(eq(products.id, productId));
+
+  if (!customDb) {
+    await invalidateShopKvCache(row.shopSlug);
+  }
+
+  return { success: true, shopSlug: row.shopSlug, productName: row.name };
+}
+
+export async function adminDeleteShop(shopId: string, customDb?: AppDb) {
+  const db = customDb || (await getDb());
+  const shop = await db.select().from(shops).where(eq(shops.id, shopId)).get();
+  if (!shop) throw new Error("Boutique introuvable.");
+
+  const [orderRes] = await db
+    .select({ count: count() })
+    .from(orders)
+    .where(eq(orders.shopId, shopId));
+
+  if ((orderRes?.count || 0) > 0) {
+    throw new Error("Impossible de supprimer une boutique qui possède déjà des commandes. Utilisez plutôt la suspension.");
+  }
+
+  await db.delete(shops).where(eq(shops.id, shopId));
+  if (!customDb) {
+    await invalidateShopKvCache(shop.slug);
+  }
+  return { success: true, slug: shop.slug, name: shop.name };
+}
+
+export async function adminDeleteAccount(userId: string, customDb?: AppDb) {
+  const db = customDb || (await getDb());
+  const user = await db
+    .select({ id: users.id, phone: users.phone, name: users.name })
+    .from(users)
+    .where(eq(users.id, userId))
+    .get();
+
+  if (!user) throw new Error("Compte introuvable.");
+  if (isUserAdmin(user.phone)) {
+    throw new Error("Impossible de supprimer un compte administrateur.");
+  }
+
+  const [shopRes] = await db
+    .select({ count: count() })
+    .from(shops)
+    .where(eq(shops.ownerId, userId));
+
+  if ((shopRes?.count || 0) > 0) {
+    throw new Error("Ce compte possède encore une ou plusieurs boutiques. Supprimez d’abord ses boutiques vides.");
+  }
+
+  await db.delete(users).where(eq(users.id, userId));
+  return { success: true, phone: user.phone, name: user.name };
+}
+
+export async function adminResetUserPassword(userId: string, customDb?: AppDb) {
+  const db = customDb || (await getDb());
+  const user = await db
+    .select({ id: users.id, phone: users.phone, name: users.name })
+    .from(users)
+    .where(eq(users.id, userId))
+    .get();
+
+  if (!user) throw new Error("Compte introuvable.");
+  if (isUserAdmin(user.phone)) {
+    throw new Error("Impossible de réinitialiser le mot de passe d’un compte administrateur depuis ici.");
+  }
+
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = randomBytes(10);
+  let tempPassword = "";
+  for (let i = 0; i < 10; i++) {
+    tempPassword += alphabet[bytes[i] % alphabet.length];
+  }
+
+  const now = new Date();
+  await db
+    .update(users)
+    .set({ passwordHash: hashPassword(tempPassword), updatedAt: now })
+    .where(eq(users.id, userId));
+
+  // Révoquer les sessions actives pour forcer l'usage du nouveau mot de passe
+  await db
+    .update(sessions)
+    .set({ revokedAt: now })
+    .where(eq(sessions.userId, userId));
+
+  return { success: true, tempPassword, phone: user.phone, name: user.name };
+}
+
+const VALID_ORDER_STATUSES = [
+  "NEW",
+  "CONFIRMED",
+  "PAID",
+  "PREPARING",
+  "OUT_FOR_DELIVERY",
+  "DELIVERED",
+  "CANCELLED",
+] as const;
+
+export async function adminUpdateOrderStatus(
+  orderId: string,
+  status: string,
+  customDb?: AppDb
+) {
+  if (!VALID_ORDER_STATUSES.includes(status as (typeof VALID_ORDER_STATUSES)[number])) {
+    throw new Error("Statut de commande invalide.");
+  }
+
+  const db = customDb || (await getDb());
+  const order = await db
+    .select({ id: orders.id, reference: orders.reference, shopId: orders.shopId })
+    .from(orders)
+    .where(eq(orders.id, orderId))
+    .get();
+
+  if (!order) throw new Error("Commande introuvable.");
+
+  const now = new Date();
+  const updates: { status: string; paymentStatus?: string; updatedAt: Date } = {
+    status,
+    updatedAt: now,
+  };
+  if (status === "PAID") {
+    updates.paymentStatus = "paid";
+  }
+
+  await db.update(orders).set(updates).where(eq(orders.id, orderId));
+  return { success: true, reference: order.reference, status };
 }

@@ -10,6 +10,11 @@ import {
   setProPlusPrice as setProPlusPriceService,
   adminUpdateShopPlan as adminUpdateShopPlanService,
   adminUpdateShopStatus as adminUpdateShopStatusService,
+  adminUpdateProductStatus as adminUpdateProductStatusService,
+  adminDeleteShop as adminDeleteShopService,
+  adminDeleteAccount as adminDeleteAccountService,
+  adminResetUserPassword as adminResetUserPasswordService,
+  adminUpdateOrderStatus as adminUpdateOrderStatusService,
 } from "@/services/admin.service";
 import {
   confirmSubscriptionPayment,
@@ -17,6 +22,7 @@ import {
 } from "@/services/subscription.service";
 import { getWhatsAppGatewayHealth } from "@/services/whatsapp-gateway.service";
 import { sendAdminPushAnnouncement } from "@/services/notification.service";
+import { logSystemEvent } from "@/services/logger.service";
 
 async function requireAdmin() {
   const ctx = await getCurrentSellerContext();
@@ -85,12 +91,21 @@ export async function setShopPlan(
         ? durationDays
         : 30;
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
     await adminUpdateShopPlanService(shopId, plan, safeDuration);
+
+    await logSystemEvent({
+      level: "info",
+      category: "admin",
+      message: `Plan boutique mis à jour (${plan}, ${safeDuration}j)`,
+      phone: admin.phone,
+      details: { shopId, plan, durationDays: safeDuration },
+    });
 
     revalidatePath("/admin");
     revalidatePath("/admin/abonnements");
     revalidatePath("/admin/boutiques");
+    revalidatePath("/admin/logs");
     revalidatePath("/espace/abonnement");
     revalidatePath("/espace");
     return { success: true, durationDays: safeDuration };
@@ -103,11 +118,19 @@ export async function setShopPlan(
 export async function confirmSubscriptionPaymentAction(paymentId: string, durationDays = 30) {
   const safeDuration = Number.isSafeInteger(durationDays) && durationDays >= 1 && durationDays <= 3650 ? durationDays : 30;
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
     const res = await confirmSubscriptionPayment(paymentId, safeDuration);
+    await logSystemEvent({
+      level: "info",
+      category: "admin",
+      message: `Paiement abonnement confirmé manuellement (${res.plan}, ${safeDuration}j)`,
+      phone: admin.phone,
+      details: { paymentId, shopId: res.shopId, plan: res.plan, durationDays: safeDuration },
+    });
     revalidatePath("/admin");
     revalidatePath("/admin/abonnements");
     revalidatePath("/admin/boutiques");
+    revalidatePath("/admin/logs");
     revalidatePath("/espace/abonnement");
     revalidatePath("/espace");
     return res;
@@ -118,10 +141,18 @@ export async function confirmSubscriptionPaymentAction(paymentId: string, durati
 
 export async function rejectSubscriptionPaymentAction(paymentId: string) {
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
     const res = await rejectSubscriptionPayment(paymentId);
+    await logSystemEvent({
+      level: "warn",
+      category: "admin",
+      message: "Paiement abonnement rejeté manuellement",
+      phone: admin.phone,
+      details: { paymentId },
+    });
     revalidatePath("/admin");
     revalidatePath("/admin/abonnements");
+    revalidatePath("/admin/logs");
     revalidatePath("/espace/abonnement");
     return res;
   } catch (error) {
@@ -141,13 +172,22 @@ export async function checkWhatsAppGatewayStatusAction() {
 
 export async function setShopSuspension(shopId: string, isSuspended: boolean) {
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
     const result = await adminUpdateShopStatusService(shopId, isSuspended ? "SUSPENDED" : "ACTIVE");
+
+    await logSystemEvent({
+      level: isSuspended ? "warn" : "info",
+      category: "admin",
+      message: isSuspended ? `Boutique suspendue (${result.slug})` : `Boutique rétablie (${result.slug})`,
+      phone: admin.phone,
+      details: { shopId, slug: result.slug, isSuspended },
+    });
 
     updateTag("shops");
     revalidatePath("/admin");
     revalidatePath("/admin/boutiques");
     revalidatePath("/admin/abonnements");
+    revalidatePath("/admin/logs");
     revalidatePath("/espace", "layout");
     revalidatePath("/espace/boutique");
     revalidatePath("/explorer");
@@ -163,9 +203,16 @@ export async function setShopSuspension(shopId: string, isSuspended: boolean) {
 
 export async function setExplorerEnabled(enabled: boolean) {
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
     await setExplorerEnabledService(enabled);
+    await logSystemEvent({
+      level: "info",
+      category: "admin",
+      message: enabled ? "Explorer activé" : "Explorer masqué",
+      phone: admin.phone,
+    });
     revalidatePath("/admin/reglages");
+    revalidatePath("/admin/logs");
     revalidatePath("/");
     revalidatePath("/explorer");
     revalidatePath("/sitemap.xml");
@@ -177,9 +224,16 @@ export async function setExplorerEnabled(enabled: boolean) {
 
 export async function setMaintenanceEnabled(enabled: boolean) {
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
     await setMaintenanceEnabledService(enabled);
+    await logSystemEvent({
+      level: enabled ? "warn" : "info",
+      category: "admin",
+      message: enabled ? "Mode maintenance activé" : "Site rétabli (maintenance désactivée)",
+      phone: admin.phone,
+    });
     revalidatePath("/admin/reglages");
+    revalidatePath("/admin/logs");
     revalidatePath("/");
     revalidatePath("/maintenance");
     return { success: true };
@@ -194,9 +248,16 @@ export async function setProSubscriptionPrice(amount: number) {
   }
 
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
     const result = await setProPriceService(amount);
+    await logSystemEvent({
+      level: "info",
+      category: "admin",
+      message: `Prix Pro mis à jour à ${result.proPriceXof} F`,
+      phone: admin.phone,
+    });
     revalidatePath("/admin/reglages");
+    revalidatePath("/admin/logs");
     revalidatePath("/espace/abonnement");
     return { success: true as const, amount: result.proPriceXof };
   } catch (error) {
@@ -210,13 +271,123 @@ export async function setProPlusSubscriptionPrice(amount: number) {
   }
 
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
     const result = await setProPlusPriceService(amount);
+    await logSystemEvent({
+      level: "info",
+      category: "admin",
+      message: `Prix Pro+ mis à jour à ${result.proPlusPriceXof} F`,
+      phone: admin.phone,
+    });
     revalidatePath("/admin/reglages");
+    revalidatePath("/admin/logs");
     revalidatePath("/espace/abonnement");
     return { success: true as const, amount: result.proPlusPriceXof };
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Impossible de modifier le prix Pro+." };
+  }
+}
+
+export async function setProductStatusAction(productId: string, status: "ACTIVE" | "ARCHIVED") {
+  try {
+    const admin = await requireAdmin();
+    const res = await adminUpdateProductStatusService(productId, status);
+    await logSystemEvent({
+      level: status === "ARCHIVED" ? "warn" : "info",
+      category: "admin",
+      message: status === "ARCHIVED" ? `Produit archivé/masqué (${res.productName})` : `Produit réactivé (${res.productName})`,
+      phone: admin.phone,
+      details: { productId, shopSlug: res.shopSlug, status },
+    });
+    revalidatePath("/admin/produits");
+    revalidatePath("/admin/logs");
+    revalidatePath("/explorer");
+    revalidatePath(`/${res.shopSlug}`);
+    return { success: true };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Impossible de modifier le statut du produit." };
+  }
+}
+
+export async function deleteShopAction(shopId: string) {
+  try {
+    const admin = await requireAdmin();
+    const res = await adminDeleteShopService(shopId);
+    await logSystemEvent({
+      level: "warn",
+      category: "admin",
+      message: `Boutique supprimée (${res.name} · /${res.slug})`,
+      phone: admin.phone,
+      details: { shopId, slug: res.slug },
+    });
+    updateTag("shops");
+    revalidatePath("/admin");
+    revalidatePath("/admin/boutiques");
+    revalidatePath("/admin/abonnements");
+    revalidatePath("/admin/comptes");
+    revalidatePath("/admin/logs");
+    revalidatePath("/explorer");
+    return { success: true };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Impossible de supprimer la boutique." };
+  }
+}
+
+export async function deleteAccountAction(userId: string) {
+  try {
+    const admin = await requireAdmin();
+    const res = await adminDeleteAccountService(userId);
+    await logSystemEvent({
+      level: "warn",
+      category: "admin",
+      message: `Compte vendeur supprimé (${res.phone})`,
+      phone: admin.phone,
+      details: { userId, targetPhone: res.phone },
+    });
+    revalidatePath("/admin");
+    revalidatePath("/admin/comptes");
+    revalidatePath("/admin/logs");
+    return { success: true };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Impossible de supprimer le compte." };
+  }
+}
+
+export async function resetSellerPasswordAction(userId: string) {
+  try {
+    const admin = await requireAdmin();
+    const res = await adminResetUserPasswordService(userId);
+    await logSystemEvent({
+      level: "warn",
+      category: "admin",
+      message: `Mot de passe vendeur réinitialisé (${res.phone})`,
+      phone: admin.phone,
+      details: { userId, targetPhone: res.phone },
+    });
+    revalidatePath("/admin/logs");
+    return { success: true as const, tempPassword: res.tempPassword, phone: res.phone };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Impossible de réinitialiser le mot de passe." };
+  }
+}
+
+export async function updateOrderStatusAction(orderId: string, status: string) {
+  try {
+    const admin = await requireAdmin();
+    const res = await adminUpdateOrderStatusService(orderId, status);
+    await logSystemEvent({
+      level: "info",
+      category: "admin",
+      message: `Statut commande ${res.reference} modifié → ${res.status}`,
+      phone: admin.phone,
+      details: { orderId, reference: res.reference, status: res.status },
+    });
+    revalidatePath("/admin");
+    revalidatePath("/admin/commandes");
+    revalidatePath("/admin/logs");
+    return { success: true };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Impossible de mettre à jour la commande." };
   }
 }
 
@@ -236,7 +407,14 @@ export async function sendAdminAnnouncement(_prevState: AdminAnnouncementState, 
       url,
       sentByPhone: admin.phone || "administrateur",
     });
+    await logSystemEvent({
+      level: "info",
+      category: "admin",
+      message: `Notification push envoyée : "${title}" (${result.deliveredCount}/${result.targetCount})`,
+      phone: admin.phone,
+    });
     revalidatePath("/admin/notifications");
+    revalidatePath("/admin/logs");
     return { success: true as const, ...result };
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Impossible d’envoyer la notification." };

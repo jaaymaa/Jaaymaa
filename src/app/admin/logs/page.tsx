@@ -24,6 +24,7 @@ const LEVELS = [
 
 const CATEGORIES = [
   { value: "", label: "Toutes catégories" },
+  { value: "admin", label: "Audit Admin" },
   { value: "auth", label: "Auth & OTP" },
   { value: "whatsapp", label: "WhatsApp" },
   { value: "product", label: "Produits" },

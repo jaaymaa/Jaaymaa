@@ -17,11 +17,12 @@ export default async function AdminDashboardPage() {
       <>
         <AdminPageTitle eyebrow="Centre de pilotage" title="Vue d’ensemble" description="Les indicateurs clés et les dernières activités de la plateforme Jaaymaa." action={<span className="inline-flex items-center gap-2 rounded-xl border border-ink/10 bg-ink/5 px-3 py-2 text-xs font-semibold text-muted"><Activity size={15} className="text-baobab" /> Données en direct</span>} />
 
-        <section className="grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Indicateurs globaux">
-          <MetricCard label="Boutiques" value={metrics.totalShops} caption={`${metrics.activeShops} en ligne · ${metrics.suspendedShops} suspendue${metrics.suspendedShops !== 1 ? "s" : ""}`} icon={<Store size={18} />} tone="sun" />
-          <MetricCard label="Comptes vendeurs" value={metrics.sellers} caption={`${metrics.activeProducts} produits actuellement en ligne`} icon={<Users size={18} />} tone="pink" />
-          <MetricCard label="Commandes" value={metrics.totalOrders} caption={`${metrics.newOrders} nouvelles · ${metrics.todayOrders} aujourd’hui`} icon={<ShoppingBag size={18} />} tone="mint" />
-          <MetricCard label="Ventes encaissées" value={formatFcfa(metrics.revenue)} caption={`${formatFcfa(metrics.revenueToday)} aujourd’hui · ${metrics.paidOrders} commandes payées`} icon={<CircleDollarSign size={18} />} tone="blue" />
+        <section className="grid grid-cols-2 gap-3 xl:grid-cols-5" aria-label="Indicateurs globaux">
+          <MetricCard label="Revenus SaaS" value={formatFcfa(metrics.saasRevenueTotal)} caption={`${formatFcfa(metrics.saasRevenueMonth)} ce mois · ${metrics.saasPaidCount} abonnement${metrics.saasPaidCount !== 1 ? "s" : ""}`} icon={<CreditCard size={18} />} tone="sun" />
+          <MetricCard label="GMV Boutiques" value={formatFcfa(metrics.revenue)} caption={`${formatFcfa(metrics.revenueToday)} aujourd’hui · ${metrics.paidOrders} payées`} icon={<CircleDollarSign size={18} />} tone="blue" />
+          <MetricCard label="Boutiques" value={metrics.totalShops} caption={`${metrics.activeShops} en ligne · ${metrics.suspendedShops} suspendue${metrics.suspendedShops !== 1 ? "s" : ""}`} icon={<Store size={18} />} tone="mint" />
+          <MetricCard label="Comptes vendeurs" value={metrics.sellers} caption={`${metrics.activeProducts} produits en ligne`} icon={<Users size={18} />} tone="pink" />
+          <MetricCard label="Commandes" value={metrics.totalOrders} caption={`${metrics.newOrders} nouvelles · ${metrics.todayOrders} aujourd’hui`} icon={<ShoppingBag size={18} />} tone="sun" />
         </section>
 
         <section className={`${adminPanelClass()} mt-5 grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 xl:grid-cols-6 sm:p-5`} aria-label="État de la plateforme">

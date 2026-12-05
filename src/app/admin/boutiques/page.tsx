@@ -1,4 +1,4 @@
-import { Search, Store } from "lucide-react";
+import { Download, Search, Store } from "lucide-react";
 import { getSessionToken } from "@/lib/auth";
 import { getAdminShops } from "@/services/admin.service";
 import { AdminError, AdminPageTitle, AdminPagination, adminPanelClass } from "../AdminUI";
@@ -28,7 +28,25 @@ export default async function AdminShopsPage({ searchParams }: { searchParams: S
     };
     return (
       <>
-        <AdminPageTitle eyebrow="Gestion du catalogue de vendeurs" title="Boutiques" description="Retrouvez toutes les boutiques, y compris les brouillons et les boutiques suspendues. Gérez leur visibilité et leur accès Pro." action={<span className="rounded-xl border border-ink/10 bg-ink/5 px-3 py-2 text-xs font-bold text-muted"><Store size={14} className="mr-1.5 inline text-[#9A6500]" />{data.total} résultat{data.total !== 1 ? "s" : ""}</span>} />
+        <AdminPageTitle
+          eyebrow="Gestion du catalogue de vendeurs"
+          title="Boutiques"
+          description="Retrouvez toutes les boutiques, y compris les brouillons et les boutiques suspendues. Gérez leur visibilité et leur accès Pro."
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-xl border border-ink/10 bg-ink/5 px-3 py-2 text-xs font-bold text-muted">
+                <Store size={14} className="mr-1.5 inline text-[#9A6500]" />
+                {data.total} résultat{data.total !== 1 ? "s" : ""}
+              </span>
+              <a
+                href="/api/admin/export?type=shops"
+                className="inline-flex items-center gap-1.5 rounded-xl border-2 border-ink bg-papier px-3 py-2 text-xs font-black text-ink shadow-[2px_2px_0_#0F1E3D] hover:-translate-y-0.5 transition-transform"
+              >
+                <Download size={13} /> Exporter CSV
+              </a>
+            </div>
+          }
+        />
 
         <AdminFilterForm action="/admin/boutiques" className={`${adminPanelClass()} grid gap-3 p-4 sm:grid-cols-[minmax(230px,1fr)_170px_170px_auto] sm:items-center sm:p-5 md:grid-cols-2 xl:grid-cols-[minmax(230px,1fr)_170px_170px_auto] xl:items-center`}>
           <label className="relative block"><Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" /><input type="search" name="q" defaultValue={query} placeholder="Boutique, vendeur ou téléphone…" className="w-full rounded-xl border border-ink/15 bg-papier py-3 pl-10 pr-3 text-sm font-semibold text-ink outline-none focus:border-sun" /></label>

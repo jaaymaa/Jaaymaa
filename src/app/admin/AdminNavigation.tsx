@@ -11,6 +11,7 @@ import {
   CreditCard,
   Ellipsis,
   LayoutDashboard,
+  Package,
   Settings2,
   ShoppingBag,
   Users,
@@ -20,6 +21,7 @@ const links = [
   { href: "/admin", label: "Vue d’ensemble", icon: LayoutDashboard },
   { href: "/admin/analytics", label: "Google Analytics", icon: BarChart3 },
   { href: "/admin/boutiques", label: "Boutiques", icon: Boxes },
+  { href: "/admin/produits", label: "Produits", icon: Package },
   { href: "/admin/comptes", label: "Comptes vendeurs", icon: Users },
   { href: "/admin/abonnements", label: "Abonnements Pro", icon: CreditCard },
   { href: "/admin/commandes", label: "Commandes", icon: ShoppingBag },
@@ -36,7 +38,7 @@ const mobileLinks = [
 ];
 
 const moreLinks = links.filter(({ href }) =>
-  ["/admin/analytics", "/admin/abonnements", "/admin/notifications", "/admin/logs", "/admin/reglages"].includes(href),
+  ["/admin/analytics", "/admin/produits", "/admin/abonnements", "/admin/notifications", "/admin/logs", "/admin/reglages"].includes(href),
 );
 
 export default function AdminNavigation({ mobile = false, tablet = false }: { mobile?: boolean; tablet?: boolean }) {

@@ -1,10 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { ExternalLink, Eye, MapPin, Package, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ExternalLink, Eye, MapPin, MessageCircle, Package, X } from "lucide-react";
 import { formatFcfa } from "@/lib/money";
+import { JaaymaLoader } from "@/components/JaaymaLoader";
+import { updateOrderStatusAction } from "@/app/actions/admin";
 
 export type AdminOrderDetailProps = {
+  id: string;
   reference: string;
   publicToken: string;
   customerName: string;
@@ -15,6 +19,7 @@ export type AdminOrderDetailProps = {
   subtotal: number;
   deliveryFee: number;
   total: number;
+  status: string;
   statusLabel: string;
   paymentLabel: string;
   createdAtLabel: string;
@@ -28,8 +33,39 @@ export type AdminOrderDetailProps = {
   }>;
 };
 
+const ORDER_STATUS_OPTIONS = [
+  { value: "NEW", label: "Nouvelle" },
+  { value: "CONFIRMED", label: "Confirmée" },
+  { value: "PAID", label: "Payée" },
+  { value: "PREPARING", label: "En préparation" },
+  { value: "OUT_FOR_DELIVERY", label: "En livraison" },
+  { value: "DELIVERED", label: "Livrée" },
+  { value: "CANCELLED", label: "Annulée" },
+];
+
 export default function AdminOrderDetailButton({ order }: { order: AdminOrderDetailProps }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [selectedStatus, setSelectedStatus] = useState(order.status);
+  const [saving, setSaving] = useState(false);
+  const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
+
+  const clientDigits = order.customerPhone.replace(/\D/g, "");
+  const clientWaHref = clientDigits.length >= 8 ? `https://wa.me/${clientDigits}` : null;
+
+  async function handleSaveStatus() {
+    if (saving || selectedStatus === order.status) return;
+    setSaving(true);
+    setStatusFeedback(null);
+    const res = await updateOrderStatusAction(order.id, selectedStatus);
+    if ("error" in res && res.error) {
+      setStatusFeedback(res.error);
+    } else {
+      setStatusFeedback("Statut mis à jour.");
+      router.refresh();
+    }
+    setSaving(false);
+  }
 
   return (
     <>
@@ -72,7 +108,19 @@ export default function AdminOrderDetailButton({ order }: { order: AdminOrderDet
 
             <div className="mt-4 space-y-3 text-xs">
               <div className="rounded-xl border border-ink/15 bg-white p-3">
-                <p className="text-[10px] font-black uppercase tracking-wider text-muted">Client & Livraison</p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[10px] font-black uppercase tracking-wider text-muted">Client & Livraison</p>
+                  {clientWaHref && (
+                    <a
+                      href={clientWaHref}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded-full border border-baobab/30 bg-[#E7F5EF] px-2.5 py-0.5 text-[10px] font-black text-[#087B5C] hover:brightness-95"
+                    >
+                      <MessageCircle size={11} /> WhatsApp client
+                    </a>
+                  )}
+                </div>
                 <p className="mt-1 font-bold text-ink">{order.customerPhone}</p>
                 <p className="mt-1 flex items-start gap-1.5 text-muted">
                   <MapPin size={13} className="mt-0.5 shrink-0 text-[#9A6500]" />
@@ -123,9 +171,36 @@ export default function AdminOrderDetailButton({ order }: { order: AdminOrderDet
                 </div>
               </div>
 
+              <div className="rounded-xl border border-ink/15 bg-white p-3">
+                <p className="mb-2 text-[10px] font-black uppercase tracking-wider text-muted">Intervention Support (Statut)</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label="Modifier le statut de la commande"
+                    value={selectedStatus}
+                    onChange={(e) => setSelectedStatus(e.target.value)}
+                    disabled={saving}
+                    className="min-w-0 flex-1 rounded-xl border-2 border-ink bg-papier px-3 py-2 text-xs font-bold text-ink"
+                  >
+                    {ORDER_STATUS_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={handleSaveStatus}
+                    disabled={saving || selectedStatus === order.status}
+                    className="inline-flex items-center gap-1 rounded-xl border-2 border-ink bg-sun px-3.5 py-2 text-xs font-black text-ink shadow-[2px_2px_0_#0F1E3D] disabled:opacity-50"
+                  >
+                    {saving && <JaaymaLoader variant="mini-ink" size={16} />}
+                    Appliquer
+                  </button>
+                </div>
+                {statusFeedback && <p className="mt-1.5 text-[11px] font-bold text-baobab">{statusFeedback}</p>}
+              </div>
+
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <span className="rounded-full border border-ink/15 bg-ink/5 px-3 py-1 text-[11px] font-black text-ink">
-                  Statut : {order.statusLabel}
+                  Statut actuel : {order.statusLabel}
                 </span>
                 <a
                   href={`/${order.shop.slug}/commande/${order.publicToken}`}
@@ -143,3 +218,4 @@ export default function AdminOrderDetailButton({ order }: { order: AdminOrderDet
     </>
   );
 }
+

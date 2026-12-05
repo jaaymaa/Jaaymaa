@@ -94,7 +94,7 @@ export async function GET(request: Request, { params }: RouteContext) {
         }
       case "logs": {
         const level = boundedEnum(url.searchParams.get("level"), ["error", "warn", "info"]);
-        const category = boundedEnum(url.searchParams.get("category"), ["auth", "whatsapp", "product", "upload", "order", "system"]);
+        const category = boundedEnum(url.searchParams.get("category"), ["auth", "whatsapp", "product", "upload", "order", "system", "admin"]);
         return nativeAdminJson(await getSystemLogs({
           level,
           category,
