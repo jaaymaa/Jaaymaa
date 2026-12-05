@@ -1,5 +1,6 @@
 import http from "node:http";
 import crypto from "node:crypto";
+import fs from "node:fs/promises";
 import path from "node:path";
 import pino from "pino";
 import QRCode from "qrcode";
@@ -132,8 +133,15 @@ async function startWhatsApp() {
       const isLoggedOut = statusCode === DisconnectReason.loggedOut;
 
       if (isLoggedOut) {
-        logger.warn("Session WhatsApp déconnectée (loggedOut). Supprime auth_info et re-scanne le QR.");
+        logger.warn("Session WhatsApp déconnectée (loggedOut). Nettoyage de auth_info et régénération du QR...");
         latestQr = null;
+        pairingRequested = false;
+        await fs.rm(AUTH_DIR, { recursive: true, force: true }).catch((err) => {
+          logger.error({ err }, "Impossible de supprimer auth_info");
+        });
+        reconnectTimer = setTimeout(() => {
+          startWhatsApp().catch((err) => logger.error({ err }, "Erreur de reconnexion Baileys"));
+        }, 2000);
         return;
       }
 
