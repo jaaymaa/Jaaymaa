@@ -11,7 +11,7 @@ struct AdminRootView: View {
                 AdminLoginView()
             }
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(session.isSignedIn ? .light : .dark)
         .animation(.snappy(duration: 0.25), value: session.isSignedIn)
     }
 }

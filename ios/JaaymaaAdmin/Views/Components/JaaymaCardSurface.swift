@@ -9,8 +9,11 @@ struct JaaymaCardSurface: ViewModifier {
         content
             .background {
                 shape
-                    .fill(JaaymaStyle.paper)
-                    .shadow(color: JaaymaStyle.ink.opacity(0.16), radius: 12, x: 0, y: 6)
+                    .fill(Color.white)
+                    .shadow(color: JaaymaStyle.ink.opacity(0.055), radius: 14, x: 0, y: 6)
+            }
+            .overlay {
+                shape.stroke(JaaymaStyle.ink.opacity(0.055), lineWidth: 1)
             }
             .environment(\.colorScheme, .light)
     }

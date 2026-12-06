@@ -48,7 +48,7 @@ struct ShopListContent: View {
                 HStack(alignment: .center) {
                     Text(subscriptionsOnly ? "Forfaits des boutiques" : "Toutes les boutiques")
                         .font(.system(size: 18, weight: .heavy, design: .rounded))
-                        .foregroundStyle(JaaymaStyle.paper)
+                        .foregroundStyle(JaaymaStyle.ink)
 
                     Spacer(minLength: 8)
 

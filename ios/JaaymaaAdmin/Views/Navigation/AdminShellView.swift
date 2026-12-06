@@ -18,16 +18,16 @@ struct AdminShellView: View {
                                     .padding(.vertical, 3)
                                     .listRowBackground(
                                         sidebarSelection == section
-                                            ? JaaymaStyle.nightPanel.opacity(0.92)
+                                            ? JaaymaStyle.green.opacity(0.12)
                                             : Color.clear
                                     )
-                                    .listRowSeparatorTint(JaaymaStyle.paper.opacity(0.1))
+                                    .listRowSeparatorTint(JaaymaStyle.ink.opacity(0.08))
                             }
                         }
                     }
                     .listStyle(.sidebar)
                     .scrollContentBackground(.hidden)
-                    .background(JaaymaStyle.night)
+                    .background(JaaymaStyle.paper)
                     .navigationTitle("Jaaymaa Admin")
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) {
@@ -39,7 +39,7 @@ struct AdminShellView: View {
                         AdminSectionView(section: sidebarSelection ?? .overview)
                     }
                 }
-                .tint(JaaymaStyle.sun)
+                .tint(JaaymaStyle.green)
             } else {
                 TabView(selection: $tabSelection) {
                     Tab(AdminTab.overview.title, systemImage: AdminTab.overview.symbol, value: AdminTab.overview) {
@@ -58,11 +58,13 @@ struct AdminShellView: View {
                         NavigationStack { AdminMoreView() }
                     }
                 }
-                .tint(JaaymaStyle.sun)
+                .tint(JaaymaStyle.green)
                 .sensoryFeedback(.selection, trigger: tabSelection)
             }
         }
         .toolbarBackgroundVisibility(.visible, for: .tabBar)
+        .toolbarBackground(JaaymaStyle.paper, for: .tabBar)
+        .environment(\.colorScheme, .light)
     }
 
     private var signOutButton: some View {

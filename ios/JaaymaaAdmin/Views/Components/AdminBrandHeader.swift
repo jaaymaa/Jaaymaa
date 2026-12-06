@@ -3,7 +3,7 @@ import SwiftUI
 struct AdminBrandHeader: View {
     let account: String
     var isLoading = false
-    var onLightSurface = false
+    var onLightSurface = true
     let onSignOut: () -> Void
 
     var body: some View {

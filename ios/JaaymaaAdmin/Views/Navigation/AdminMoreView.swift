@@ -60,9 +60,12 @@ struct AdminMoreView: View {
             .frame(maxWidth: 1100)
             .frame(maxWidth: .infinity)
         }
-        .background(JaaymaStyle.night.ignoresSafeArea())
+        .background(JaaymaStyle.paper.ignoresSafeArea())
+        .environment(\.colorScheme, .light)
         .navigationTitle("Plus")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(JaaymaStyle.paper, for: .navigationBar)
+        .toolbarBackgroundVisibility(.visible, for: .navigationBar)
     }
 
     private func sectionSubtitle(_ section: AdminSection) -> String {

@@ -35,11 +35,13 @@ struct AdminSectionView: View {
                 sectionScrollView
             }
         }
-        .background((isLightDashboard ? JaaymaStyle.paper : JaaymaStyle.night).ignoresSafeArea())
-        .environment(\.colorScheme, isLightDashboard ? .light : .dark)
+        .background(JaaymaStyle.paper.ignoresSafeArea())
+        .environment(\.colorScheme, .light)
         .navigationTitle(section == .overview ? "Administration" : section.title)
-        .navigationBarTitleDisplayMode(.large)
-        .toolbar(isLightDashboard ? .hidden : .visible, for: .navigationBar)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(usesDashboardLayout ? .hidden : .visible, for: .navigationBar)
+        .toolbarBackground(JaaymaStyle.paper, for: .navigationBar)
+        .toolbarBackgroundVisibility(.visible, for: .navigationBar)
         .task(id: section) {
             page = 1
             query = ""
@@ -127,7 +129,7 @@ struct AdminSectionView: View {
             }
         }
         .pickerStyle(.menu)
-        .tint(JaaymaStyle.sun)
+        .tint(JaaymaStyle.green)
     }
 
     private var productStatusOptions: [AdminFilterOption] {
@@ -205,7 +207,7 @@ struct AdminSectionView: View {
                 AdminBrandHeader(
                     account: session.phone ?? "Compte administrateur",
                     isLoading: loading && data != nil,
-                    onLightSurface: isLightDashboard
+                    onLightSurface: true
                 ) {
                     Task { await session.signOut() }
                 }
@@ -217,7 +219,7 @@ struct AdminSectionView: View {
                         JaaymaLoader(variant: .main, size: 132, label: "Chargement des données")
                         Text("On prépare ton espace…")
                             .font(.subheadline.weight(.medium))
-                            .foregroundStyle(isLightDashboard ? JaaymaStyle.muted : JaaymaStyle.paper.opacity(0.72))
+                            .foregroundStyle(JaaymaStyle.muted)
                     }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 44)
@@ -234,9 +236,9 @@ struct AdminSectionView: View {
                             } label: {
                                 Image(systemName: "chevron.left")
                                     .font(.system(size: 13, weight: .bold))
-                                    .foregroundStyle(pageInfo.current <= 1 ? JaaymaStyle.paper.opacity(0.35) : JaaymaStyle.sun)
+                                    .foregroundStyle(pageInfo.current <= 1 ? JaaymaStyle.muted.opacity(0.35) : JaaymaStyle.green)
                                     .frame(width: 38, height: 38)
-                                    .background(JaaymaStyle.paper.opacity(0.08), in: Circle())
+                                    .background(JaaymaStyle.ink.opacity(0.045), in: Circle())
                             }
                             .buttonStyle(JaaymaInteractiveButtonStyle())
                             .disabled(pageInfo.current <= 1)
@@ -248,11 +250,11 @@ struct AdminSectionView: View {
                                 Text("PAGE \(pageInfo.current)")
                                     .font(.system(size: 11, weight: .bold, design: .rounded).monospacedDigit())
                                     .tracking(0.8)
-                                    .foregroundStyle(JaaymaStyle.paper)
+                                    .foregroundStyle(JaaymaStyle.ink)
                                     .contentTransition(.numericText())
                                 Text("sur \(pageInfo.total)")
                                     .font(.caption2.weight(.medium))
-                                    .foregroundStyle(JaaymaStyle.paper.opacity(0.56))
+                                    .foregroundStyle(JaaymaStyle.muted)
                             }
 
                             Spacer()
@@ -263,9 +265,9 @@ struct AdminSectionView: View {
                             } label: {
                                 Image(systemName: "chevron.right")
                                     .font(.system(size: 13, weight: .bold))
-                                    .foregroundStyle(pageInfo.current >= pageInfo.total ? JaaymaStyle.paper.opacity(0.35) : JaaymaStyle.sun)
+                                    .foregroundStyle(pageInfo.current >= pageInfo.total ? JaaymaStyle.muted.opacity(0.35) : JaaymaStyle.green)
                                     .frame(width: 38, height: 38)
-                                    .background(JaaymaStyle.paper.opacity(0.08), in: Circle())
+                                    .background(JaaymaStyle.ink.opacity(0.045), in: Circle())
                             }
                             .buttonStyle(JaaymaInteractiveButtonStyle())
                             .disabled(pageInfo.current >= pageInfo.total)
@@ -273,7 +275,9 @@ struct AdminSectionView: View {
                         }
                         .padding(.horizontal, 9)
                         .padding(.vertical, 7)
-                        .background(JaaymaStyle.nightPanel.opacity(0.8), in: Capsule())
+                        .background(Color.white, in: Capsule())
+                        .overlay(Capsule().stroke(JaaymaStyle.ink.opacity(0.06), lineWidth: 1))
+                        .shadow(color: JaaymaStyle.ink.opacity(0.045), radius: 12, x: 0, y: 5)
                         .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: pageInfo.current)
                         .sensoryFeedback(.selection, trigger: page)
                     }
@@ -316,23 +320,12 @@ struct AdminSectionView: View {
 
     @ViewBuilder
     private func loadErrorCard(_ message: String) -> some View {
-        if isLightDashboard {
-            AdminDashboardPanel(
-                title: "Actualisation interrompue",
-                subtitle: data == nil ? "Cette page n’a pas pu se charger" : "Les données déjà chargées restent visibles",
-                symbol: "wifi.exclamationmark"
-            ) {
-                loadErrorContent(message)
-            }
-        } else {
-            SectionCard(
-                title: "Actualisation interrompue",
-                subtitle: data == nil ? "Cette page n’a pas pu se charger" : "Les données déjà chargées restent visibles",
-                symbol: "wifi.exclamationmark",
-                accent: JaaymaStyle.hibiscus
-            ) {
-                loadErrorContent(message)
-            }
+        AdminDashboardPanel(
+            title: "Actualisation interrompue",
+            subtitle: data == nil ? "Cette page n’a pas pu se charger" : "Les données déjà chargées restent visibles",
+            symbol: "wifi.exclamationmark"
+        ) {
+            loadErrorContent(message)
         }
     }
 
@@ -353,7 +346,7 @@ struct AdminSectionView: View {
         }
     }
 
-    private var isLightDashboard: Bool {
+    private var usesDashboardLayout: Bool {
         section == .overview || section == .analytics
     }
 
