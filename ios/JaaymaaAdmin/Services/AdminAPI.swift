@@ -2,7 +2,7 @@ import Foundation
 
 struct AdminAPI {
     static let shared = AdminAPI()
-    private let baseURL = URL(string: "https://jaayma-sn.jaayma.workers.dev")!
+    private let baseURL = JaaymaaEndpoints.baseURL
 
     func login(phone: String, password: String) async throws -> LoginResponse {
         var request = URLRequest(url: baseURL.appending(path: "/api/admin/ios/auth"))

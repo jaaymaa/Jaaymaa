@@ -60,7 +60,7 @@ struct CustomerAppShellView: View {
 }
 
 private enum WebsiteAddress {
-    private static let base = URL(string: "https://jaayma.sn")!
+    private static let base = JaaymaaEndpoints.baseURL
 
     static let explore = base.appending(path: "/explorer")
     static let registration = base.appending(path: "/inscription")

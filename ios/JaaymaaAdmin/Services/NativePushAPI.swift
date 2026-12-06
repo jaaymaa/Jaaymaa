@@ -26,7 +26,7 @@ struct NativePushRegistrationResult: Decodable {
 }
 
 enum NativePushAPI {
-    private static let endpoint = URL(string: "https://jaayma.sn/api/notifications/native")!
+    private static let endpoint = JaaymaaEndpoints.baseURL.appending(path: "/api/notifications/native")
 
     static func status(deviceToken: String? = nil) async throws -> NativePushStatus {
         let data = try await send(method: "GET", deviceToken: deviceToken)
@@ -92,7 +92,8 @@ enum NativePushAPI {
         }
         guard let session = cookies.first(where: {
             let domain = $0.domain.lowercased()
-            return $0.name == "jaay_session" && (domain == "jaayma.sn" || domain == ".jaayma.sn")
+            let cookieHost = domain.trimmingCharacters(in: CharacterSet(charactersIn: "."))
+            return $0.name == "jaay_session" && cookieHost == JaaymaaEndpoints.host
         }) else {
             throw NativePushAPIError.sellerSessionMissing
         }
