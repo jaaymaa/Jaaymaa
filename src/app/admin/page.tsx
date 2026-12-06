@@ -12,7 +12,7 @@ export default async function AdminDashboardPage() {
   if (!token) return <AdminError message="Votre session a expiré. Reconnectez-vous." />;
 
   try {
-    const { metrics, recentOrders } = await getAdminOverview();
+    const { metrics, recentShops } = await getAdminOverview();
     return (
       <>
         <AdminPageTitle eyebrow="Centre de pilotage" title="Vue d’ensemble" description="Les indicateurs clés et les dernières activités de la plateforme Jaaymaa." action={<span className="inline-flex items-center gap-2 rounded-xl border border-ink/10 bg-ink/5 px-3 py-2 text-xs font-semibold text-muted"><Activity size={15} className="text-baobab" /> Données en direct</span>} />
@@ -37,19 +37,24 @@ export default async function AdminDashboardPage() {
         <div className="mt-5 grid gap-5 xl:grid-cols-[1.2fr_0.8fr]">
           <section className={`${adminPanelClass()} overflow-hidden`}>
             <div className="flex items-center justify-between gap-3 border-b border-ink/10 px-4 py-4 sm:px-5">
-              <div><p className="text-[10px] font-black uppercase tracking-[0.14em] text-[#9A6500]">Activité récente</p><h2 className="mt-1 font-bricolage text-lg font-black">Nouvelles commandes</h2></div>
-              <Link href="/admin/commandes?status=NEW" className="inline-flex items-center gap-1.5 text-xs font-bold text-muted hover:text-ink">Tout voir <ArrowRight size={14} /></Link>
+              <div><p className="text-[10px] font-black uppercase tracking-[0.14em] text-[#9A6500]">Croissance plateforme</p><h2 className="mt-1 font-bricolage text-lg font-black">Dernières boutiques créées</h2></div>
+              <Link href="/admin/boutiques" className="inline-flex items-center gap-1.5 text-xs font-bold text-muted hover:text-ink">Tout voir <ArrowRight size={14} /></Link>
             </div>
-            {recentOrders.length === 0 ? (
-              <div className="p-8 text-center text-sm text-muted">Aucune commande pour le moment.</div>
+            {recentShops.length === 0 ? (
+              <div className="p-8 text-center text-sm text-muted">Aucune boutique créée pour le moment.</div>
             ) : (
-              <div className="divide-y divide-white/10">
-                {recentOrders.map((order) => (
-                  <div key={order.id} className="flex items-center gap-3 px-4 py-3.5 sm:px-5">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-sun/25 bg-sun/10 text-[#9A6500]"><ShoppingBag size={17} /></span>
-                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-black">{order.customerName}</p><p className="mt-0.5 truncate text-[11px] text-muted">{order.shop.name} · {order.reference}</p></div>
-                    <p className="shrink-0 font-bricolage text-sm font-black text-[#9A6500]">{formatFcfa(order.total)}</p>
-                  </div>
+              <div className="divide-y divide-ink/10">
+                {recentShops.map((shop) => (
+                  <Link key={shop.id} href={`/admin/boutiques?q=${encodeURIComponent(shop.slug)}`} className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-ink/[0.03] sm:px-5">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-sun/25 bg-sun/10 text-[#9A6500]"><Store size={17} /></span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-black text-ink">{shop.name}</p>
+                      <p className="mt-0.5 truncate font-mono text-[11px] text-muted">/{shop.slug}</p>
+                    </div>
+                    <span className="shrink-0 rounded-full border border-ink/15 bg-white px-2.5 py-1 text-[10px] font-black uppercase text-ink">
+                      {shop.plan === "pro_plus" ? "Pro+" : shop.plan === "pro" ? "Pro" : "Gratuit"}
+                    </span>
+                  </Link>
                 ))}
               </div>
             )}
@@ -59,7 +64,8 @@ export default async function AdminDashboardPage() {
             <p className="text-[10px] font-black uppercase tracking-[0.14em] text-[#9A6500]">Accès rapide</p>
             <h2 className="mt-1 font-bricolage text-lg font-black">Gestion de la plateforme</h2>
             <div className="mt-4 grid gap-2">
-              <QuickLink href="/admin/boutiques" title="Gérer les boutiques" description="Publication, suspension et catalogue" icon={<Store size={17} />} />
+              <QuickLink href="/admin/boutiques" title="Gérer les boutiques" description="Publication, suspension et formules" icon={<Store size={17} />} />
+              <QuickLink href="/admin/produits" title="Modération Explorer" description="Masquer un produit public non conforme" icon={<Boxes size={17} />} />
               <QuickLink href="/admin/abonnements" title="Abonnements Pro et Pro+" description={`${metrics.proShops + metrics.proPlusShops} actifs · ${metrics.expiredProShops + metrics.expiredProPlusShops} expirés${metrics.pendingPayments ? ` · ${metrics.pendingPayments} paiement(s) en attente` : ""}`} icon={<CreditCard size={17} />} />
               <QuickLink href="/admin/notifications" title="Envoyer une notification" description="Informer les vendeurs abonnés au push" icon={<Bell size={17} />} />
             </div>

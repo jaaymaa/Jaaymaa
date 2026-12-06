@@ -14,7 +14,6 @@ import {
   adminDeleteShop as adminDeleteShopService,
   adminDeleteAccount as adminDeleteAccountService,
   adminResetUserPassword as adminResetUserPasswordService,
-  adminUpdateOrderStatus as adminUpdateOrderStatusService,
 } from "@/services/admin.service";
 import {
   confirmSubscriptionPayment,
@@ -368,26 +367,6 @@ export async function resetSellerPasswordAction(userId: string) {
     return { success: true as const, tempPassword: res.tempPassword, phone: res.phone };
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Impossible de réinitialiser le mot de passe." };
-  }
-}
-
-export async function updateOrderStatusAction(orderId: string, status: string) {
-  try {
-    const admin = await requireAdmin();
-    const res = await adminUpdateOrderStatusService(orderId, status);
-    await logSystemEvent({
-      level: "info",
-      category: "admin",
-      message: `Statut commande ${res.reference} modifié → ${res.status}`,
-      phone: admin.phone,
-      details: { orderId, reference: res.reference, status: res.status },
-    });
-    revalidatePath("/admin");
-    revalidatePath("/admin/commandes");
-    revalidatePath("/admin/logs");
-    return { success: true };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : "Impossible de mettre à jour la commande." };
   }
 }
 

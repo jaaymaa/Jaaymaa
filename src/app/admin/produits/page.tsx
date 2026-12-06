@@ -9,7 +9,7 @@ import { AdminError, AdminPageTitle, AdminPagination, adminPanelClass } from "..
 import AdminFilterForm from "../AdminFilterForm";
 import AdminProductRowActions from "./AdminProductRowActions";
 
-export const metadata = { title: "Modération Produits · Administration Jaaymaa" };
+export const metadata = { title: "Modération Explorer · Administration Jaaymaa" };
 type SearchParams = Promise<{ q?: string; status?: string; page?: string }>;
 
 export default async function AdminProductsPage({ searchParams }: { searchParams: SearchParams }) {
@@ -34,9 +34,9 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
     return (
       <>
         <AdminPageTitle
-          eyebrow="Modération Explorer & Boutiques"
-          title="Produits"
-          description="Contrôlez les produits publiés sur la plateforme et masquez instantanément tout article non conforme."
+          eyebrow="Sécurité du marché public"
+          title="Modération Explorer"
+          description="Masquez d’Explorer et des boutiques publiques tout produit signalé ou non conforme. L’administration ne gère pas les catalogues marchands."
           action={
             <span className="rounded-xl border border-ink/10 bg-ink/5 px-3 py-2 text-xs font-bold text-muted">
               <Package size={14} className="mr-1.5 inline text-[#9A6500]" />
@@ -80,9 +80,9 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
             <table className="w-full min-w-[780px] border-collapse text-left text-sm">
               <thead>
                 <tr className="bg-[#F0EDE8] text-[10px] font-black uppercase tracking-[0.13em] text-muted">
-                  <th className="px-4 py-3.5 sm:px-5">Produit</th>
+                  <th className="px-4 py-3.5 sm:px-5">Produit public</th>
                   <th className="px-4 py-3.5">Boutique</th>
-                  <th className="px-4 py-3.5">Prix & Stock</th>
+                  <th className="px-4 py-3.5">Prix affiché</th>
                   <th className="px-4 py-3.5">Statut</th>
                   <th className="px-4 py-3.5 text-right">Modération</th>
                 </tr>
@@ -143,21 +143,20 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
                             /{item.shop.slug} <ExternalLink size={11} />
                           </a>
                         </td>
-                        <td className="px-4 py-3.5">
+                        <td className="px-4 py-3.5 whitespace-nowrap">
                           <p className="font-bricolage font-black text-ink">{formatFcfa(item.price)}</p>
-                          <p className="text-[11px] text-muted">Stock : {item.stock}</p>
                         </td>
-                        <td className="px-4 py-3.5">
+                        <td className="px-4 py-3.5 whitespace-nowrap">
                           {item.status === "ACTIVE" ? (
-                            <span className="rounded-full border border-baobab/30 bg-baobab/10 px-2.5 py-1 text-[10px] font-black text-baobab">
+                            <span className="inline-block whitespace-nowrap rounded-full border border-baobab/30 bg-baobab/10 px-2.5 py-1 text-[10px] font-black text-baobab">
                               En ligne
                             </span>
                           ) : item.status === "ARCHIVED" ? (
-                            <span className="rounded-full border border-hibiscus/30 bg-hibiscus/10 px-2.5 py-1 text-[10px] font-black text-[#8C1C41]">
+                            <span className="inline-block whitespace-nowrap rounded-full border border-hibiscus/30 bg-hibiscus/10 px-2.5 py-1 text-[10px] font-black text-[#8C1C41]">
                               Masqué
                             </span>
                           ) : (
-                            <span className="rounded-full border border-ink/15 bg-ink/5 px-2.5 py-1 text-[10px] font-black text-muted">
+                            <span className="inline-block whitespace-nowrap rounded-full border border-ink/15 bg-ink/5 px-2.5 py-1 text-[10px] font-black text-muted">
                               Brouillon
                             </span>
                           )}

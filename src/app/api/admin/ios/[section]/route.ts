@@ -7,7 +7,6 @@ import {
   getAdminAccounts,
   getAdminAnalytics,
   getAdminNotificationHistory,
-  getAdminOrders,
   getAdminOverview,
   getAdminSettings,
   getAdminShops,
@@ -65,13 +64,6 @@ export async function GET(request: Request, { params }: RouteContext) {
         return nativeAdminJson(await getAdminAccounts({
           q,
           hasShop: boundedEnum(url.searchParams.get("hasShop"), ["true", "false"]),
-          page,
-        }));
-      case "orders":
-        return nativeAdminJson(await getAdminOrders({
-          q,
-          status: boundedEnum(url.searchParams.get("status"), ["NEW", "CONFIRMED", "PAID", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"]),
-          payment: boundedEnum(url.searchParams.get("payment"), ["paid", "pending"]),
           page,
         }));
       case "subscriptions":

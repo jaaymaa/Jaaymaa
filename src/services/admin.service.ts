@@ -191,22 +191,18 @@ export async function getAdminOverview(customDb?: AppDb) {
     .from(orders)
     .where(and(eq(orders.paymentStatus, "paid"), gte(orders.createdAt, startOfDay)));
 
-  const recentOrders = await db
+  const recentShops = await db
     .select({
-      id: orders.id,
-      reference: orders.reference,
-      customerName: orders.customerName,
-      total: orders.total,
-      createdAt: orders.createdAt,
-      shop: {
-        name: shops.name,
-        slug: shops.slug,
-      },
+      id: shops.id,
+      name: shops.name,
+      slug: shops.slug,
+      plan: shops.plan,
+      status: shops.status,
+      createdAt: shops.createdAt,
     })
-    .from(orders)
-    .innerJoin(shops, eq(orders.shopId, shops.id))
-    .orderBy(desc(orders.createdAt))
-    .limit(10)
+    .from(shops)
+    .orderBy(desc(shops.createdAt))
+    .limit(8)
     .all();
 
   return {
@@ -232,13 +228,13 @@ export async function getAdminOverview(customDb?: AppDb) {
       saasRevenueMonth: Number(saasMonthRes?.total || 0),
       saasPaidCount: saasTotalRes?.count || 0,
     },
-    recentOrders: recentOrders.map((o) => ({
-      id: o.id,
-      reference: o.reference,
-      customerName: o.customerName,
-      total: o.total,
-      createdAt: o.createdAt.toISOString(),
-      shop: o.shop,
+    recentShops: recentShops.map((s) => ({
+      id: s.id,
+      name: s.name,
+      slug: s.slug,
+      plan: s.plan,
+      status: s.status,
+      createdAt: s.createdAt.toISOString(),
     })),
   };
 }
@@ -418,114 +414,6 @@ export async function getAdminSubscriptions(
       pendingPayments: pendingPaymentsStats?.count || 0,
     },
     shops: shopsPage,
-  };
-}
-
-export async function getAdminOrders(
-  params: { q?: string; status?: string; payment?: string; page?: number },
-  customDb?: AppDb
-) {
-  const db = customDb || (await getDb());
-  const page = Math.max(1, params.page || 1);
-  const pageSize = 20;
-  const offset = (page - 1) * pageSize;
-
-  const conditions = [];
-  if (params.q) {
-    const term = `%${params.q.trim().toLowerCase()}%`;
-    conditions.push(
-      or(
-        like(sql`lower(${orders.reference})`, term),
-        like(sql`lower(${orders.customerName})`, term),
-        like(orders.customerPhone, term),
-        like(sql`lower(${shops.name})`, term),
-        like(sql`lower(${shops.slug})`, term)
-      )!
-    );
-  }
-  if (params.status && params.status !== "ALL") {
-    conditions.push(eq(orders.status, params.status));
-  }
-  if (params.payment && params.payment !== "ALL") {
-    conditions.push(eq(orders.paymentStatus, params.payment));
-  }
-
-  const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
-
-  const [totalRes] = await db
-    .select({ count: count() })
-    .from(orders)
-    .innerJoin(shops, eq(orders.shopId, shops.id))
-    .where(whereClause);
-  const total = totalRes?.count || 0;
-  const totalPages = Math.ceil(total / pageSize) || 1;
-
-  const orderRows = await db
-    .select({
-      order: orders,
-      shop: {
-        name: shops.name,
-        slug: shops.slug,
-      },
-    })
-    .from(orders)
-    .innerJoin(shops, eq(orders.shopId, shops.id))
-    .where(whereClause)
-    .orderBy(desc(orders.createdAt))
-    .limit(pageSize)
-    .offset(offset)
-    .all();
-
-  const items = await Promise.all(
-    orderRows.map(async ({ order: o, shop }) => {
-      const orderItemRows = await db
-        .select({
-          id: orderItems.id,
-          quantity: orderItems.quantity,
-          unitPrice: orderItems.unitPrice,
-          options: orderItems.options,
-          productName: products.name,
-        })
-        .from(orderItems)
-        .leftJoin(products, eq(orderItems.productId, products.id))
-        .where(eq(orderItems.orderId, o.id))
-        .all();
-
-      return {
-        id: o.id,
-        reference: o.reference,
-        publicToken: o.publicToken,
-        customerName: o.customerName,
-        customerPhone: o.customerPhone,
-        deliveryAddress: o.deliveryAddress,
-        deliveryZone: o.deliveryZone,
-        note: o.note,
-        subtotal: o.subtotal,
-        deliveryFee: o.deliveryFee,
-        total: o.total,
-        status: o.status,
-        paymentMethod: o.paymentMethod,
-        paymentStatus: o.paymentStatus,
-        createdAt: o.createdAt.toISOString(),
-        shop,
-        items: orderItemRows.map((item) => ({
-          id: item.id,
-          name: item.productName || "Produit supprimé",
-          quantity: item.quantity,
-          unitPrice: item.unitPrice,
-          options: item.options,
-        })),
-        _count: { items: orderItemRows.length },
-      };
-    })
-  );
-
-  return {
-    items,
-    total,
-    page,
-    pageSize,
-    totalPages,
   };
 }
 
@@ -1003,45 +891,4 @@ export async function adminResetUserPassword(userId: string, customDb?: AppDb) {
     .where(eq(sessions.userId, userId));
 
   return { success: true, tempPassword, phone: user.phone, name: user.name };
-}
-
-const VALID_ORDER_STATUSES = [
-  "NEW",
-  "CONFIRMED",
-  "PAID",
-  "PREPARING",
-  "OUT_FOR_DELIVERY",
-  "DELIVERED",
-  "CANCELLED",
-] as const;
-
-export async function adminUpdateOrderStatus(
-  orderId: string,
-  status: string,
-  customDb?: AppDb
-) {
-  if (!VALID_ORDER_STATUSES.includes(status as (typeof VALID_ORDER_STATUSES)[number])) {
-    throw new Error("Statut de commande invalide.");
-  }
-
-  const db = customDb || (await getDb());
-  const order = await db
-    .select({ id: orders.id, reference: orders.reference, shopId: orders.shopId })
-    .from(orders)
-    .where(eq(orders.id, orderId))
-    .get();
-
-  if (!order) throw new Error("Commande introuvable.");
-
-  const now = new Date();
-  const updates: { status: string; paymentStatus?: string; updatedAt: Date } = {
-    status,
-    updatedAt: now,
-  };
-  if (status === "PAID") {
-    updates.paymentStatus = "paid";
-  }
-
-  await db.update(orders).set(updates).where(eq(orders.id, orderId));
-  return { success: true, reference: order.reference, status };
 }

@@ -1,6 +1,6 @@
 import { desc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { getDb, orders, shops, subscriptionPayments, users } from "@/db";
+import { getDb, shops, subscriptionPayments, users } from "@/db";
 import { getCurrentSellerContext } from "@/lib/auth";
 import { isUserAdmin } from "@/services/admin.service";
 import { logSystemEvent } from "@/services/logger.service";
@@ -71,38 +71,6 @@ export async function GET(request: Request) {
       ])
     );
     filename = `jaaymaa-paiements-abonnements-${dateStamp}.csv`;
-  } else if (type === "orders") {
-    const rows = await db
-      .select({
-        order: orders,
-        shopName: shops.name,
-        shopSlug: shops.slug,
-      })
-      .from(orders)
-      .innerJoin(shops, eq(orders.shopId, shops.id))
-      .orderBy(desc(orders.createdAt))
-      .limit(2000)
-      .all();
-
-    csv = buildCsv(
-      ["Référence", "Boutique", "Client", "Téléphone", "Adresse", "Zone", "Sous-total", "Livraison", "Total (XOF)", "Paiement", "Statut paiement", "Statut commande", "Date"],
-      rows.map(({ order, shopName }) => [
-        order.reference,
-        shopName,
-        order.customerName,
-        order.customerPhone,
-        order.deliveryAddress,
-        order.deliveryZone || "",
-        order.subtotal,
-        order.deliveryFee,
-        order.total,
-        order.paymentMethod,
-        order.paymentStatus,
-        order.status,
-        order.createdAt.toISOString(),
-      ])
-    );
-    filename = `jaaymaa-commandes-${dateStamp}.csv`;
   } else if (type === "shops") {
     const rows = await db
       .select({
