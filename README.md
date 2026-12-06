@@ -85,7 +85,7 @@ npm run build:cloudflare
 
 ## Application iOS avec Codemagic
 
-Le code SwiftUI se trouve dans `ios/JaaymaaAdmin`. Depuis Windows, lance le workflow manuel **ios-admin-sideload** dans Codemagic pour récupérer `JaaymaaAdmin-sideload.ipa`. Le workflow **ios-admin-simulator** reste disponible pour produire une app de simulateur.
+Le code SwiftUI se trouve dans `ios/JaaymaaAdmin`. Depuis Windows, lance le workflow manuel **ios-admin-sideload** dans Codemagic, puis télécharge `JaaymaaAdmin.ipa` dans les artefacts du build. Le workflow **ios-admin-simulator** reste disponible pour produire une app de simulateur.
 
 L’IPA est compilé sans signature; Sideloadly le signe lors de l’installation sur ton iPhone avec ton identifiant Apple. Il n’est pas nécessaire d’ajouter tes identifiants Apple ou des certificats au dépôt ou à Codemagic. Le téléphone doit utiliser iOS 26 ou une version ultérieure.
 

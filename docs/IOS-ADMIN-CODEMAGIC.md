@@ -6,7 +6,7 @@ L’application Jaaymaa est développée en SwiftUI dans `ios/JaaymaaAdmin`. Ell
 
 1. Dans Codemagic, ouvre l’application reliée à `jaaymaa/Jaaymaa` et sélectionne la branche `main`.
 2. Lance le workflow manuel **ios-admin-sideload**.
-3. Une fois le build terminé, télécharge l’artefact **JaaymaaAdmin-sideload.ipa**.
+3. Une fois le build terminé, ouvre la section **Artifacts** du build et télécharge **JaaymaaAdmin.ipa**.
 
 Le workflow compile une application iPhone sans signature Apple et l’emballe en IPA. Il ne demande ni certificat Apple Developer ni mot de passe Apple dans Codemagic. Sideloadly signe l’IPA au moment de l’installation.
 
@@ -17,7 +17,7 @@ Le workflow **ios-admin-simulator** produit séparément une application destin�
 1. Installe Sideloadly depuis son [site officiel](https://sideloadly.io/). Sur Windows, Sideloadly demande les versions bureau d’iTunes et d’iCloud téléchargées depuis Apple, pas les versions Microsoft Store.
 2. Sur l’iPhone, active le mode développeur dans **Réglages → Confidentialité et sécurité → Mode développeur**.
 3. Connecte l’iPhone au PC avec un câble USB et accepte **Faire confiance à cet ordinateur** sur le téléphone.
-4. Ouvre Sideloadly, ajoute `JaaymaaAdmin-sideload.ipa`, puis choisis l’iPhone.
+4. Ouvre Sideloadly, ajoute `JaaymaaAdmin.ipa`, puis choisis l’iPhone.
 5. Saisis ton identifiant Apple directement dans Sideloadly et lance l’installation. Ne partage pas ton mot de passe Apple avec Jaaymaa ou Codemagic.
 6. Si iOS demande d’approuver le profil, ouvre **Réglages → Général → VPN et gestion de l’appareil** et fais confiance au profil associé.
 

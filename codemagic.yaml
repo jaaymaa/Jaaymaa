@@ -1,12 +1,10 @@
 workflows:
   ios-admin-sideload:
-    name: Jaaymaa Admin · IPA non signée pour SideStore
+    name: Jaaymaa Admin · IPA non signée pour Sideloadly
     max_build_duration: 60
     instance_type: mac_mini_m2
     environment:
       xcode: "27.1"
-      groups:
-        - github_release
     scripts:
       - name: Generate the Xcode project
         script: |
@@ -30,7 +28,7 @@ workflows:
             CODE_SIGN_IDENTITY="" \
             CODE_SIGN_ENTITLEMENTS= \
             build
-      - name: Package unsigned IPA for SideStore
+      - name: Package unsigned IPA for Sideloadly
         script: |
           set -euo pipefail
           APP_PATH="$CM_BUILD_DIR/build/ios-device/Build/Products/Release-iphoneos/JaaymaaAdmin.app"
@@ -46,9 +44,6 @@ workflows:
             echo "The IPA unexpectedly contains a signature or provisioning profile."
             exit 1
           fi
-      - name: Publish or replace the latest GitHub release IPA
-        script: |
-          /bin/bash "$CM_BUILD_DIR/scripts/publish-latest-ipa.sh"
     artifacts:
       - build/JaaymaaAdmin.ipa
       - /tmp/xcodebuild_logs/*.log
