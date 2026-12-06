@@ -11,6 +11,12 @@ struct AdminMoreView: View {
                     Task { await session.signOut() }
                 }
 
+                AdminPageHeading(
+                    eyebrow: "OUTILS DE PILOTAGE",
+                    title: "Plus",
+                    subtitle: "Les autres espaces de gestion de Jaaymaa."
+                )
+
                 SectionCard(
                     title: "Gestion avancée",
                     subtitle: "Rubriques d’administration",
@@ -62,7 +68,7 @@ struct AdminMoreView: View {
         }
         .background(JaaymaStyle.paper.ignoresSafeArea())
         .environment(\.colorScheme, .light)
-        .navigationTitle("Plus")
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(JaaymaStyle.paper, for: .navigationBar)
         .toolbarBackgroundVisibility(.visible, for: .navigationBar)

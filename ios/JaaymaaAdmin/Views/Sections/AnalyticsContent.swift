@@ -98,20 +98,11 @@ struct AnalyticsContent: View {
     }
 
     private var heading: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text("PERFORMANCE WEB")
-                .font(.system(size: 10, weight: .bold, design: .rounded))
-                .tracking(1.25)
-                .foregroundStyle(JaaymaStyle.green)
-            Text("Analytics")
-                .font(.system(size: 29, weight: .bold, design: .rounded))
-                .tracking(-0.6)
-                .foregroundStyle(JaaymaStyle.ink)
-            Text("Le trafic, les sources et le parcours d’achat.")
-                .font(.subheadline)
-                .foregroundStyle(JaaymaStyle.muted)
-        }
-        .padding(.top, 4)
+        AdminPageHeading(
+            eyebrow: "PERFORMANCE WEB",
+            title: "Analytics",
+            subtitle: "Le trafic, les sources et le parcours d’achat."
+        )
     }
 
     private func trafficSummary(_ current: AnalyticsMetrics) -> some View {

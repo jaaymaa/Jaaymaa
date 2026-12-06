@@ -37,7 +37,7 @@ struct AdminSectionView: View {
         }
         .background(JaaymaStyle.paper.ignoresSafeArea())
         .environment(\.colorScheme, .light)
-        .navigationTitle(section == .overview ? "Administration" : section.title)
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(usesDashboardLayout ? .hidden : .visible, for: .navigationBar)
         .toolbarBackground(JaaymaStyle.paper, for: .navigationBar)
@@ -130,6 +130,11 @@ struct AdminSectionView: View {
         }
         .pickerStyle(.menu)
         .tint(JaaymaStyle.green)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Color.white.opacity(0.86), in: Capsule())
+        .overlay(Capsule().stroke(JaaymaStyle.ink.opacity(0.06), lineWidth: 1))
+        .glassEffect(.regular, in: Capsule())
     }
 
     private var productStatusOptions: [AdminFilterOption] {
@@ -210,6 +215,11 @@ struct AdminSectionView: View {
                     onLightSurface: true
                 ) {
                     Task { await session.signOut() }
+                }
+
+                if section != .overview && section != .analytics {
+                    let copy = sectionCopy
+                    AdminPageHeading(eyebrow: copy.eyebrow, title: copy.title, subtitle: copy.subtitle)
                 }
 
                 filterControls
@@ -348,6 +358,31 @@ struct AdminSectionView: View {
 
     private var usesDashboardLayout: Bool {
         section == .overview || section == .analytics
+    }
+
+    private var sectionCopy: (eyebrow: String, title: String, subtitle: String) {
+        switch section {
+        case .shops:
+            return ("MARCHANDS", "Boutiques", "Visibilité et activité des vendeurs sur Jaaymaa.")
+        case .subscriptions:
+            return ("ABONNEMENTS", "Abonnements", "Forfaits actifs, renouvellements et paiements Pro.")
+        case .accounts:
+            return ("COMMUNAUTÉ", "Les vendeurs", "Comptes et activité des vendeurs sur la plateforme.")
+        case .products:
+            return ("CATALOGUE", "Produits", "Modère les produits visibles dans Explorer.")
+        case .payments:
+            return ("FINANCES", "Paiements", "Contrôle et validation des abonnements Pro.")
+        case .notifications:
+            return ("COMMUNICATION", "Notifications", "Annonces envoyées aux vendeurs.")
+        case .logs:
+            return ("SANTÉ DE LA PLATEFORME", "Logs & incidents", "Surveille les erreurs et les incidents récents.")
+        case .settings:
+            return ("CONFIGURATION", "Réglages", "État des services et paramètres de Jaaymaa.")
+        case .overview:
+            return ("INDICATEURS CLÉS", "Vue d’ensemble", "Les indicateurs principaux de la plateforme.")
+        case .analytics:
+            return ("PERFORMANCE WEB", "Analytics", "Trafic, sources et parcours d’achat.")
+        }
     }
 
     private func load(force: Bool = false) async {

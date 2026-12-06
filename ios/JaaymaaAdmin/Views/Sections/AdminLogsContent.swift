@@ -6,9 +6,21 @@ struct AdminLogsContent: View {
     private let columns = [GridItem(.adaptive(minimum: 145, maximum: 240), spacing: 10)]
 
     var body: some View {
-        LazyVGrid(columns: columns, spacing: 10) {
-            MiniStat(title: "Erreurs · 24 h", value: value.stats.errors24h, color: JaaymaStyle.hibiscus)
-            MiniStat(title: "Alertes · 24 h", value: value.stats.warnings24h, color: JaaymaStyle.ink)
+        AdminDashboardPanel(title: "Activité récente", subtitle: "Incidents enregistrés sur les dernières 24 heures", symbol: "waveform.path.ecg") {
+            LazyVGrid(columns: columns, spacing: 14) {
+                MiniStat(
+                    title: "Erreurs · 24 h",
+                    value: value.stats.errors24h,
+                    color: JaaymaStyle.hibiscus,
+                    symbol: "xmark.octagon.fill"
+                )
+                MiniStat(
+                    title: "Alertes · 24 h",
+                    value: value.stats.warnings24h,
+                    color: JaaymaStyle.ink,
+                    symbol: "exclamationmark.triangle.fill"
+                )
+            }
         }
 
         SectionCard(

@@ -26,20 +26,11 @@ struct OverviewContent: View {
     }
 
     private var heading: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text("INDICATEURS CLÉS")
-                .font(.system(size: 10, weight: .bold, design: .rounded))
-                .tracking(1.25)
-                .foregroundStyle(JaaymaStyle.green)
-            Text("Vue d’ensemble")
-                .font(.system(size: 29, weight: .bold, design: .rounded))
-                .tracking(-0.6)
-                .foregroundStyle(JaaymaStyle.ink)
-            Text("Les indicateurs clés de Jaaymaa, réunis au même endroit.")
-                .font(.subheadline)
-                .foregroundStyle(JaaymaStyle.muted)
-        }
-        .padding(.top, 4)
+        AdminPageHeading(
+            eyebrow: "INDICATEURS CLÉS",
+            title: "Vue d’ensemble",
+            subtitle: "Les indicateurs clés de Jaaymaa, réunis au même endroit."
+        )
     }
 
     private var revenueHero: some View {

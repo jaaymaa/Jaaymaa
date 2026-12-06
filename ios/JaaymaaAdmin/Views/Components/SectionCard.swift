@@ -4,7 +4,6 @@ struct SectionCard<Content: View>: View {
     let title: String
     var subtitle: String?
     var symbol: String?
-    var accent: Color
     let content: Content
 
     init(
@@ -17,42 +16,37 @@ struct SectionCard<Content: View>: View {
         self.title = title
         self.subtitle = subtitle
         self.symbol = symbol
-        self.accent = accent
         self.content = content()
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 10) {
-                if let symbol {
-                    Image(systemName: symbol)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(JaaymaStyle.ink)
-                        .frame(width: 32, height: 32)
-                        .background(accent.opacity(0.22), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                }
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
-                        .font(.system(size: 17, weight: .semibold, design: .rounded))
-                        .foregroundStyle(JaaymaStyle.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.isHeader)
-                    if let subtitle {
-                        Text(subtitle)
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(JaaymaStyle.muted)
-                    }
-                }
-
-                Spacer(minLength: 0)
-            }
-
+        AdminDashboardPanel(title: title, subtitle: subtitle, symbol: symbol) {
             content
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .jaaymaCard(radius: 21)
+    }
+}
+
+struct AdminPageHeading: View {
+    let eyebrow: String
+    let title: String
+    let subtitle: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(eyebrow.uppercased())
+                .font(.system(size: 10, weight: .bold, design: .rounded))
+                .tracking(1.25)
+                .foregroundStyle(JaaymaStyle.green)
+            Text(title)
+                .font(.system(size: 29, weight: .bold, design: .rounded))
+                .tracking(-0.6)
+                .foregroundStyle(JaaymaStyle.ink)
+            Text(subtitle)
+                .font(.subheadline)
+                .foregroundStyle(JaaymaStyle.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.top, 4)
     }
 }
 

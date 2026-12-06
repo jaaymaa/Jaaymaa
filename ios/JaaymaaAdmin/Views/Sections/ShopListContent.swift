@@ -13,15 +13,27 @@ struct ShopListContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 15) {
             if let metrics {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 125), spacing: 10)], spacing: 10) {
-                    MiniStat(title: "Pro actif", value: metrics.proShops, color: JaaymaStyle.green)
-                    MiniStat(title: "Pro+ actif", value: metrics.proPlusShops, color: JaaymaStyle.ink)
-                    MiniStat(
-                        title: "Expirés",
-                        value: metrics.expiredProShops + metrics.expiredProPlusShops,
-                        color: JaaymaStyle.hibiscus
-                    )
-                    MiniStat(title: "Paiements en attente", value: metrics.pendingPayments, color: JaaymaStyle.hibiscus)
+                AdminDashboardPanel(
+                    title: "Vue des abonnements",
+                    subtitle: "Forfaits et paiements en cours",
+                    symbol: "creditcard.fill"
+                ) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 125), spacing: 14)], spacing: 17) {
+                        MiniStat(title: "Pro actif", value: metrics.proShops, color: JaaymaStyle.green, symbol: "checkmark.seal.fill")
+                        MiniStat(title: "Pro+ actif", value: metrics.proPlusShops, color: JaaymaStyle.ink, symbol: "sparkles")
+                        MiniStat(
+                            title: "Expirés",
+                            value: metrics.expiredProShops + metrics.expiredProPlusShops,
+                            color: JaaymaStyle.hibiscus,
+                            symbol: "clock.badge.exclamationmark"
+                        )
+                        MiniStat(
+                            title: "Paiements en attente",
+                            value: metrics.pendingPayments,
+                            color: JaaymaStyle.hibiscus,
+                            symbol: "hourglass"
+                        )
+                    }
                 }
 
                 if subscriptionsOnly {
@@ -44,17 +56,11 @@ struct ShopListContent: View {
                 }
             }
 
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .center) {
-                    Text(subscriptionsOnly ? "Forfaits des boutiques" : "Toutes les boutiques")
-                        .font(.system(size: 18, weight: .heavy, design: .rounded))
-                        .foregroundStyle(JaaymaStyle.ink)
-
-                    Spacer(minLength: 8)
-
-                    JaaymaStatusBadge(title: "\(page.total) au total", tint: JaaymaStyle.sun, symbol: "storefront")
-                }
-
+            AdminDashboardPanel(
+                title: subscriptionsOnly ? "Forfaits des boutiques" : "Toutes les boutiques",
+                subtitle: "\(page.total) au total · gestion des statuts et des offres",
+                symbol: "storefront.fill"
+            ) {
                 if page.items.isEmpty {
                     ContentUnavailableView(
                         "Aucune boutique",
@@ -117,6 +123,8 @@ private struct ShopListRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 11) {
+            JaaymaRowDivider(leadingInset: 0)
+
             HStack(alignment: .center, spacing: 11) {
                 ShopLogoView(name: shop.name, url: shop.logoUrl)
 
@@ -215,9 +223,8 @@ private struct ShopListRow: View {
                 .accessibilityLabel(isUpdating ? "Mise à jour de \(shop.name)" : statusActionTitle)
             }
         }
-        .padding(13)
+        .padding(.top, 11)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .jaaymaCard(radius: 20)
         .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: isUpdating)
     }
 
