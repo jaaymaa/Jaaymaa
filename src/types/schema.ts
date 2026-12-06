@@ -60,6 +60,7 @@ export interface Shop {
   status?: "DRAFT" | "ACTIVE" | "SUSPENDED";
   isPublished?: boolean;
   isSuspended?: boolean;
+  deletedAt?: string | number | Date | null;
   products?: Product[];
   createdAt?: string | number | Date;
   updatedAt?: string | number | Date;

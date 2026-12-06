@@ -263,10 +263,45 @@ export default async function DashboardPage() {
       )
     : null;
 
+  const deletionDate = shop.deletedAt ? toDate(shop.deletedAt) : null;
+  const deletionDeadline = deletionDate ? new Date(deletionDate.getTime() + 30 * 24 * 60 * 60 * 1000) : null;
+  const deletionDaysLeft = deletionDeadline
+    ? Math.max(0, Math.ceil((deletionDeadline.getTime() - Date.now()) / (24 * 60 * 60 * 1000)))
+    : null;
+  const deletionDeadlineFormatted = deletionDeadline
+    ? new Intl.DateTimeFormat("fr-FR", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "Africa/Dakar",
+      }).format(deletionDeadline)
+    : null;
+
   return (
     <>
       {/* Vue ordinateur : mêmes indicateurs, priorités et actions que sur mobile. */}
       <div className="hidden md:block mx-auto w-full max-w-[1600px] space-y-6 px-5 py-6 text-[#0F1E3D] lg:px-8">
+        {deletionDaysLeft !== null && deletionDeadlineFormatted && (
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-[#C8265A] bg-[#FFF1F2] p-4 shadow-sm">
+            <div className="flex items-start gap-3">
+              <AlertTriangle size={20} className="mt-0.5 shrink-0 text-[#C8265A]" />
+              <div>
+                <h2 className="font-bricolage text-sm font-black text-[#C8265A]">
+                  Suppression programmée — {deletionDaysLeft} jour{deletionDaysLeft > 1 ? "s" : ""} restant{deletionDaysLeft > 1 ? "s" : ""}
+                </h2>
+                <p className="mt-0.5 text-xs text-[#334155]">
+                  Votre boutique est hors ligne. Elle sera supprimée définitivement avec tous ses produits et photos le <strong>{deletionDeadlineFormatted}</strong>.
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/espace/boutique"
+              className="shrink-0 rounded-xl bg-[#0E7C66] px-4 py-2.5 text-xs font-black text-white shadow-sm hover:brightness-110"
+            >
+              Réactiver ma boutique
+            </Link>
+          </div>
+        )}
         {shop.isSuspended && (
           <div className="flex items-start gap-3 rounded-2xl border border-[#C8265A]/25 bg-[#FFF2F4] p-4 text-[#0F1E3D]">
             <span className="mt-0.5 shrink-0 text-xl" aria-hidden="true">⛔</span>
@@ -374,6 +409,27 @@ export default async function DashboardPage() {
       {/* ─── MOBILE VIEW (100% Intact / Inchangé) ─── */}
       {/* ═════════════════════════════════════════════════════════════════ */}
       <div className="md:hidden mx-auto w-full max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-7">
+        {deletionDaysLeft !== null && deletionDeadlineFormatted && (
+          <div className="rounded-[22px] border-[2.5px] border-[#C8265A] bg-[#FFF1F2] p-4 text-[#0F1E3D] shadow-[4px_4px_0_#0F1E3D]">
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle size={18} className="mt-0.5 shrink-0 text-[#C8265A]" />
+              <div className="min-w-0 flex-1">
+                <p className="font-bricolage text-sm font-black text-[#C8265A]">
+                  Suppression dans {deletionDaysLeft} jour{deletionDaysLeft > 1 ? "s" : ""}
+                </p>
+                <p className="mt-1 text-xs leading-5 text-[#334155]">
+                  Boutique hors ligne. Suppression définitive le <strong>{deletionDeadlineFormatted}</strong>.
+                </p>
+                <Link
+                  href="/espace/boutique"
+                  className="mt-3 inline-flex rounded-full border-2 border-ink bg-[#0E7C66] px-4 py-2 text-xs font-black text-white shadow-[2px_2px_0_#0F1E3D]"
+                >
+                  Réactiver ma boutique
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
       {shop.isSuspended && (
         <div className="rounded-[22px] border-[2.5px] border-[#C8265A] bg-[#C8265A]/20 p-5 text-white shadow-[4px_4px_0_#0F1E3D] flex items-start gap-4 md:rounded-2xl md:border md:bg-[#FFF1F2] md:text-[#0F1E3D] md:shadow-sm">
           <span className="text-3xl shrink-0" aria-hidden="true">⛔</span>

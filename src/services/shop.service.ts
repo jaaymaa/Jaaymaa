@@ -1,12 +1,16 @@
 import { ulid } from "ulid";
-import { eq, and, desc, like, or, sql, gte, isNull } from "drizzle-orm";
-import { getDb, getRoutingKV, shops, products, type AppDb } from "@/db";
+import { eq, and, desc, like, or, sql, gte, lt, isNull, inArray } from "drizzle-orm";
+import { getDb, getRoutingKV, shops, products, productImages, orders, type AppDb } from "@/db";
 import type { Shop, Product, ProductImage } from "@/types/schema";
 import { getImageUrl } from "@/lib/images";
 import { getEffectivePlan, getPhotoLimit, getVideoLimit } from "@/lib/plans";
 import { parseDeliveryZones } from "@/lib/delivery-zones";
-import { deleteR2KeysSafely } from "@/lib/r2-cleanup";
+import { deleteR2KeysSafely, filterUnreferencedProductMediaKeys } from "@/lib/r2-cleanup";
 import { fetchProductImagesInChunks } from "@/lib/db-helpers";
+import { logSystemEvent } from "@/services/logger.service";
+
+export const SHOP_DELETION_GRACE_DAYS = 30;
+const SHOP_DELETION_GRACE_MS = SHOP_DELETION_GRACE_DAYS * 24 * 60 * 60 * 1000;
 
 function activeProPlusPriority() {
   return sql<number>`CASE WHEN ${and(
@@ -63,6 +67,7 @@ export function normalizeShopRecord(
     status: s.status as "DRAFT" | "ACTIVE" | "SUSPENDED",
     isPublished: s.status === "ACTIVE",
     isSuspended: s.status === "SUSPENDED",
+    deletedAt: s.deletedAt ?? null,
     products: shopProducts,
     createdAt: s.createdAt,
     updatedAt: s.updatedAt,
@@ -83,7 +88,7 @@ export async function getShopBySlug(
       kv = await getRoutingKV();
       if (kv) {
         const cached = (await kv.get(cacheKey, "json")) as Shop | null;
-        if (cached && cached.status === "ACTIVE") {
+        if (cached && cached.status === "ACTIVE" && !cached.deletedAt) {
           return cached;
         }
       }
@@ -96,7 +101,7 @@ export async function getShopBySlug(
   const shopRecord = await db
     .select()
     .from(shops)
-    .where(eq(sql`lower(${shops.slug})`, normalizedSlug))
+    .where(and(eq(sql`lower(${shops.slug})`, normalizedSlug), isNull(shops.deletedAt)))
     .get();
 
   if (!shopRecord) return null;
@@ -190,7 +195,17 @@ export async function getShopByOwner(
     .where(eq(shops.ownerId, ownerId))
     .get();
 
-  return shopRecord ? normalizeShopRecord(shopRecord) : null;
+  if (!shopRecord) return null;
+
+  if (
+    shopRecord.deletedAt &&
+    Date.now() - shopRecord.deletedAt.getTime() >= SHOP_DELETION_GRACE_MS
+  ) {
+    await hardDeleteShopAndAssets(shopRecord.id, db).catch(() => undefined);
+    return null;
+  }
+
+  return normalizeShopRecord(shopRecord);
 }
 
 export async function listPublicShops(
@@ -198,7 +213,7 @@ export async function listPublicShops(
   customDb?: AppDb
 ): Promise<Shop[]> {
   const db = customDb || (await getDb());
-  const conditions = [eq(shops.status, "ACTIVE")];
+  const conditions = [eq(shops.status, "ACTIVE"), isNull(shops.deletedAt)];
 
   if (params?.q) {
     const term = `%${params.q.trim().toLowerCase()}%`;
@@ -235,7 +250,7 @@ export async function listPublicShopSlugs(
       updatedAt: shops.updatedAt,
     })
     .from(shops)
-    .where(eq(shops.status, "ACTIVE"))
+    .where(and(eq(shops.status, "ACTIVE"), isNull(shops.deletedAt)))
     .orderBy(desc(shops.updatedAt))
     .limit(10000)
     .all();
@@ -250,7 +265,7 @@ export async function exploreShops(
   const limit = Math.max(1, Math.min(50, params?.limit || 12));
   const offset = (page - 1) * limit;
 
-  const conditions = [eq(shops.status, "ACTIVE")];
+  const conditions = [eq(shops.status, "ACTIVE"), isNull(shops.deletedAt)];
 
   if (params?.q) {
     const term = `%${params.q.trim().toLowerCase()}%`;
@@ -418,10 +433,12 @@ export async function updateShop(
     updateData.deliveryZones = JSON.stringify(zones);
   }
   if ("deliveryNote" in data) updateData.deliveryNote = (data.deliveryNote as string) || null;
-  // Protection stricte : si la boutique est suspendue par l'administration,
-  // un vendeur ne peut JAMAIS la réactiver ou changer son statut.
+  // Protection stricte : si la boutique est suspendue par l'administration
+  // ou en cours de suppression (deletedAt), un vendeur ne peut pas la publier directement.
   if (existing.status === "SUSPENDED") {
     updateData.status = "SUSPENDED";
+  } else if (existing.deletedAt) {
+    updateData.status = "DRAFT";
   } else if ("status" in data && typeof data.status === "string") {
     updateData.status = data.status === "ACTIVE" ? "ACTIVE" : "DRAFT";
   }
@@ -450,5 +467,210 @@ export async function updateShop(
   }
 
   return normalizeShopRecord(updated);
+}
+
+/**
+ * Programme la suppression d'une boutique par son propriétaire (délai de grâce de 30 jours).
+ * La boutique est immédiatement mise hors ligne (DRAFT) et masquée du site public.
+ */
+export async function scheduleShopDeletion(
+  shopId: string,
+  sellerId: string,
+  customDb?: AppDb
+): Promise<Shop> {
+  const db = customDb || (await getDb());
+  const existing = await db
+    .select()
+    .from(shops)
+    .where(and(eq(shops.id, shopId), eq(shops.ownerId, sellerId)))
+    .get();
+
+  if (!existing) {
+    throw new Error("Boutique introuvable ou non autorisée.");
+  }
+
+  if (existing.deletedAt) {
+    return normalizeShopRecord(existing);
+  }
+
+  const now = new Date();
+  const nextStatus = existing.status === "SUSPENDED" ? "SUSPENDED" : "DRAFT";
+
+  await db
+    .update(shops)
+    .set({
+      deletedAt: now,
+      status: nextStatus,
+      updatedAt: now,
+    })
+    .where(eq(shops.id, shopId));
+
+  const updated = await db.select().from(shops).where(eq(shops.id, shopId)).get();
+  if (!updated) throw new Error("Boutique introuvable après mise à jour.");
+
+  if (!customDb) {
+    await invalidateShopKvCache(existing.slug);
+    await logSystemEvent({
+      level: "warn",
+      category: "system",
+      message: `Suppression boutique programmée (30j) : ${existing.name} (/${existing.slug})`,
+      userId: sellerId,
+      details: { shopId, slug: existing.slug },
+    });
+  }
+
+  return normalizeShopRecord(updated);
+}
+
+/**
+ * Annule la suppression programmée et réactive la boutique si les 30 jours ne sont pas écoulés.
+ */
+export async function reactivateDeletedShop(
+  shopId: string,
+  sellerId: string,
+  customDb?: AppDb
+): Promise<Shop> {
+  const db = customDb || (await getDb());
+  const existing = await db
+    .select()
+    .from(shops)
+    .where(and(eq(shops.id, shopId), eq(shops.ownerId, sellerId)))
+    .get();
+
+  if (!existing) {
+    throw new Error("Boutique introuvable ou non autorisée.");
+  }
+
+  if (!existing.deletedAt) {
+    return normalizeShopRecord(existing);
+  }
+
+  const elapsedMs = Date.now() - existing.deletedAt.getTime();
+  if (elapsedMs >= SHOP_DELETION_GRACE_MS) {
+    await hardDeleteShopAndAssets(existing.id, db);
+    throw new Error("Le délai de 30 jours est dépassé : cette boutique a été supprimée définitivement.");
+  }
+
+  const nextStatus = existing.status === "SUSPENDED" ? "SUSPENDED" : "ACTIVE";
+  const now = new Date();
+
+  await db
+    .update(shops)
+    .set({
+      deletedAt: null,
+      status: nextStatus,
+      updatedAt: now,
+    })
+    .where(eq(shops.id, shopId));
+
+  const updated = await db.select().from(shops).where(eq(shops.id, shopId)).get();
+  if (!updated) throw new Error("Boutique introuvable après réactivation.");
+
+  if (!customDb) {
+    await invalidateShopKvCache(existing.slug);
+    await logSystemEvent({
+      level: "info",
+      category: "system",
+      message: `Boutique réactivée avant expiration des 30j : ${existing.name} (/${existing.slug})`,
+      userId: sellerId,
+      details: { shopId, slug: existing.slug },
+    });
+  }
+
+  return normalizeShopRecord(updated);
+}
+
+/**
+ * Supprime définitivement une boutique, ses commandes, produits, images, paiements et fichiers R2.
+ */
+export async function hardDeleteShopAndAssets(
+  shopId: string,
+  customDb?: AppDb
+): Promise<{ slug: string; name: string } | null> {
+  const db = customDb || (await getDb());
+  const shop = await db.select().from(shops).where(eq(shops.id, shopId)).get();
+  if (!shop) return null;
+
+  const shopProducts = await db
+    .select({ id: products.id, videoKey: products.videoKey })
+    .from(products)
+    .where(eq(products.shopId, shopId))
+    .all();
+
+  const productIds = shopProducts.map((p) => p.id);
+  const allProductImages = productIds.length > 0
+    ? await db
+        .select({ url: productImages.url })
+        .from(productImages)
+        .where(inArray(productImages.productId, productIds))
+        .all()
+    : [];
+
+  const productMediaKeys = [
+    ...allProductImages.map((img) => img.url),
+    ...shopProducts.map((p) => p.videoKey),
+  ];
+
+  // 1. Supprimer d'abord les commandes (order_items est supprimé en cascade via orderId)
+  await db.delete(orders).where(eq(orders.shopId, shopId));
+
+  // 2. Supprimer la boutique (cascade sur products -> product_images, subscription_payments, shop_visits)
+  await db.delete(shops).where(eq(shops.id, shopId));
+
+  // 3. Nettoyer les fichiers R2 (logo, cover, photos et vidéos de produits)
+  const safeProductMediaKeys = productMediaKeys.length > 0
+    ? await filterUnreferencedProductMediaKeys(db, productMediaKeys)
+    : [];
+  const keysToDelete = [shop.logoUrl, shop.coverUrl, ...safeProductMediaKeys];
+  if (keysToDelete.some(Boolean)) {
+    await deleteR2KeysSafely(keysToDelete);
+  }
+
+  if (!customDb) {
+    await invalidateShopKvCache(shop.slug);
+  }
+
+  return { slug: shop.slug, name: shop.name };
+}
+
+/**
+ * Purge toutes les boutiques dont la suppression a été demandée il y a plus de 30 jours.
+ */
+export async function purgeExpiredDeletedShops(customDb?: AppDb): Promise<{ purgedCount: number }> {
+  const db = customDb || (await getDb());
+  const cutoff = new Date(Date.now() - SHOP_DELETION_GRACE_MS);
+
+  const expiredShops = await db
+    .select({ id: shops.id, name: shops.name, slug: shops.slug })
+    .from(shops)
+    .where(lt(shops.deletedAt, cutoff))
+    .all();
+
+  let purgedCount = 0;
+  for (const expired of expiredShops) {
+    try {
+      await hardDeleteShopAndAssets(expired.id, db);
+      purgedCount++;
+      if (!customDb) {
+        await logSystemEvent({
+          level: "info",
+          category: "system",
+          message: `Boutique supprimée définitivement après 30 jours : ${expired.name} (/${expired.slug})`,
+          details: { shopId: expired.id, slug: expired.slug },
+        });
+      }
+    } catch (err) {
+      if (!customDb) {
+        await logSystemEvent({
+          level: "error",
+          category: "system",
+          message: `Échec purge définitive boutique ${expired.slug}`,
+          details: { shopId: expired.id, error: err instanceof Error ? err.message : String(err) },
+        });
+      }
+    }
+  }
+
+  return { purgedCount };
 }
 

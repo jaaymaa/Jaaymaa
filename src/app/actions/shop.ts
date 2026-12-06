@@ -5,7 +5,7 @@ import { isAvailableSlug, suggestSlug } from "@/lib/slug";
 import { normalizePhone } from "@/lib/phone";
 import { DEFAULT_SHOP_THEME, isValidShopThemeColor } from "@/lib/shop-theme";
 import { revalidatePath, updateTag } from "next/cache";
-import { getShopByOwner, createShop, updateShop } from "@/services/shop.service";
+import { getShopByOwner, createShop, updateShop, scheduleShopDeletion, reactivateDeletedShop } from "@/services/shop.service";
 import { getEffectivePlan, isPaidPlan } from "@/lib/plans";
 import { parseDeliveryZones } from "@/lib/delivery-zones";
 
@@ -135,6 +135,44 @@ export async function upsertShop(
   } catch (error) {
     const msg = error instanceof Error ? error.message : "Erreur lors de la sauvegarde.";
     return { error: msg };
+  }
+}
+
+export async function requestShopDeletion(): Promise<{ error?: string; success?: boolean }> {
+  const ctx = await getCurrentSellerContext();
+  if (!ctx?.sellerId || !ctx.shop) {
+    return { error: "Boutique introuvable ou session expirée." };
+  }
+
+  try {
+    const updated = await scheduleShopDeletion(ctx.shop.id, ctx.sellerId);
+    updateTag("shops");
+    revalidatePath("/espace", "layout");
+    revalidatePath("/espace/boutique");
+    revalidatePath("/explorer");
+    revalidatePath(`/${updated.slug}`);
+    return { success: true };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Impossible de programmer la suppression." };
+  }
+}
+
+export async function cancelShopDeletion(): Promise<{ error?: string; success?: boolean }> {
+  const ctx = await getCurrentSellerContext();
+  if (!ctx?.sellerId || !ctx.shop) {
+    return { error: "Boutique introuvable ou session expirée." };
+  }
+
+  try {
+    const updated = await reactivateDeletedShop(ctx.shop.id, ctx.sellerId);
+    updateTag("shops");
+    revalidatePath("/espace", "layout");
+    revalidatePath("/espace/boutique");
+    revalidatePath("/explorer");
+    revalidatePath(`/${updated.slug}`);
+    return { success: true };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Impossible de réactiver la boutique." };
   }
 }
 

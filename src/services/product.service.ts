@@ -226,7 +226,7 @@ export async function exploreProducts(
   const db = customDb || (await getDb());
   const offset = (page - 1) * limit;
 
-  const conditions = [eq(products.status, "ACTIVE"), eq(shops.status, "ACTIVE")];
+  const conditions = [eq(products.status, "ACTIVE"), eq(shops.status, "ACTIVE"), isNull(shops.deletedAt)];
 
   if (params?.q) {
     const term = `%${params.q.trim().toLowerCase()}%`;

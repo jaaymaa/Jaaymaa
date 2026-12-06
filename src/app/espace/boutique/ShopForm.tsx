@@ -9,6 +9,7 @@ import { suggestSlug } from "@/lib/slug";
 import { DEFAULT_SHOP_THEME, getShopThemeForeground, SHOP_THEMES } from "@/lib/shop-theme";
 import type { DeliveryZone, Shop } from "@/types/schema";
 import ImageUploader from "@/components/ImageUploader";
+import ShopDeletionCard from "./ShopDeletionCard";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -88,6 +89,9 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
 
   return (
     <div className="mx-auto min-h-screen max-w-xl p-5 pb-24 bg-[#0F1E3D] md:min-h-0 md:bg-transparent md:max-w-6xl md:px-8 md:py-7 xl:max-w-[1400px]">
+      {shop?.deletedAt && (
+        <ShopDeletionCard shopName={shop.name} deletedAt={shop.deletedAt} />
+      )}
       {isSuspended && (
         <div className="mb-6 p-4 rounded-2xl border-[2.5px] border-[#C8265A] bg-[#C8265A]/15 text-[#FFFBF2] flex items-start gap-3.5 shadow-[3px_3px_0_#0F1E3D] md:border md:bg-[#FFF1F2] md:text-[#0F1E3D] md:shadow-sm">
           <span className="text-2xl shrink-0" aria-hidden="true">⛔</span>
@@ -636,6 +640,9 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
           </button>
         </div>
       </form>
+      {shop && !shop.deletedAt && (
+        <ShopDeletionCard shopName={shop.name} deletedAt={null} />
+      )}
     </div>
   );
 }

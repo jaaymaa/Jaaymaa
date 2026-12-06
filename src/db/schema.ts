@@ -77,6 +77,7 @@ export const shops = sqliteTable(
     proReminder3DaysSentAt: integer("pro_reminder_3days_sent_at", { mode: "timestamp" }),
     proReminder1DaySentAt: integer("pro_reminder_1day_sent_at", { mode: "timestamp" }),
     status: text("status").notNull().default("ACTIVE"), // "DRAFT" | "ACTIVE" | "SUSPENDED"
+    deletedAt: integer("deleted_at", { mode: "timestamp" }),
     createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
   },
@@ -86,6 +87,7 @@ export const shops = sqliteTable(
     index("idx_shops_status_featured_created").on(table.status, table.featured, table.createdAt),
     index("idx_shops_category").on(table.category),
     index("idx_shops_area").on(table.area),
+    index("idx_shops_deleted_at").on(table.deletedAt),
   ]
 );
 
