@@ -1,4 +1,4 @@
-import { revalidatePath, updateTag } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { getImageUrl } from "@/lib/images";
 import { nativeAdminJson, requireNativeAdmin } from "@/lib/native-admin-api";
 import {
@@ -32,6 +32,19 @@ type RouteContext = { params: Promise<{ section: string }> };
 function absoluteImageUrl(image: string | null | undefined, origin: string): string | null {
   if (!image) return null;
   return new URL(getImageUrl(image) || image, origin).toString();
+}
+
+function revalidateAfterAdminMutation(paths: Array<string | { path: string; type: "page" | "layout" }>) {
+  for (const entry of paths) {
+    const path = typeof entry === "string" ? entry : entry.path;
+    const type = typeof entry === "string" ? undefined : entry.type;
+    try {
+      revalidatePath(path, type);
+    } catch (error) {
+      // A cache refresh must never turn a committed admin update into a failed response.
+      console.error(`[native-admin] Could not revalidate ${path} after a successful update:`, error);
+    }
+  }
 }
 
 export async function GET(request: Request, { params }: RouteContext) {
@@ -174,9 +187,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         return nativeAdminJson({ error: "Modification de produit invalide." }, 400);
       }
       const result = await adminUpdateProductStatus(productId, status);
-      revalidatePath("/admin/produits");
-      revalidatePath("/explorer");
-      revalidatePath(`/${result.shopSlug}`);
+      revalidateAfterAdminMutation(["/admin/produits", "/explorer", `/${result.shopSlug}`]);
       return nativeAdminJson({ success: true });
     }
 
@@ -195,14 +206,12 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 
         if (action === "confirm" || action === "paid") {
           const result = await confirmSubscriptionPayment(paymentId, durationDays);
-          revalidatePath("/admin/abonnements");
-          revalidatePath("/espace/abonnement");
+          revalidateAfterAdminMutation(["/admin/abonnements", "/espace/abonnement"]);
           return nativeAdminJson(result);
         }
         if (action === "reject" || action === "failed") {
           const result = await rejectSubscriptionPayment(paymentId);
-          revalidatePath("/admin/abonnements");
-          revalidatePath("/espace/abonnement");
+          revalidateAfterAdminMutation(["/admin/abonnements", "/espace/abonnement"]);
           return nativeAdminJson(result);
         }
         return nativeAdminJson({ error: "Action de paiement invalide." }, 400);
@@ -219,21 +228,20 @@ export async function PATCH(request: Request, { params }: RouteContext) {
           ? body.durationDays
           : 30;
         await adminUpdateShopPlan(shopId, body.plan, body.plan === "free" ? 0 : durationDays);
-        revalidatePath("/admin/boutiques");
-        revalidatePath("/admin/abonnements");
-        revalidatePath("/espace/abonnement");
+        revalidateAfterAdminMutation(["/admin/boutiques", "/admin/abonnements", "/espace/abonnement"]);
         return nativeAdminJson({ success: true, durationDays: body.plan === "free" ? 0 : durationDays });
       }
 
-      if (section === "shops" && (body.status === "ACTIVE" || body.status === "DRAFT" || body.status === "SUSPENDED")) {
+      if ((section === "shops" || section === "subscriptions") && (body.status === "ACTIVE" || body.status === "DRAFT" || body.status === "SUSPENDED")) {
         const result = await adminUpdateShopStatus(shopId, body.status);
-        updateTag("shops");
-        revalidatePath("/admin/boutiques");
-        revalidatePath("/admin/abonnements");
-        revalidatePath("/espace", "layout");
-        revalidatePath("/explorer");
+        revalidateAfterAdminMutation([
+          "/admin/boutiques",
+          "/admin/abonnements",
+          { path: "/espace", type: "layout" },
+          "/explorer",
+        ]);
         if (result?.slug) {
-          revalidatePath(`/${result.slug}`);
+          revalidateAfterAdminMutation([`/${result.slug}`]);
         }
         return nativeAdminJson({ success: true });
       }
@@ -242,33 +250,36 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 
     if (section === "settings") {
       let changed = false;
+      const pathsToRevalidate = new Set<string>();
       if (typeof body.explorerEnabled === "boolean") {
         await setExplorerEnabled(body.explorerEnabled);
-        revalidatePath("/");
-        revalidatePath("/explorer");
+        pathsToRevalidate.add("/");
+        pathsToRevalidate.add("/explorer");
         changed = true;
       }
       if (typeof body.maintenanceEnabled === "boolean") {
         await setMaintenanceEnabled(body.maintenanceEnabled);
-        revalidatePath("/");
-        revalidatePath("/maintenance");
+        pathsToRevalidate.add("/");
+        pathsToRevalidate.add("/maintenance");
         changed = true;
       }
       if (typeof body.proPriceXof === "number" && Number.isSafeInteger(body.proPriceXof) && body.proPriceXof >= 1 && body.proPriceXof <= 100_000_000) {
         await setProPrice(body.proPriceXof);
-        revalidatePath("/espace/abonnement");
+        pathsToRevalidate.add("/espace/abonnement");
         changed = true;
       }
       if (typeof body.proPlusPriceXof === "number" && Number.isSafeInteger(body.proPlusPriceXof) && body.proPlusPriceXof >= 1 && body.proPlusPriceXof <= 100_000_000) {
         await setProPlusPrice(body.proPlusPriceXof);
-        revalidatePath("/espace/abonnement");
+        pathsToRevalidate.add("/espace/abonnement");
         changed = true;
       }
+      revalidateAfterAdminMutation([...pathsToRevalidate]);
       return changed
         ? nativeAdminJson({ success: true })
         : nativeAdminJson({ error: "Aucun réglage valide à enregistrer." }, 400);
     }
-  } catch {
+  } catch (error) {
+    console.error(`[native-admin] Failed to persist ${section} update:`, error);
     return nativeAdminJson({ error: "La modification n’a pas pu être enregistrée." }, 503);
   }
 
