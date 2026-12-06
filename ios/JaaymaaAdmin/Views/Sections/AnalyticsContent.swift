@@ -1,3 +1,4 @@
+import Charts
 import SwiftUI
 
 private struct AnalyticsRankedRow: Identifiable {
@@ -11,178 +12,328 @@ private struct AnalyticsRankedRow: Identifiable {
 struct AnalyticsContent: View {
     let value: AdminAnalytics
 
-    private let columns = [GridItem(.adaptive(minimum: 145, maximum: 250), spacing: 10)]
+    private let twoColumns = [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)]
 
     var body: some View {
         if value.status == "ready", let current = value.current {
-            let previous = value.previous
-            let productRows = value.products ?? []
-            let productViews = productRows.reduce(0) { $0 + $1.views }
-            let cartAdds = productRows.reduce(0) { $0 + $1.addedToCart }
+            VStack(alignment: .leading, spacing: 17) {
+                heading
+                trafficSummary(current)
 
-            LazyVGrid(columns: columns, spacing: 10) {
-                MetricTile(
-                    title: "Visiteurs",
-                    value: "\(current.activeUsers)",
-                    note: comparison(current.activeUsers, previous?.activeUsers, fallback: "Sur \(value.rangeDays ?? 28) jours"),
-                    symbol: "person.fill",
-                    tint: JaaymaStyle.sun
-                )
-                MetricTile(
-                    title: "Nouveaux visiteurs",
-                    value: "\(current.newUsers)",
-                    note: comparison(current.newUsers, previous?.newUsers, fallback: "Sur la période"),
-                    symbol: "person.badge.plus",
-                    tint: Color(red: 246 / 255, green: 195 / 255, blue: 210 / 255)
-                )
-                MetricTile(
-                    title: "Sessions",
-                    value: "\(current.sessions)",
-                    note: comparison(current.sessions, previous?.sessions, fallback: "Sur la période"),
-                    symbol: "waveform.path",
-                    tint: Color(red: 207 / 255, green: 239 / 255, blue: 230 / 255)
-                )
-                MetricTile(
-                    title: "Pages vues",
-                    value: "\(current.pageViews)",
-                    note: comparison(current.pageViews, previous?.pageViews, fallback: "Toutes pages confondues"),
-                    symbol: "eye.fill",
-                    tint: Color(red: 220 / 255, green: 229 / 255, blue: 1)
-                )
-                MetricTile(
-                    title: "Commandes GA4",
-                    value: "\(current.purchases)",
-                    note: formatFcfa(Int(current.revenue)),
-                    symbol: "cart.fill",
-                    tint: JaaymaStyle.sun
-                )
-            }
+                if let trend = value.trend, !trend.isEmpty {
+                    AnalyticsTrendPanel(points: trend)
+                }
 
-            SectionCard(
-                title: "Engagement",
-                subtitle: "Qualité des visites sur la période",
-                symbol: "waveform.path.ecg",
-                accent: JaaymaStyle.green
-            ) {
-                HStack(spacing: 10) {
-                    MiniStat(title: "Sessions engagées", value: current.engagedSessions, color: JaaymaStyle.green)
-                    MiniStat(title: "Événements", value: current.eventCount, color: JaaymaStyle.ink)
-                }
-                HStack {
-                    Text("Taux d’engagement")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(JaaymaStyle.muted)
-                    Spacer()
-                    Text("\(current.engagementRate.formatted(.number.precision(.fractionLength(1)))) %")
-                        .font(.subheadline.weight(.bold).monospacedDigit())
-                        .foregroundStyle(JaaymaStyle.ink)
-                }
-                HStack {
-                    Text("Durée moyenne d’une session")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(JaaymaStyle.muted)
-                    Spacer()
-                    Text(durationLabel(current.averageSessionDuration))
-                        .font(.subheadline.weight(.bold).monospacedDigit())
-                        .foregroundStyle(JaaymaStyle.ink)
-                }
-            }
+                commerceSummary(current)
+                engagementSummary(current)
 
-            if let trend = value.trend, !trend.isEmpty {
-                let maximumSessions = Double(max(trend.map(\.sessions).max() ?? 1, 1))
-                SectionCard(
-                    title: "Audience et sessions",
-                    subtitle: "Tendance quotidienne · \(trend.count) jours",
-                    symbol: "chart.xyaxis.line",
-                    accent: JaaymaStyle.hibiscus
-                ) {
-                    ForEach(Array(trend.suffix(14))) { point in
-                        VStack(alignment: .leading, spacing: 5) {
-                            HStack {
-                                Text(point.date)
-                                    .font(.caption2.weight(.semibold))
-                                    .foregroundStyle(JaaymaStyle.muted)
-                                Spacer()
-                                Text("\(point.activeUsers) visiteurs · \(point.sessions) sessions")
-                                    .font(.caption2.weight(.bold).monospacedDigit())
-                                    .foregroundStyle(JaaymaStyle.ink)
-                            }
-                            ProgressView(value: Double(point.sessions), total: maximumSessions)
-                                .tint(JaaymaStyle.green)
+                if let channels = value.channels, !channels.isEmpty {
+                    AnalyticsRankedPanel(
+                        title: "D’où viennent les visites",
+                        subtitle: "Canaux qui génèrent des sessions",
+                        symbol: "arrow.triangle.branch",
+                        rows: channels.map {
+                            AnalyticsRankedRow(
+                                id: $0.name,
+                                title: channelLabel($0.name),
+                                detail: "\($0.users) visiteurs",
+                                value: $0.sessions,
+                                valueLabel: "sessions"
+                            )
                         }
-                    }
+                    )
                 }
-            }
 
-            let topPages = (value.topPages ?? []).map {
-                AnalyticsRankedRow(
-                    id: $0.path,
-                    title: $0.title.isEmpty ? $0.path : $0.title,
-                    detail: $0.path,
-                    value: $0.views,
-                    valueLabel: "vues · \($0.users) visiteurs"
-                )
-            }
-            AnalyticsRankedCard(title: "Pages les plus consultées", subtitle: "Popularité du contenu", symbol: "chart.bar.xaxis", accent: JaaymaStyle.mist, rows: topPages)
+                if let pages = value.topPages, !pages.isEmpty {
+                    AnalyticsRankedPanel(
+                        title: "Pages les plus consultées",
+                        subtitle: "Les contenus qui retiennent l’attention",
+                        symbol: "doc.text.magnifyingglass",
+                        rows: pages.map {
+                            AnalyticsRankedRow(
+                                id: $0.path,
+                                title: $0.title.isEmpty ? $0.path : $0.title,
+                                detail: $0.path,
+                                value: $0.views,
+                                valueLabel: "vues"
+                            )
+                        }
+                    )
+                }
 
-            let channelRows = (value.channels ?? []).map {
-                AnalyticsRankedRow(id: $0.name, title: channelLabel($0.name), detail: "\($0.users) visiteurs", value: $0.sessions, valueLabel: "sessions")
-            }
-            AnalyticsRankedCard(title: "Canaux d’acquisition", subtitle: "Origine des visites", symbol: "arrow.triangle.branch", accent: JaaymaStyle.sun, rows: channelRows)
+                purchaseJourney()
 
-            let countryRows = (value.countries ?? []).map {
-                AnalyticsRankedRow(id: $0.name, title: $0.name, detail: "\($0.sessions) sessions", value: $0.users, valueLabel: "visiteurs")
-            }
-            AnalyticsRankedCard(title: "Pays des visiteurs", subtitle: "Répartition géographique", symbol: "globe.africa.fill", accent: JaaymaStyle.green, rows: countryRows)
+                if let products = value.products, !products.isEmpty {
+                    AnalyticsRankedPanel(
+                        title: "Produits les plus consultés",
+                        subtitle: "Vues, ajouts au panier et achats",
+                        symbol: "shippingbox.fill",
+                        rows: products.map {
+                            AnalyticsRankedRow(
+                                id: $0.name,
+                                title: $0.name,
+                                detail: "\($0.addedToCart) paniers · \($0.purchases) achats · \(formatFcfa(Int($0.revenue)))",
+                                value: $0.views,
+                                valueLabel: "vues"
+                            )
+                        }
+                    )
+                }
 
-            let deviceRows = (value.devices ?? []).map {
-                AnalyticsRankedRow(id: $0.name, title: $0.name.capitalized, detail: "\($0.sessions) sessions", value: $0.users, valueLabel: "visiteurs")
+                moreBreakdowns
             }
-            AnalyticsRankedCard(title: "Appareils", subtitle: "Téléphone, tablette et ordinateur", symbol: "iphone.gen3", accent: JaaymaStyle.mist, rows: deviceRows)
-
-            let landingPageRows = (value.landingPages ?? []).map {
-                AnalyticsRankedRow(id: $0.path, title: $0.path, detail: "\($0.users) visiteurs", value: $0.sessions, valueLabel: "sessions")
-            }
-            AnalyticsRankedCard(title: "Pages d’entrée", subtitle: "Première page des visites", symbol: "rectangle.portrait.and.arrow.right", accent: JaaymaStyle.sun, rows: landingPageRows)
-
-            let eventRows = (value.events ?? []).map {
-                AnalyticsRankedRow(id: $0.name, title: $0.name, detail: "\($0.users) visiteurs", value: $0.count, valueLabel: "événements")
-            }
-            AnalyticsRankedCard(title: "Événements suivis", subtitle: "Actions mesurées par Google Analytics", symbol: "sparkles", accent: JaaymaStyle.hibiscus, rows: eventRows)
-
-            SectionCard(
-                title: "Du produit à la commande",
-                subtitle: "Parcours d’achat mesuré par GA4",
-                symbol: "cart.fill",
-                accent: JaaymaStyle.green
-            ) {
-                FunnelStep(title: "Fiches produit consultées", value: productViews, maximum: productViews, color: JaaymaStyle.green)
-                FunnelStep(title: "Ajouts au panier", value: cartAdds, maximum: productViews, color: JaaymaStyle.hibiscus)
-                FunnelStep(title: "Achats confirmés", value: current.purchases, maximum: productViews, color: JaaymaStyle.sun)
-            }
-
-            let productAnalyticsRows = productRows.map {
-                AnalyticsRankedRow(
-                    id: $0.name,
-                    title: $0.name,
-                    detail: "\($0.views) vues · \($0.addedToCart) paniers · \($0.purchases) achats · \(formatFcfa(Int($0.revenue)))",
-                    value: $0.views,
-                    valueLabel: "vues"
-                )
-            }
-            AnalyticsRankedCard(title: "Produits les plus consultés", subtitle: "Vues, paniers et achats", symbol: "shippingbox.fill", accent: JaaymaStyle.sun, rows: productAnalyticsRows)
+            .animation(.snappy(duration: 0.25), value: current.activeUsers)
         } else {
-            InfoCard(
+            AdminDashboardPanel(
                 title: value.status == "setup_required" ? "Analytics à configurer" : "Analytics indisponible",
-                detail: value.message ?? "Vérifie la configuration de Google Analytics dans les réglages de la plateforme.",
-                symbol: "chart.bar.xaxis"
-            )
+                subtitle: "Google Analytics",
+                symbol: "chart.xyaxis.line"
+            ) {
+                Text(value.message ?? "Vérifie la configuration de Google Analytics dans les réglages de la plateforme.")
+                    .font(.subheadline)
+                    .foregroundStyle(JaaymaStyle.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
-    private func comparison(_ current: Int, _ previous: Int?, fallback: String) -> String {
-        guard let previous else { return fallback }
-        return "vs \(previous) période précédente"
+    private var heading: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text("PERFORMANCE WEB")
+                .font(.system(size: 10, weight: .bold, design: .rounded))
+                .tracking(1.25)
+                .foregroundStyle(JaaymaStyle.green)
+            Text("Analytics")
+                .font(.system(size: 29, weight: .bold, design: .rounded))
+                .tracking(-0.6)
+                .foregroundStyle(JaaymaStyle.ink)
+            Text("Le trafic, les sources et le parcours d’achat.")
+                .font(.subheadline)
+                .foregroundStyle(JaaymaStyle.muted)
+        }
+        .padding(.top, 4)
+    }
+
+    private func trafficSummary(_ current: AnalyticsMetrics) -> some View {
+        AdminDashboardPanel(title: "Audience", subtitle: "\(value.rangeDays ?? 28) derniers jours · comparaison avec la période précédente", symbol: "person.2.fill") {
+            LazyVGrid(columns: twoColumns, alignment: .leading, spacing: 17) {
+                DashboardMetric(
+                    title: "Visiteurs uniques",
+                    value: "\(current.activeUsers)",
+                    detail: changeLabel(current.activeUsers, previous: value.previous?.activeUsers),
+                    detailTint: changeTint(current.activeUsers, previous: value.previous?.activeUsers),
+                    symbol: "person.fill",
+                    accent: JaaymaStyle.green
+                )
+                DashboardMetric(
+                    title: "Sessions",
+                    value: "\(current.sessions)",
+                    detail: changeLabel(current.sessions, previous: value.previous?.sessions),
+                    detailTint: changeTint(current.sessions, previous: value.previous?.sessions),
+                    symbol: "waveform.path",
+                    accent: JaaymaStyle.ink
+                )
+                DashboardMetric(
+                    title: "Nouveaux visiteurs",
+                    value: "\(current.newUsers)",
+                    detail: changeLabel(current.newUsers, previous: value.previous?.newUsers),
+                    detailTint: changeTint(current.newUsers, previous: value.previous?.newUsers),
+                    symbol: "person.badge.plus",
+                    accent: JaaymaStyle.hibiscus
+                )
+                DashboardMetric(
+                    title: "Pages vues",
+                    value: "\(current.pageViews)",
+                    detail: changeLabel(current.pageViews, previous: value.previous?.pageViews),
+                    detailTint: changeTint(current.pageViews, previous: value.previous?.pageViews),
+                    symbol: "eye.fill",
+                    accent: JaaymaStyle.green
+                )
+            }
+        }
+    }
+
+    private func commerceSummary(_ current: AnalyticsMetrics) -> some View {
+        AdminDashboardPanel(title: "Achats mesurés", subtitle: "Événements e-commerce reçus par GA4", symbol: "cart.fill") {
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("ACHATS")
+                        .font(.system(size: 9, weight: .bold, design: .rounded))
+                        .tracking(0.9)
+                        .foregroundStyle(JaaymaStyle.muted)
+                    Text("\(current.purchases)")
+                        .font(.system(size: 31, weight: .bold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(JaaymaStyle.ink)
+                        .contentTransition(.numericText())
+                    Text(changeLabel(current.purchases, previous: value.previous?.purchases))
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(JaaymaStyle.muted)
+                }
+                Spacer(minLength: 4)
+                Rectangle().fill(JaaymaStyle.ink.opacity(0.08)).frame(width: 1, height: 56)
+                Spacer(minLength: 4)
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text("CHIFFRE D’AFFAIRES")
+                        .font(.system(size: 9, weight: .bold, design: .rounded))
+                        .tracking(0.7)
+                        .foregroundStyle(JaaymaStyle.muted)
+                    Text(formatFcfa(Int(current.revenue)))
+                        .font(.system(size: 19, weight: .bold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(JaaymaStyle.green)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Text("Mesure Analytics")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(JaaymaStyle.muted)
+                }
+            }
+            .padding(14)
+            .background(JaaymaStyle.paper, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+        }
+    }
+
+    private func engagementSummary(_ current: AnalyticsMetrics) -> some View {
+        let percent = engagementPercent(current.engagementRate)
+        return AdminDashboardPanel(title: "Qualité des visites", subtitle: "Engagement et durée des sessions", symbol: "waveform.path.ecg") {
+            HStack(spacing: 17) {
+                ZStack {
+                    Circle().stroke(JaaymaStyle.ink.opacity(0.07), lineWidth: 8)
+                    Circle()
+                        .trim(from: 0, to: min(1, max(0, percent / 100)))
+                        .stroke(
+                            AngularGradient(colors: [JaaymaStyle.green, JaaymaStyle.sun], center: .center, startAngle: .degrees(0), endAngle: .degrees(270)),
+                            style: StrokeStyle(lineWidth: 8, lineCap: .round)
+                        )
+                        .rotationEffect(.degrees(-90))
+                    VStack(spacing: 0) {
+                        Text("\(percent.formatted(.number.precision(.fractionLength(0))))%")
+                            .font(.system(size: 16, weight: .bold, design: .rounded).monospacedDigit())
+                            .foregroundStyle(JaaymaStyle.ink)
+                        Text("engagés")
+                            .font(.system(size: 8, weight: .medium))
+                            .foregroundStyle(JaaymaStyle.muted)
+                    }
+                }
+                .frame(width: 68, height: 68)
+
+                VStack(alignment: .leading, spacing: 9) {
+                    HStack {
+                        Label("Sessions engagées", systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(JaaymaStyle.muted)
+                        Spacer(minLength: 5)
+                        Text("\(current.engagedSessions)")
+                            .foregroundStyle(JaaymaStyle.ink)
+                    }
+                    HStack {
+                        Label("Événements suivis", systemImage: "sparkles")
+                            .foregroundStyle(JaaymaStyle.muted)
+                        Spacer(minLength: 5)
+                        Text("\(current.eventCount)")
+                            .foregroundStyle(JaaymaStyle.ink)
+                    }
+                    HStack {
+                        Label("Durée moyenne", systemImage: "clock")
+                            .foregroundStyle(JaaymaStyle.muted)
+                        Spacer(minLength: 5)
+                        Text(durationLabel(current.averageSessionDuration))
+                            .foregroundStyle(JaaymaStyle.ink)
+                    }
+                }
+                .font(.system(size: 10, weight: .semibold))
+            }
+        }
+    }
+
+    private func purchaseJourney() -> some View {
+        let products = value.products ?? []
+        let views = products.reduce(0) { $0 + $1.views }
+        let carts = products.reduce(0) { $0 + $1.addedToCart }
+        let itemPurchases = products.reduce(0) { $0 + $1.purchases }
+        let maxValue = max(max(max(views, carts), itemPurchases), 1)
+
+        return AdminDashboardPanel(title: "Parcours d’achat", subtitle: "Interactions sur les 8 produits les plus consultés", symbol: "arrow.down.right.and.arrow.up.left") {
+            VStack(spacing: 15) {
+                FunnelMetric(title: "Vues de ces produits", value: views, total: maxValue, tint: JaaymaStyle.green)
+                FunnelMetric(title: "Ajouts au panier", value: carts, total: maxValue, tint: JaaymaStyle.sun)
+                FunnelMetric(title: "Articles achetés", value: itemPurchases, total: maxValue, tint: JaaymaStyle.hibiscus)
+            }
+        }
+    }
+
+    private var moreBreakdowns: some View {
+        DisclosureGroup {
+            VStack(spacing: 14) {
+                if let countries = value.countries, !countries.isEmpty {
+                    AnalyticsRankedPanel(
+                        title: "Pays des visiteurs",
+                        subtitle: "Répartition géographique",
+                        symbol: "globe.africa.fill",
+                        rows: countries.map {
+                            AnalyticsRankedRow(id: $0.name, title: $0.name, detail: "\($0.sessions) sessions", value: $0.users, valueLabel: "visiteurs")
+                        }
+                    )
+                }
+                if let devices = value.devices, !devices.isEmpty {
+                    AnalyticsDevicePanel(devices: devices)
+                }
+                if let landingPages = value.landingPages, !landingPages.isEmpty {
+                    AnalyticsRankedPanel(
+                        title: "Pages d’entrée",
+                        subtitle: "Première page des visites",
+                        symbol: "rectangle.portrait.and.arrow.right",
+                        rows: landingPages.map {
+                            AnalyticsRankedRow(id: $0.path, title: $0.path, detail: "\($0.users) visiteurs", value: $0.sessions, valueLabel: "sessions")
+                        }
+                    )
+                }
+                if let events = value.events, !events.isEmpty {
+                    AnalyticsRankedPanel(
+                        title: "Événements suivis",
+                        subtitle: "Actions mesurées par Google Analytics",
+                        symbol: "sparkles",
+                        rows: events.map {
+                            AnalyticsRankedRow(id: $0.name, title: $0.name, detail: "\($0.users) visiteurs", value: $0.count, valueLabel: "événements")
+                        }
+                    )
+                }
+            }
+            .padding(.top, 13)
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "slider.horizontal.3")
+                    .foregroundStyle(JaaymaStyle.green)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Explorer les autres rapports")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(JaaymaStyle.ink)
+                    Text("Pays, appareils, pages d’entrée et événements")
+                        .font(.caption2)
+                        .foregroundStyle(JaaymaStyle.muted)
+                }
+                Spacer(minLength: 4)
+            }
+        }
+        .tint(JaaymaStyle.green)
+        .padding(16)
+        .background(.white, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(JaaymaStyle.ink.opacity(0.065), lineWidth: 1))
+    }
+
+    private func changeLabel(_ current: Int, previous: Int?) -> String {
+        guard let previous else { return "Sur la période" }
+        guard previous > 0 else { return current > 0 ? "Nouveau sur la période" : "Stable" }
+        let change = (Double(current - previous) / Double(previous)) * 100
+        let sign = change > 0 ? "+" : ""
+        return "\(sign)\(change.formatted(.number.precision(.fractionLength(0))))% vs période précédente"
+    }
+
+    private func changeTint(_ current: Int, previous: Int?) -> Color {
+        guard let previous else { return JaaymaStyle.muted }
+        return current >= previous ? JaaymaStyle.green : JaaymaStyle.hibiscus
+    }
+
+    private func engagementPercent(_ rate: Double) -> Double {
+        min(100, max(0, rate <= 1 ? rate * 100 : rate))
     }
 
     private func durationLabel(_ seconds: Double) -> String {
@@ -206,70 +357,218 @@ struct AnalyticsContent: View {
     }
 }
 
-private struct AnalyticsRankedCard: View {
+private struct AnalyticsTrendPanel: View {
+    let points: [AnalyticsTrendPoint]
+
+    private var maximum: Int {
+        max(max(points.map(\.sessions).max() ?? 0, points.map(\.activeUsers).max() ?? 0), 1)
+    }
+
+    var body: some View {
+        AdminDashboardPanel(title: "Trafic au fil du temps", subtitle: "Sessions et visiteurs par jour", symbol: "chart.xyaxis.line") {
+            HStack(spacing: 14) {
+                legendDot("Sessions", color: JaaymaStyle.green)
+                legendDot("Visiteurs", color: Color(red: 0.72, green: 0.48, blue: 0.06))
+                Spacer()
+                if let last = points.last {
+                    Text("\(last.sessions) sessions · dernier jour")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(JaaymaStyle.muted)
+                        .lineLimit(1)
+                }
+            }
+
+            Chart {
+                ForEach(points) { point in
+                    AreaMark(
+                        x: .value("Jour", point.date),
+                        yStart: .value("Base", 0),
+                        yEnd: .value("Sessions", point.sessions)
+                    )
+                    .foregroundStyle(LinearGradient(
+                        colors: [JaaymaStyle.green.opacity(0.18), JaaymaStyle.green.opacity(0.015)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ))
+                    .interpolationMethod(.catmullRom)
+
+                    LineMark(
+                        x: .value("Jour", point.date),
+                        y: .value("Sessions", point.sessions),
+                        series: .value("Série", "Sessions")
+                    )
+                    .foregroundStyle(JaaymaStyle.green)
+                    .lineStyle(StrokeStyle(lineWidth: 2.8, lineCap: .round))
+                    .interpolationMethod(.catmullRom)
+
+                    LineMark(
+                        x: .value("Jour", point.date),
+                        y: .value("Visiteurs", point.activeUsers),
+                        series: .value("Série", "Visiteurs")
+                    )
+                    .foregroundStyle(Color(red: 0.72, green: 0.48, blue: 0.06))
+                    .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, dash: [5, 3]))
+                    .interpolationMethod(.catmullRom)
+                }
+            }
+            .chartYScale(domain: 0...Double(maximum))
+            .chartXAxis(.hidden)
+            .chartYAxis {
+                AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { _ in
+                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.7, dash: [3, 3]))
+                        .foregroundStyle(JaaymaStyle.ink.opacity(0.1))
+                    AxisValueLabel()
+                        .foregroundStyle(JaaymaStyle.muted)
+                }
+            }
+            .frame(height: 192)
+            .accessibilityLabel("Graphique des sessions et visiteurs sur \(points.count) jours")
+
+            if let first = points.first, let last = points.last {
+                HStack {
+                    Text(shortDate(first.date))
+                    Spacer()
+                    Text("\(points.count) jours")
+                    Spacer()
+                    Text(shortDate(last.date))
+                }
+                .font(.system(size: 9, weight: .medium, design: .rounded).monospacedDigit())
+                .foregroundStyle(JaaymaStyle.muted)
+            }
+        }
+    }
+
+    private func legendDot(_ title: String, color: Color) -> some View {
+        HStack(spacing: 6) {
+            Circle().fill(color).frame(width: 7, height: 7)
+            Text(title).font(.system(size: 9, weight: .semibold)).foregroundStyle(JaaymaStyle.muted)
+        }
+    }
+
+    private func shortDate(_ value: String) -> String {
+        value.count >= 10 ? String(value.suffix(5)).replacingOccurrences(of: "-", with: "/") : value
+    }
+}
+
+private struct AnalyticsRankedPanel: View {
     let title: String
     let subtitle: String
     let symbol: String
-    let accent: Color
     let rows: [AnalyticsRankedRow]
 
     private var maximum: Double { Double(max(rows.map(\.value).max() ?? 1, 1)) }
 
     var body: some View {
-        SectionCard(title: title, subtitle: subtitle, symbol: symbol, accent: accent) {
+        AdminDashboardPanel(title: title, subtitle: subtitle, symbol: symbol) {
             if rows.isEmpty {
                 Text("Les données apparaîtront après les premières visites.")
                     .font(.subheadline)
                     .foregroundStyle(JaaymaStyle.muted)
             } else {
-                ForEach(rows) { row in
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack(alignment: .top, spacing: 8) {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(row.title)
-                                    .font(.subheadline.weight(.bold))
-                                    .foregroundStyle(JaaymaStyle.ink)
-                                    .lineLimit(1)
-                                Text(row.detail)
-                                    .font(.caption2)
-                                    .foregroundStyle(JaaymaStyle.muted)
-                                    .lineLimit(2)
+                VStack(spacing: 13) {
+                    ForEach(0..<min(rows.count, 6), id: \.self) { index in
+                        let row = rows[index]
+                        VStack(alignment: .leading, spacing: 7) {
+                            HStack(alignment: .top, spacing: 9) {
+                                Text(String(format: "%02d", index + 1))
+                                    .font(.system(size: 9, weight: .bold, design: .rounded).monospacedDigit())
+                                    .foregroundStyle(index == 0 ? JaaymaStyle.green : JaaymaStyle.muted)
+                                    .frame(width: 23, height: 22)
+                                    .background(index == 0 ? JaaymaStyle.green.opacity(0.09) : JaaymaStyle.ink.opacity(0.045), in: Circle())
+
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(row.title)
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .foregroundStyle(JaaymaStyle.ink)
+                                        .lineLimit(1)
+                                    Text(row.detail)
+                                        .font(.system(size: 9, weight: .medium))
+                                        .foregroundStyle(JaaymaStyle.muted)
+                                        .lineLimit(1)
+                                }
+                                Spacer(minLength: 4)
+                                VStack(alignment: .trailing, spacing: 2) {
+                                    Text("\(row.value)")
+                                        .font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
+                                        .foregroundStyle(JaaymaStyle.ink)
+                                    Text(row.valueLabel)
+                                        .font(.system(size: 8, weight: .medium))
+                                        .foregroundStyle(JaaymaStyle.muted)
+                                }
                             }
-                            Spacer(minLength: 4)
-                            Text("\(row.value) \(row.valueLabel)")
-                                .font(.caption.weight(.bold).monospacedDigit())
-                                .foregroundStyle(JaaymaStyle.ink)
-                                .multilineTextAlignment(.trailing)
+
+                            GeometryReader { geometry in
+                                Capsule()
+                                    .fill(JaaymaStyle.ink.opacity(0.055))
+                                    .overlay(alignment: .leading) {
+                                        Capsule()
+                                            .fill(index == 0 ? JaaymaStyle.green.gradient : JaaymaStyle.sun.gradient)
+                                            .frame(width: geometry.size.width * CGFloat(min(1, Double(row.value) / maximum)))
+                                    }
+                            }
+                            .frame(height: 4)
+                            .padding(.leading, 31)
                         }
-                        ProgressView(value: Double(row.value), total: maximum)
-                            .tint(accent)
                     }
-                    .padding(.vertical, 4)
                 }
             }
         }
     }
 }
 
-private struct FunnelStep: View {
+private struct FunnelMetric: View {
     let title: String
     let value: Int
-    let maximum: Int
-    let color: Color
+    let total: Int
+    let tint: Color
+
+    private var progress: Double {
+        guard total > 0 else { return 0 }
+        return min(1, Double(value) / Double(total))
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack {
-                Text(title)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(JaaymaStyle.muted)
-                Spacer()
-                Text("\(value)")
-                    .font(.caption.weight(.bold).monospacedDigit())
-                    .foregroundStyle(JaaymaStyle.ink)
+        HStack(spacing: 11) {
+            Text(title)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(JaaymaStyle.muted)
+                .frame(width: 138, alignment: .leading)
+            GeometryReader { geometry in
+                Capsule()
+                    .fill(JaaymaStyle.ink.opacity(0.055))
+                    .overlay(alignment: .leading) {
+                        Capsule().fill(tint.gradient).frame(width: geometry.size.width * CGFloat(progress))
+                    }
             }
-            ProgressView(value: Double(value), total: Double(max(maximum, 1)))
-                .tint(color)
+            .frame(height: 7)
+            Text("\(value)")
+                .font(.caption.weight(.semibold).monospacedDigit())
+                .foregroundStyle(JaaymaStyle.ink)
+                .frame(minWidth: 32, alignment: .trailing)
+        }
+    }
+}
+
+private struct AnalyticsDevicePanel: View {
+    let devices: [AnalyticsBreakdown]
+
+    var body: some View {
+        AdminDashboardPanel(title: "Appareils", subtitle: "Répartition des visiteurs", symbol: "iphone.gen3") {
+            Chart(Array(devices.prefix(5))) { device in
+                SectorMark(
+                    angle: .value("Visiteurs", max(device.users, 1)),
+                    innerRadius: .ratio(0.62),
+                    angularInset: 2
+                )
+                .foregroundStyle(by: .value("Appareil", device.name.capitalized))
+                .cornerRadius(4)
+            }
+            .chartLegend(position: .bottom, alignment: .leading, spacing: 12)
+            .chartForegroundStyleScale(
+                domain: Array(devices.prefix(5).map { $0.name.capitalized }),
+                range: [JaaymaStyle.green, JaaymaStyle.sun, JaaymaStyle.hibiscus, JaaymaStyle.ink, JaaymaStyle.muted]
+            )
+            .frame(height: 190)
         }
     }
 }

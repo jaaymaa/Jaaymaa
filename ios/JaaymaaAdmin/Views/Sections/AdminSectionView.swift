@@ -35,9 +35,11 @@ struct AdminSectionView: View {
                 sectionScrollView
             }
         }
-        .background(JaaymaStyle.night.ignoresSafeArea())
+        .background((isLightDashboard ? JaaymaStyle.paper : JaaymaStyle.night).ignoresSafeArea())
+        .environment(\.colorScheme, isLightDashboard ? .light : .dark)
         .navigationTitle(section == .overview ? "Administration" : section.title)
         .navigationBarTitleDisplayMode(.large)
+        .toolbar(isLightDashboard ? .hidden : .visible, for: .navigationBar)
         .task(id: section) {
             page = 1
             query = ""
@@ -46,7 +48,7 @@ struct AdminSectionView: View {
             await load()
         }
         .refreshable {
-            await load()
+            await load(force: true)
         }
     }
 
@@ -83,12 +85,32 @@ struct AdminSectionView: View {
                     }
             }
         case .analytics:
-            filterPicker("Période", selection: $analyticsDays, options: analyticsRangeOptions)
+            HStack(spacing: 10) {
+                Image(systemName: "calendar")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(JaaymaStyle.green)
+                Text("Période")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(JaaymaStyle.muted)
+                Spacer(minLength: 4)
+                Picker("Période", selection: $analyticsDays) {
+                    ForEach(analyticsRangeOptions) { option in
+                        Text(option.title).tag(option.value)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .frame(maxWidth: 250)
+                .tint(JaaymaStyle.green)
                 .onChange(of: analyticsDays) { _, _ in
                     guard section == .analytics else { return }
                     page = 1
                     Task { await load() }
                 }
+            }
+            .padding(9)
+            .background(.white.opacity(0.78), in: Capsule())
+            .overlay(Capsule().stroke(JaaymaStyle.ink.opacity(0.07), lineWidth: 1))
+            .glassEffect(.regular, in: Capsule())
         default:
             EmptyView()
         }
@@ -151,10 +173,10 @@ struct AdminSectionView: View {
 
     private var analyticsRangeOptions: [AdminFilterOption] {
         [
-            AdminFilterOption(title: "7 jours", value: "7"),
-            AdminFilterOption(title: "28 jours", value: "28"),
-            AdminFilterOption(title: "90 jours", value: "90"),
-            AdminFilterOption(title: "365 jours", value: "365"),
+            AdminFilterOption(title: "7 j", value: "7"),
+            AdminFilterOption(title: "28 j", value: "28"),
+            AdminFilterOption(title: "90 j", value: "90"),
+            AdminFilterOption(title: "365 j", value: "365"),
         ]
     }
 
@@ -182,7 +204,8 @@ struct AdminSectionView: View {
             VStack(alignment: .leading, spacing: 18) {
                 AdminBrandHeader(
                     account: session.phone ?? "Compte administrateur",
-                    isLoading: loading && data != nil
+                    isLoading: loading && data != nil,
+                    onLightSurface: isLightDashboard
                 ) {
                     Task { await session.signOut() }
                 }
@@ -194,7 +217,7 @@ struct AdminSectionView: View {
                         JaaymaLoader(variant: .main, size: 132, label: "Chargement des données")
                         Text("On prépare ton espace…")
                             .font(.subheadline.weight(.medium))
-                            .foregroundStyle(JaaymaStyle.paper.opacity(0.72))
+                            .foregroundStyle(isLightDashboard ? JaaymaStyle.muted : JaaymaStyle.paper.opacity(0.72))
                     }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 44)
@@ -287,24 +310,41 @@ struct AdminSectionView: View {
         case .notifications(let value):
             NotificationContent(value: value, onSend: sendNotification)
         case .settings(let value):
-            SettingsContent(value: value, onChange: updateSetting, onRefresh: load)
+            SettingsContent(value: value, onChange: updateSetting, onRefresh: { await load(force: true) })
         }
     }
 
+    @ViewBuilder
     private func loadErrorCard(_ message: String) -> some View {
-        SectionCard(
-            title: "Actualisation interrompue",
-            subtitle: data == nil ? "Cette page n’a pas pu se charger" : "Les données déjà chargées restent visibles",
-            symbol: "wifi.exclamationmark",
-            accent: JaaymaStyle.hibiscus
-        ) {
+        if isLightDashboard {
+            AdminDashboardPanel(
+                title: "Actualisation interrompue",
+                subtitle: data == nil ? "Cette page n’a pas pu se charger" : "Les données déjà chargées restent visibles",
+                symbol: "wifi.exclamationmark"
+            ) {
+                loadErrorContent(message)
+            }
+        } else {
+            SectionCard(
+                title: "Actualisation interrompue",
+                subtitle: data == nil ? "Cette page n’a pas pu se charger" : "Les données déjà chargées restent visibles",
+                symbol: "wifi.exclamationmark",
+                accent: JaaymaStyle.hibiscus
+            ) {
+                loadErrorContent(message)
+            }
+        }
+    }
+
+    private func loadErrorContent(_ message: String) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
             Text(message)
                 .font(.subheadline)
                 .foregroundStyle(JaaymaStyle.muted)
                 .fixedSize(horizontal: false, vertical: true)
 
             Button {
-                Task { await load() }
+                Task { await load(force: true) }
             } label: {
                 Label("Réessayer", systemImage: "arrow.clockwise")
                     .frame(maxWidth: .infinity)
@@ -313,8 +353,20 @@ struct AdminSectionView: View {
         }
     }
 
-    private func load() async {
+    private var isLightDashboard: Bool {
+        section == .overview || section == .analytics
+    }
+
+    private func load(force: Bool = false) async {
         guard let token = session.token else { return }
+        let key = cacheKey
+        if !force, let cached = session.cachedSectionData(for: key) {
+            activeLoadID = UUID()
+            data = cached
+            errorMessage = nil
+            loading = false
+            return
+        }
         let loadID = UUID()
         activeLoadID = loadID
         loading = true
@@ -329,6 +381,7 @@ struct AdminSectionView: View {
             )
             guard activeLoadID == loadID else { return }
             data = newData
+            session.cacheSectionData(newData, for: key)
         } catch AdminAPIError.unauthorized {
             guard activeLoadID == loadID else { return }
             session.invalidate()
@@ -345,7 +398,7 @@ struct AdminSectionView: View {
     private func updateSetting(_ values: [String: Any]) async throws {
         guard let token = session.token else { throw AdminAPIError.unauthorized }
         try await AdminAPI.shared.updateSettings(token: token, values: values)
-        await load()
+        await invalidateAndReload()
     }
 
     private func updateShop(_ id: String, changes: [String: Any]) async throws {
@@ -354,13 +407,13 @@ struct AdminSectionView: View {
         values["shopId"] = id
         let endpoint = section == .subscriptions ? "subscriptions" : "shops"
         try await AdminAPI.shared.patch(endpoint, token: token, values: values)
-        await load()
+        await invalidateAndReload()
     }
 
     private func updateProduct(_ id: String, status: String) async throws {
         guard let token = session.token else { throw AdminAPIError.unauthorized }
         try await AdminAPI.shared.patch("products", token: token, values: ["productId": id, "status": status])
-        await load()
+        await invalidateAndReload()
     }
 
     private func updatePayment(_ id: String, action: String) async throws {
@@ -370,13 +423,28 @@ struct AdminSectionView: View {
             "action": action,
             "durationDays": 30,
         ])
-        await load()
+        await invalidateAndReload()
     }
 
     private func sendNotification(_ values: [String: Any]) async throws {
         guard let token = session.token else { throw AdminAPIError.unauthorized }
         try await AdminAPI.shared.sendNotification(token: token, values: values)
-        await load()
+        await invalidateAndReload()
+    }
+
+    private func invalidateAndReload() async {
+        session.clearSectionCache()
+        await load(force: true)
+    }
+
+    private var cacheKey: String {
+        let filters = requestFilters
+            .filter { !$0.value.isEmpty }
+            .sorted { $0.key < $1.key }
+            .map { "\($0.key)=\($0.value)" }
+            .joined(separator: "&")
+        let cleanQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return "\(section.rawValue)|\(page)|\(cleanQuery)|\(filters)"
     }
 }
 

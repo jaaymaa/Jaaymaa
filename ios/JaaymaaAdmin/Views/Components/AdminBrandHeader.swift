@@ -3,6 +3,7 @@ import SwiftUI
 struct AdminBrandHeader: View {
     let account: String
     var isLoading = false
+    var onLightSurface = false
     let onSignOut: () -> Void
 
     var body: some View {
@@ -12,12 +13,12 @@ struct AdminBrandHeader: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Jaaymaa")
                     .font(.system(size: 17, weight: .bold, design: .rounded))
-                    .foregroundStyle(JaaymaStyle.paper)
+                    .foregroundStyle(onLightSurface ? JaaymaStyle.ink : JaaymaStyle.paper)
 
                 Text("CENTRE DE PILOTAGE")
                     .font(.system(size: 9, weight: .bold))
                     .tracking(1.05)
-                    .foregroundStyle(JaaymaStyle.paper.opacity(0.58))
+                    .foregroundStyle(onLightSurface ? JaaymaStyle.muted : JaaymaStyle.paper.opacity(0.58))
             }
 
             Spacer(minLength: 12)
@@ -42,9 +43,13 @@ struct AdminBrandHeader: View {
                 Image(systemName: "person.crop.circle.fill")
                     .font(.system(size: 19, weight: .medium))
                     .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(JaaymaStyle.paper)
+                    .foregroundStyle(onLightSurface ? JaaymaStyle.ink : JaaymaStyle.paper)
                     .frame(width: 40, height: 40)
-                    .background(.ultraThinMaterial, in: Circle())
+                    .background(
+                        onLightSurface ? Color.white : Color.white.opacity(0.12),
+                        in: Circle()
+                    )
+                    .overlay(Circle().stroke(JaaymaStyle.ink.opacity(onLightSurface ? 0.08 : 0), lineWidth: 1))
             }
             .accessibilityLabel("Compte administrateur")
         }
