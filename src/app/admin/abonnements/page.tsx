@@ -111,12 +111,13 @@ export default async function AdminSubscriptionsPage({ searchParams }: { searchP
               <PlanTab href={makePayStatusHref("pending")} active={payStatus === "pending"}>En attente ({overview.metrics.pendingPayments})</PlanTab>
               <PlanTab href={makePayStatusHref("paid")} active={payStatus === "paid"}>Confirmés</PlanTab>
               <PlanTab href={makePayStatusHref("failed")} active={payStatus === "failed"}>Échoués</PlanTab>
-              <a
+              <Link
                 href="/api/admin/export?type=payments"
+                prefetch={false}
                 className="inline-flex items-center gap-1.5 rounded-full border-2 border-ink bg-white px-3 py-2 text-xs font-black text-ink shadow-[2px_2px_0_#0F1E3D] hover:-translate-y-0.5 transition-transform"
               >
                 <Download size={13} /> CSV
-              </a>
+              </Link>
             </div>
           </div>
           <div className="overflow-x-auto">

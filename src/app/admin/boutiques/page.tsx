@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Download, Search, Store } from "lucide-react";
 import { getSessionToken } from "@/lib/auth";
 import { getAdminShops } from "@/services/admin.service";
@@ -38,12 +39,13 @@ export default async function AdminShopsPage({ searchParams }: { searchParams: S
                 <Store size={14} className="mr-1.5 inline text-[#9A6500]" />
                 {data.total} résultat{data.total !== 1 ? "s" : ""}
               </span>
-              <a
+              <Link
                 href="/api/admin/export?type=shops"
+                prefetch={false}
                 className="inline-flex items-center gap-1.5 rounded-xl border-2 border-ink bg-papier px-3 py-2 text-xs font-black text-ink shadow-[2px_2px_0_#0F1E3D] hover:-translate-y-0.5 transition-transform"
               >
                 <Download size={13} /> Exporter CSV
-              </a>
+              </Link>
             </div>
           }
         />
