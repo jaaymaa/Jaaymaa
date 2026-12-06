@@ -13,7 +13,7 @@ struct ShopListContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 15) {
             if let metrics {
-                HStack(spacing: 10) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 125), spacing: 10)], spacing: 10) {
                     MiniStat(title: "Pro actif", value: metrics.proShops, color: JaaymaStyle.green)
                     MiniStat(title: "Pro+ actif", value: metrics.proPlusShops, color: JaaymaStyle.ink)
                     MiniStat(
@@ -21,6 +21,26 @@ struct ShopListContent: View {
                         value: metrics.expiredProShops + metrics.expiredProPlusShops,
                         color: JaaymaStyle.hibiscus
                     )
+                    MiniStat(title: "Paiements en attente", value: metrics.pendingPayments, color: JaaymaStyle.hibiscus)
+                }
+
+                if subscriptionsOnly {
+                    NavigationLink {
+                        AdminSectionView(section: .payments)
+                    } label: {
+                        HStack(spacing: 9) {
+                            Image(systemName: "banknote.fill")
+                            Text("Voir les paiements d’abonnement")
+                            Spacer(minLength: 4)
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 11, weight: .bold))
+                        }
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(JaaymaStyle.ink)
+                        .padding(13)
+                        .background(JaaymaStyle.sun.opacity(0.4), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                    }
+                    .buttonStyle(JaaymaInteractiveButtonStyle())
                 }
             }
 

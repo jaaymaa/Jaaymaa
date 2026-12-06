@@ -7,10 +7,10 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: ios-latest-ipa
+  group: ios-ipa-artifact
   cancel-in-progress: false
 
 jobs:
@@ -105,26 +105,10 @@ jobs:
             exit 1
           fi
 
-      - name: Replace latest GitHub release
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          IPA_PATH="$GITHUB_WORKSPACE/build/JaaymaaAdmin.ipa"
-
-          if gh release view latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release delete latest \
-              --repo "$GITHUB_REPOSITORY" \
-              --cleanup-tag \
-              --yes
-          fi
-
-          gh release create latest "$IPA_PATH" \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "latest" \
-            --notes "Unsigned iOS IPA for SideStore. Build ${GITHUB_RUN_NUMBER}, commit ${GITHUB_SHA}." \
-            --latest \
-            --target "$GITHUB_SHA"
-
-          echo "Published https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/JaaymaaAdmin.ipa"
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JaaymaaAdmin.ipa
+          path: build/JaaymaaAdmin.ipa
+          if-no-files-found: error
+          retention-days: 7

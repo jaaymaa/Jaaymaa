@@ -4,7 +4,7 @@ enum AdminTab: String, CaseIterable, Identifiable, Hashable {
     case overview = "overview"
     case shops = "shops"
     case accounts = "accounts"
-    case orders = "orders"
+    case subscriptions = "subscriptions"
     case more = "more"
 
     var id: String { rawValue }
@@ -14,7 +14,7 @@ enum AdminTab: String, CaseIterable, Identifiable, Hashable {
         case .overview: return "Aperçu"
         case .shops: return "Boutiques"
         case .accounts: return "Comptes"
-        case .orders: return "Commandes"
+        case .subscriptions: return "Abonnements"
         case .more: return "Plus"
         }
     }
@@ -24,14 +24,14 @@ enum AdminTab: String, CaseIterable, Identifiable, Hashable {
         case .overview: return "square.grid.2x2.fill"
         case .shops: return "storefront.fill"
         case .accounts: return "person.2.fill"
-        case .orders: return "bag.fill"
+        case .subscriptions: return "creditcard.fill"
         case .more: return "ellipsis.circle"
         }
     }
 }
 
 enum AdminSection: String, CaseIterable, Identifiable, Hashable {
-    case overview, shops, subscriptions, accounts, orders, analytics, notifications, settings
+    case overview, shops, subscriptions, accounts, products, payments, analytics, notifications, logs, settings
 
     var id: String { rawValue }
     var endpoint: String { rawValue }
@@ -42,9 +42,11 @@ enum AdminSection: String, CaseIterable, Identifiable, Hashable {
         case .shops: return "Boutiques"
         case .subscriptions: return "Abonnements"
         case .accounts: return "Comptes vendeurs"
-        case .orders: return "Commandes"
+        case .products: return "Modération Explorer"
+        case .payments: return "Paiements d’abonnements"
         case .analytics: return "Analytics"
         case .notifications: return "Notifications"
+        case .logs: return "Logs & incidents"
         case .settings: return "Réglages"
         }
     }
@@ -55,15 +57,17 @@ enum AdminSection: String, CaseIterable, Identifiable, Hashable {
         case .shops: return "storefront.fill"
         case .subscriptions: return "creditcard.fill"
         case .accounts: return "person.2.fill"
-        case .orders: return "bag.fill"
+        case .products: return "shippingbox.fill"
+        case .payments: return "banknote.fill"
         case .analytics: return "chart.bar.fill"
         case .notifications: return "bell.fill"
+        case .logs: return "exclamationmark.bubble.fill"
         case .settings: return "slider.horizontal.3"
         }
     }
 
     var isSearchable: Bool {
-        [.shops, .subscriptions, .accounts, .orders].contains(self)
+        [.shops, .subscriptions, .accounts, .products, .payments, .logs].contains(self)
     }
 }
 

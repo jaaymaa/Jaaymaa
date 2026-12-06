@@ -68,8 +68,8 @@ struct AdminShellView: View {
                         NavigationStack { AdminSectionView(section: .accounts) }
                             .toolbar { ToolbarItem(placement: .topBarLeading) { returnToAppButton } }
                     }
-                    Tab(AdminTab.orders.title, systemImage: AdminTab.orders.symbol, value: AdminTab.orders) {
-                        NavigationStack { AdminSectionView(section: .orders) }
+                    Tab(AdminTab.subscriptions.title, systemImage: AdminTab.subscriptions.symbol, value: AdminTab.subscriptions) {
+                        NavigationStack { AdminSectionView(section: .subscriptions) }
                             .toolbar { ToolbarItem(placement: .topBarLeading) { returnToAppButton } }
                     }
                     Tab(AdminTab.more.title, systemImage: AdminTab.more.symbol, value: AdminTab.more) {

@@ -23,13 +23,19 @@ struct AdminPage<T: Decodable>: Decodable {
 // MARK: - Overview
 struct AdminOverview: Decodable {
     let metrics: AdminMetrics
-    let recentOrders: [AdminRecentOrder]
+    let recentShops: [AdminRecentShop]
 }
 
 struct AdminMetrics: Decodable {
     let totalShops: Int
     let activeShops: Int
+    let draftShops: Int
     let suspendedShops: Int
+    let proShops: Int
+    let proPlusShops: Int
+    let expiredProShops: Int
+    let expiredProPlusShops: Int
+    let pendingPayments: Int
     let sellers: Int
     let activeProducts: Int
     let totalOrders: Int
@@ -38,18 +44,18 @@ struct AdminMetrics: Decodable {
     let revenue: Int
     let todayOrders: Int
     let revenueToday: Int
-    let proShops: Int
-    let proPlusShops: Int
-    let expiredProShops: Int
-    let expiredProPlusShops: Int
+    let saasRevenueTotal: Int
+    let saasRevenueMonth: Int
+    let saasPaidCount: Int
 }
 
-struct AdminRecentOrder: Decodable, Identifiable {
+struct AdminRecentShop: Decodable, Identifiable {
     let id: String
-    let reference: String
-    let customerName: String
-    let total: Int
-    let shop: ShopSummary
+    let name: String
+    let slug: String
+    let plan: String
+    let status: String
+    let createdAt: String
 }
 
 struct ShopSummary: Decodable {
@@ -88,15 +94,89 @@ struct ShopCounts: Decodable {
 
 // MARK: - Subscriptions
 struct PlanMetrics: Decodable {
+    let totalShops: Int
     let proShops: Int
     let proPlusShops: Int
     let expiredProShops: Int
     let expiredProPlusShops: Int
+    let pendingPayments: Int
 }
 
 struct AdminSubscriptions: Decodable {
     let metrics: PlanMetrics
     let shops: AdminPage<AdminShop>
+}
+
+// MARK: - Product moderation
+struct AdminProduct: Decodable, Identifiable {
+    let id: String
+    let name: String
+    let price: Int
+    let stock: Int
+    let status: String
+    let createdAt: String
+    let imageUrl: String?
+    let shop: AdminProductShop
+}
+
+struct AdminProductShop: Decodable {
+    let id: String
+    let name: String
+    let slug: String
+    let status: String
+}
+
+// MARK: - Subscription payments
+struct AdminSubscriptionPayment: Decodable, Identifiable {
+    let id: String
+    let reference: String?
+    let amount: Int
+    let currency: String
+    let method: String
+    let plan: String
+    let status: String
+    let paidAt: String?
+    let createdAt: String
+    let shop: AdminPaymentShop
+    let seller: AdminPaymentSeller?
+}
+
+struct AdminPaymentShop: Decodable {
+    let id: String
+    let name: String
+    let slug: String
+}
+
+struct AdminPaymentSeller: Decodable {
+    let id: String
+    let name: String
+    let phone: String
+}
+
+// MARK: - System logs
+struct AdminSystemLog: Decodable, Identifiable {
+    let id: String
+    let level: String
+    let category: String
+    let message: String
+    let userId: String?
+    let phone: String?
+    let detailsJson: String?
+    let createdAt: String
+}
+
+struct AdminLogStats: Decodable {
+    let errors24h: Int
+    let warnings24h: Int
+}
+
+struct AdminLogs: Decodable {
+    let logs: [AdminSystemLog]
+    let total: Int
+    let page: Int
+    let pageSize: Int
+    let totalPages: Int
+    let stats: AdminLogStats
 }
 
 // MARK: - Accounts
@@ -149,7 +229,15 @@ struct AdminAnalytics: Decodable {
     let rangeDays: Int?
     let message: String?
     let current: AnalyticsMetrics?
+    let previous: AnalyticsMetrics?
     let topPages: [AnalyticsPage]?
+    let trend: [AnalyticsTrendPoint]?
+    let channels: [AnalyticsBreakdown]?
+    let countries: [AnalyticsBreakdown]?
+    let devices: [AnalyticsBreakdown]?
+    let events: [AnalyticsEvent]?
+    let landingPages: [AnalyticsLandingPage]?
+    let products: [AnalyticsProduct]?
 }
 
 struct AnalyticsMetrics: Decodable {
@@ -157,6 +245,10 @@ struct AnalyticsMetrics: Decodable {
     let newUsers: Int
     let sessions: Int
     let pageViews: Int
+    let engagedSessions: Int
+    let engagementRate: Double
+    let averageSessionDuration: Double
+    let eventCount: Int
     let purchases: Int
     let revenue: Double
 }
@@ -167,6 +259,43 @@ struct AnalyticsPage: Decodable, Identifiable {
     let views: Int
     let users: Int
     var id: String { path }
+}
+
+struct AnalyticsTrendPoint: Decodable, Identifiable {
+    let date: String
+    let activeUsers: Int
+    let sessions: Int
+    var id: String { date }
+}
+
+struct AnalyticsBreakdown: Decodable, Identifiable {
+    let name: String
+    let sessions: Int
+    let users: Int
+    var id: String { name }
+}
+
+struct AnalyticsEvent: Decodable, Identifiable {
+    let name: String
+    let count: Int
+    let users: Int
+    var id: String { name }
+}
+
+struct AnalyticsLandingPage: Decodable, Identifiable {
+    let path: String
+    let sessions: Int
+    let users: Int
+    var id: String { path }
+}
+
+struct AnalyticsProduct: Decodable, Identifiable {
+    let name: String
+    let views: Int
+    let addedToCart: Int
+    let purchases: Int
+    let revenue: Double
+    var id: String { name }
 }
 
 // MARK: - Notifications
@@ -197,6 +326,15 @@ struct AdminSettings: Decodable {
     let maintenanceEnabled: Bool
     let proPriceXof: Int
     let proPlusPriceXof: Int
+    let whatsappGateway: AdminWhatsAppGateway?
+}
+
+struct AdminWhatsAppGateway: Decodable {
+    let configured: Bool
+    let reachable: Bool
+    let connected: Bool
+    let hasQr: Bool?
+    let error: String?
 }
 
 // MARK: - Section Data Wrapper
@@ -205,7 +343,9 @@ enum AdminSectionData {
     case shops(AdminPage<AdminShop>)
     case subscriptions(AdminSubscriptions)
     case accounts(AdminPage<AdminAccount>)
-    case orders(AdminPage<AdminOrder>)
+    case products(AdminPage<AdminProduct>)
+    case payments(AdminPage<AdminSubscriptionPayment>)
+    case logs(AdminLogs)
     case analytics(AdminAnalytics)
     case notifications(AdminNotifications)
     case settings(AdminSettings)
@@ -215,7 +355,9 @@ enum AdminSectionData {
         case .shops(let value): return (value.page, value.totalPages)
         case .subscriptions(let value): return (value.shops.page, value.shops.totalPages)
         case .accounts(let value): return (value.page, value.totalPages)
-        case .orders(let value): return (value.page, value.totalPages)
+        case .products(let value): return (value.page, value.totalPages)
+        case .payments(let value): return (value.page, value.totalPages)
+        case .logs(let value): return (value.page, value.totalPages)
         default: return nil
         }
     }

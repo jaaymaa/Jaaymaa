@@ -19,11 +19,20 @@ struct AdminAPI {
         let _: EmptyResponse = try await send(request)
     }
 
-    func get<T: Decodable>(_ section: AdminSection, token: String, page: Int = 1, query: String = "") async throws -> T {
+    func get<T: Decodable>(
+        _ section: AdminSection,
+        token: String,
+        page: Int = 1,
+        query: String = "",
+        filters: [String: String] = [:]
+    ) async throws -> T {
         var components = URLComponents(url: baseURL.appending(path: "/api/admin/ios/\(section.endpoint)"), resolvingAgainstBaseURL: false)!
         components.queryItems = [URLQueryItem(name: "page", value: String(page))]
         if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             components.queryItems?.append(URLQueryItem(name: "q", value: query))
+        }
+        for (name, value) in filters where !value.isEmpty {
+            components.queryItems?.append(URLQueryItem(name: name, value: value))
         }
         var request = URLRequest(url: components.url!)
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -52,24 +61,34 @@ struct AdminAPI {
         let _: EmptyResponse = try await send(request)
     }
 
-    func load(_ section: AdminSection, token: String, page: Int, query: String) async throws -> AdminSectionData {
+    func load(
+        _ section: AdminSection,
+        token: String,
+        page: Int,
+        query: String,
+        filters: [String: String] = [:]
+    ) async throws -> AdminSectionData {
         switch section {
         case .overview:
-            return .overview(try await get(section, token: token, page: page, query: query))
+            return .overview(try await get(section, token: token, page: page, query: query, filters: filters))
         case .shops:
-            return .shops(try await get(section, token: token, page: page, query: query))
+            return .shops(try await get(section, token: token, page: page, query: query, filters: filters))
         case .subscriptions:
-            return .subscriptions(try await get(section, token: token, page: page, query: query))
+            return .subscriptions(try await get(section, token: token, page: page, query: query, filters: filters))
         case .accounts:
-            return .accounts(try await get(section, token: token, page: page, query: query))
-        case .orders:
-            return .orders(try await get(section, token: token, page: page, query: query))
+            return .accounts(try await get(section, token: token, page: page, query: query, filters: filters))
+        case .products:
+            return .products(try await get(section, token: token, page: page, query: query, filters: filters))
+        case .payments:
+            return .payments(try await get(section, token: token, page: page, query: query, filters: filters))
+        case .logs:
+            return .logs(try await get(section, token: token, page: page, query: query, filters: filters))
         case .analytics:
-            return .analytics(try await get(section, token: token, page: page, query: query))
+            return .analytics(try await get(section, token: token, page: page, query: query, filters: filters))
         case .notifications:
-            return .notifications(try await get(section, token: token, page: page, query: query))
+            return .notifications(try await get(section, token: token, page: page, query: query, filters: filters))
         case .settings:
-            return .settings(try await get(section, token: token, page: page, query: query))
+            return .settings(try await get(section, token: token, page: page, query: query, filters: filters))
         }
     }
 

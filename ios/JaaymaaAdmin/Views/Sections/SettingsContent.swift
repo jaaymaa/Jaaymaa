@@ -3,17 +3,24 @@ import SwiftUI
 struct SettingsContent: View {
     let value: AdminSettings
     let onChange: ([String: Any]) async throws -> Void
+    let onRefresh: () async -> Void
     @State private var explorerEnabled: Bool
     @State private var maintenanceEnabled: Bool
     @State private var proPriceText: String
     @State private var proPlusPriceText: String
     @State private var message: String?
     @State private var saving = false
+    @State private var checkingGateway = false
     @State private var saveSuccessCount = 0
 
-    init(value: AdminSettings, onChange: @escaping ([String: Any]) async throws -> Void) {
+    init(
+        value: AdminSettings,
+        onChange: @escaping ([String: Any]) async throws -> Void,
+        onRefresh: @escaping () async -> Void
+    ) {
         self.value = value
         self.onChange = onChange
+        self.onRefresh = onRefresh
         _explorerEnabled = State(initialValue: value.explorerEnabled)
         _maintenanceEnabled = State(initialValue: value.maintenanceEnabled)
         _proPriceText = State(initialValue: String(value.proPriceXof))
@@ -21,6 +28,53 @@ struct SettingsContent: View {
     }
 
     var body: some View {
+        SectionCard(
+            title: "Passerelle WhatsApp (OTP)",
+            subtitle: "État du service d’envoi des codes et confirmations",
+            symbol: "message.fill",
+            accent: JaaymaStyle.green
+        ) {
+            if let gateway = value.whatsappGateway {
+                JaaymaStatusBadge(
+                    title: gatewayStatusTitle(gateway),
+                    tint: gatewayStatusColor(gateway),
+                    symbol: gateway.connected ? "checkmark.circle.fill" : "exclamationmark.circle.fill"
+                )
+                Text(gateway.error ?? gatewayStatusDetail(gateway))
+                    .font(.caption)
+                    .foregroundStyle(JaaymaStyle.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("L’état de la passerelle n’est pas disponible pour cette version du serveur.")
+                    .font(.caption)
+                    .foregroundStyle(JaaymaStyle.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Button {
+                Task {
+                    checkingGateway = true
+                    await onRefresh()
+                    checkingGateway = false
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    if checkingGateway {
+                        ProgressView().tint(JaaymaStyle.ink)
+                    } else {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                    Text(checkingGateway ? "Vérification…" : "Vérifier l’état")
+                }
+                .font(.subheadline.weight(.bold))
+                .frame(maxWidth: .infinity, minHeight: 42)
+                .foregroundStyle(JaaymaStyle.ink)
+                .background(JaaymaStyle.sun.opacity(0.55), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .disabled(checkingGateway)
+        }
+
         SectionCard(
             title: "État de la plateforme",
             subtitle: "Les modifications sont appliquées au site",
@@ -131,6 +185,25 @@ struct SettingsContent: View {
                 message = error.localizedDescription
             }
         }
+    }
+
+    private func gatewayStatusTitle(_ gateway: AdminWhatsAppGateway) -> String {
+        guard gateway.configured else { return "Non configurée" }
+        guard gateway.reachable else { return "Passerelle injoignable" }
+        if gateway.connected { return "WhatsApp connecté" }
+        return gateway.hasQr == true ? "QR prêt à scanner" : "Session déconnectée"
+    }
+
+    private func gatewayStatusColor(_ gateway: AdminWhatsAppGateway) -> Color {
+        guard gateway.configured, gateway.reachable else { return JaaymaStyle.hibiscus }
+        return gateway.connected ? JaaymaStyle.green : JaaymaStyle.sun
+    }
+
+    private func gatewayStatusDetail(_ gateway: AdminWhatsAppGateway) -> String {
+        guard gateway.configured else { return "Configure la passerelle WhatsApp dans les variables secrètes du Worker." }
+        guard gateway.reachable else { return "Le service WhatsApp ne répond pas. Réessaie dans quelques secondes." }
+        if gateway.connected { return "Les codes OTP et confirmations peuvent être envoyés." }
+        return gateway.hasQr == true ? "Le QR de connexion est prêt dans l’administration web." : "Aucune session WhatsApp n’est connectée."
     }
 }
 

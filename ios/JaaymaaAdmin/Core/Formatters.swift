@@ -22,3 +22,19 @@ func statusLabel(_ value: String) -> String {
     }
 }
 
+func formatAdminDate(_ value: String) -> String {
+    let fractionalParser = ISO8601DateFormatter()
+    fractionalParser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    let plainParser = ISO8601DateFormatter()
+    plainParser.formatOptions = [.withInternetDateTime]
+    let date = fractionalParser.date(from: value) ?? plainParser.date(from: value)
+    guard let date else { return value }
+
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "fr_FR")
+    formatter.timeZone = TimeZone(identifier: "Africa/Dakar")
+    formatter.dateStyle = .medium
+    formatter.timeStyle = .short
+    return formatter.string(from: date)
+}
+

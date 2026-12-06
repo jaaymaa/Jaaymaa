@@ -2,7 +2,7 @@ import SwiftUI
 
 struct AdminMoreView: View {
     @EnvironmentObject private var session: AdminSessionStore
-    private let sections: [AdminSection] = [.subscriptions, .analytics, .notifications, .settings]
+    private let sections: [AdminSection] = [.analytics, .products, .payments, .notifications, .logs, .settings]
 
     var body: some View {
         ScrollView {
@@ -67,9 +67,12 @@ struct AdminMoreView: View {
 
     private func sectionSubtitle(_ section: AdminSection) -> String {
         switch section {
-        case .subscriptions: return "Forfaits des boutiques, abonnements Pro et Pro+"
-        case .analytics: return "Statistiques de visite et pages consultées"
+        case .subscriptions: return "Forfaits des boutiques et abonnements Pro"
+        case .analytics: return "Visites, ventes et pages consultées"
+        case .products: return "Masquer ou réactiver les produits publics"
+        case .payments: return "Vérifier et valider les paiements Pro"
         case .notifications: return "Envoi d’annonces push aux vendeurs"
+        case .logs: return "Erreurs et incidents récents de la plateforme"
         case .settings: return "Paramètres de la plateforme et tarifs"
         default: return ""
         }
@@ -79,7 +82,10 @@ struct AdminMoreView: View {
         switch section {
         case .subscriptions: return JaaymaStyle.sun
         case .analytics: return JaaymaStyle.mist
+        case .products: return JaaymaStyle.hibiscus
+        case .payments: return JaaymaStyle.green
         case .notifications: return JaaymaStyle.hibiscus
+        case .logs: return JaaymaStyle.hibiscus
         case .settings: return JaaymaStyle.green
         default: return JaaymaStyle.sun
         }

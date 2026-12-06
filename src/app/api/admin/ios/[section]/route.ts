@@ -2,12 +2,14 @@ import { revalidatePath, updateTag } from "next/cache";
 import { getImageUrl } from "@/lib/images";
 import { nativeAdminJson, requireNativeAdmin } from "@/lib/native-admin-api";
 import {
+  adminUpdateProductStatus,
   adminUpdateShopPlan,
   adminUpdateShopStatus,
   getAdminAccounts,
   getAdminAnalytics,
   getAdminNotificationHistory,
   getAdminOverview,
+  getAdminProducts,
   getAdminSettings,
   getAdminShops,
   getAdminSubscriptions,
@@ -23,6 +25,7 @@ import {
 } from "@/services/subscription.service";
 import { getSystemLogs } from "@/services/logger.service";
 import { sendAdminPushAnnouncement } from "@/services/notification.service";
+import { getWhatsAppGatewayHealth } from "@/services/whatsapp-gateway.service";
 
 type RouteContext = { params: Promise<{ section: string }> };
 
@@ -44,6 +47,20 @@ export async function GET(request: Request, { params }: RouteContext) {
     switch (section) {
       case "overview":
         return nativeAdminJson(await getAdminOverview());
+      case "products": {
+        const result = await getAdminProducts({
+          q,
+          status: boundedEnum(url.searchParams.get("status"), ["ACTIVE", "DRAFT", "ARCHIVED"]),
+          page,
+        });
+        return nativeAdminJson({
+          ...result,
+          items: result.items.map((product) => ({
+            ...product,
+            imageUrl: absoluteImageUrl(product.imageUrl, url.origin),
+          })),
+        });
+      }
       case "shops":
         {
           const result = await getAdminShops({
@@ -113,7 +130,10 @@ export async function GET(request: Request, { params }: RouteContext) {
         return nativeAdminJson({ history, subscriberCount: settings.pushSubscriptions, pushConfigured: settings.push.configured });
       }
       case "settings": {
-        const settings = await getAdminSettings();
+        const [settings, whatsappGateway] = await Promise.all([
+          getAdminSettings(),
+          getWhatsAppGatewayHealth(),
+        ]);
         return nativeAdminJson({
           databaseConnected: settings.databaseConnected,
           adminCount: settings.admins.length,
@@ -123,6 +143,7 @@ export async function GET(request: Request, { params }: RouteContext) {
           maintenanceEnabled: settings.maintenanceEnabled,
           proPriceXof: settings.proPriceXof,
           proPlusPriceXof: settings.proPlusPriceXof,
+          whatsappGateway,
         });
       }
       default:
@@ -146,6 +167,19 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 
   const { section } = await params;
   try {
+    if (section === "products") {
+      const productId = typeof body.productId === "string" ? body.productId.trim().slice(0, 64) : "";
+      const status = body.status;
+      if (!productId || (status !== "ACTIVE" && status !== "ARCHIVED")) {
+        return nativeAdminJson({ error: "Modification de produit invalide." }, 400);
+      }
+      const result = await adminUpdateProductStatus(productId, status);
+      revalidatePath("/admin/produits");
+      revalidatePath("/explorer");
+      revalidatePath(`/${result.shopSlug}`);
+      return nativeAdminJson({ success: true });
+    }
+
     if (
       section === "shops" ||
       section === "subscriptions" ||
