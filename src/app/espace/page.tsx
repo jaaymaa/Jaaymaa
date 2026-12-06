@@ -25,7 +25,7 @@ import { getRequestOrigin } from "@/lib/site-url";
 import { getImageUrl } from "@/lib/images";
 import { listOrdersByShop } from "@/services/order.service";
 import { listProductsByShop } from "@/services/product.service";
-import { getEffectivePlan, getProDaysRemaining, getProUrgency } from "@/lib/plans";
+import { getEffectivePlan, getProDaysRemaining, getProductLimit, getProUrgency } from "@/lib/plans";
 import type { Order } from "@/types/schema";
 import ShareShopButton from "./ShareShopButton";
 import ShopQrCode from "./ShopQrCode";
@@ -242,6 +242,7 @@ export default async function DashboardPage() {
   }).format(now);
 
   const effectivePlan = getEffectivePlan(shop.plan, shop.planExpiresAt);
+  const productLimit = getProductLimit(effectivePlan);
   const isPaid = effectivePlan === "pro" || effectivePlan === "pro_plus";
   const planLabel = effectivePlan === "pro_plus" ? "Plan Pro+" : effectivePlan === "pro" ? "Plan Pro" : "Plan Gratuit";
   const subscriptionLabel = shop.plan === "pro_plus" ? "Pro+" : "Pro";
@@ -401,7 +402,7 @@ export default async function DashboardPage() {
           <article className={`${CARD_CLASS} p-5 lg:p-6`}>
             <div className="flex items-start justify-between gap-3"><div><p className="text-[11px] font-black uppercase tracking-[0.12em] text-[#C8265A]">Raccourcis</p><h2 className="mt-1 font-bricolage text-xl font-black">Actions rapides</h2></div><Sparkles className="mt-1 text-[#9A6500]" size={18} /></div>
             <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-1">{[{ href: "/espace/produits/nouveau", label: "Ajouter un produit", icon: <PackagePlus size={17} className="text-[#0E7C66]" /> }, { href: "/espace/boutique", label: "Modifier ma boutique", icon: <Store size={17} className="text-[#C8265A]" /> }, { href: "/espace/commandes", label: "Consulter les commandes", icon: <Box size={17} className="text-[#9A6500]" /> }, { href: "/espace/abonnement", label: "Gérer l’abonnement", icon: <Sparkles size={17} className="text-[#263B70]" /> }].map((action) => <Link key={action.href} href={action.href} className="flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5 text-xs font-bold transition-colors hover:border-[#CBD5E1] hover:bg-[#F1F5F9]"><span className="flex min-w-0 items-center gap-2"><span className="shrink-0">{action.icon}</span><span>{action.label}</span></span><ChevronRight size={15} className="shrink-0 text-[#94A3B8]" /></Link>)}</div>
-            <div className="mt-4 border-t border-[#E2E8F0] pt-4"><div className="flex items-center justify-between gap-3 text-xs"><span className="font-semibold text-[#475569]">{activeProducts} produit{activeProducts > 1 ? "s" : ""} sur {isPaid ? "50" : "10"}</span><Link href="/espace/abonnement" className="shrink-0 font-black text-[#0E7C66] hover:underline">{isPaid ? "Mon plan" : "Passer Pro"}</Link></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#E2E8F0]"><div className="h-full rounded-full bg-[#FFC83D]" style={{ width: `${Math.min(100, (activeProducts / (isPaid ? 50 : 10)) * 100)}%` }} /></div><p className="mt-1 text-[10px] font-medium text-[#64748B]">Plan {planLabel.replace("Plan ", "")}</p></div>
+            <div className="mt-4 border-t border-[#E2E8F0] pt-4"><div className="flex items-center justify-between gap-3 text-xs"><span className="font-semibold text-[#475569]">{activeProducts} produit{activeProducts > 1 ? "s" : ""} sur {productLimit}</span><Link href="/espace/abonnement" className="shrink-0 font-black text-[#0E7C66] hover:underline">{isPaid ? "Mon plan" : "Passer Pro"}</Link></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#E2E8F0]"><div className="h-full rounded-full bg-[#FFC83D]" style={{ width: `${Math.min(100, (activeProducts / productLimit) * 100)}%` }} /></div><p className="mt-1 text-[10px] font-medium text-[#64748B]">Plan {planLabel.replace("Plan ", "")}</p></div>
           </article>
         </section>
       </div>
