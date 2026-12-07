@@ -7,6 +7,7 @@ import { invalidateShopKvCache } from "@/services/shop.service";
 import { getGoogleAnalyticsDashboard, getGoogleAnalyticsRealtime } from "@/services/google-analytics.service";
 import { isPushConfigured } from "@/services/notification.service";
 import { platformSettingsCache } from "@/lib/settings-cache";
+import { isValidSubscriptionDiscount, type SubscriptionPlan } from "@/lib/subscription-pricing";
 
 export function isUserAdmin(phone?: string | null): boolean {
   if (!phone) return false;
@@ -46,6 +47,10 @@ export async function getAdminSettings(customDb?: AppDb) {
       maintenanceEnabled: false,
       proPriceXof: 1000,
       proPlusPriceXof: 10000,
+      pro6MonthDiscountPercent: 0,
+      pro12MonthDiscountPercent: 0,
+      proPlus6MonthDiscountPercent: 0,
+      proPlus12MonthDiscountPercent: 0,
       updatedAt: now,
     });
     settings = await db
@@ -66,6 +71,10 @@ export async function getAdminSettings(customDb?: AppDb) {
     maintenanceEnabled: Boolean(settings?.maintenanceEnabled),
     proPriceXof: settings?.proPriceXof ?? 1000,
     proPlusPriceXof: settings?.proPlusPriceXof ?? 10000,
+    pro6MonthDiscountPercent: settings?.pro6MonthDiscountPercent ?? 0,
+    pro12MonthDiscountPercent: settings?.pro12MonthDiscountPercent ?? 0,
+    proPlus6MonthDiscountPercent: settings?.proPlus6MonthDiscountPercent ?? 0,
+    proPlus12MonthDiscountPercent: settings?.proPlus12MonthDiscountPercent ?? 0,
   };
 }
 
@@ -624,10 +633,72 @@ export async function setProPlusPrice(amount: number, customDb?: AppDb) {
   return { proPlusPriceXof: clean };
 }
 
+export async function setSubscriptionPlanSettings(
+  plan: SubscriptionPlan,
+  monthlyPrice: number,
+  sixMonthDiscountPercent: number,
+  twelveMonthDiscountPercent: number,
+  customDb?: AppDb
+) {
+  if (!Number.isSafeInteger(monthlyPrice) || monthlyPrice < 1 || monthlyPrice > 100_000_000) {
+    throw new Error("Le tarif mensuel doit être un montant entier compris entre 1 et 100 000 000 F.");
+  }
+  if (!isValidSubscriptionDiscount(sixMonthDiscountPercent) || !isValidSubscriptionDiscount(twelveMonthDiscountPercent)) {
+    throw new Error("Les réductions doivent être comprises entre 0 et 90 %.");
+  }
+
+  const db = customDb || (await getDb());
+  const now = new Date();
+  const settings = plan === "pro_plus"
+    ? {
+        proPlusPriceXof: monthlyPrice,
+        proPlus6MonthDiscountPercent: sixMonthDiscountPercent,
+        proPlus12MonthDiscountPercent: twelveMonthDiscountPercent,
+      }
+    : {
+        proPriceXof: monthlyPrice,
+        pro6MonthDiscountPercent: sixMonthDiscountPercent,
+        pro12MonthDiscountPercent: twelveMonthDiscountPercent,
+      };
+
+  await db
+    .insert(platformSettings)
+    .values({ id: "global", ...settings, updatedAt: now })
+    .onConflictDoUpdate({
+      target: platformSettings.id,
+      set: { ...settings, updatedAt: now },
+    });
+  platformSettingsCache.invalidatePrices();
+  return { plan, monthlyPrice, sixMonthDiscountPercent, twelveMonthDiscountPercent };
+}
+
 export async function adminUpdateShopPlan(
   shopId: string,
   plan: "free" | "pro" | "pro_plus",
   durationDays = 30,
+  customDb?: AppDb
+) {
+  return updateShopPlanExpiry(
+    shopId,
+    plan,
+    (start) => new Date(start.getTime() + durationDays * 24 * 60 * 60 * 1000),
+    customDb
+  );
+}
+
+export async function adminUpdateShopPlanForMonths(
+  shopId: string,
+  plan: SubscriptionPlan,
+  durationMonths: 1 | 6 | 12,
+  customDb?: AppDb
+) {
+  return updateShopPlanExpiry(shopId, plan, (start) => addCalendarMonths(start, durationMonths), customDb);
+}
+
+async function updateShopPlanExpiry(
+  shopId: string,
+  plan: "free" | SubscriptionPlan,
+  calculateExpiry: (start: Date) => Date,
   customDb?: AppDb
 ) {
   const db = customDb || (await getDb());
@@ -641,9 +712,8 @@ export async function adminUpdateShopPlan(
 
   let expiresAt: Date | null = null;
   if (plan === "pro" || plan === "pro_plus") {
-    const now = Date.now();
-    const currentExpiry = currentShop.planExpiresAt?.getTime() ?? 0;
-    expiresAt = new Date(Math.max(now, currentExpiry) + durationDays * 24 * 60 * 60 * 1000);
+    const start = new Date(Math.max(Date.now(), currentShop.planExpiresAt?.getTime() ?? 0));
+    expiresAt = calculateExpiry(start);
   }
 
   await db
@@ -658,6 +728,16 @@ export async function adminUpdateShopPlan(
   if (!customDb) await invalidateShopKvCache(currentShop.slug);
 
   return { success: true };
+}
+
+function addCalendarMonths(date: Date, months: number) {
+  const result = new Date(date);
+  const originalDay = result.getUTCDate();
+  result.setUTCDate(1);
+  result.setUTCMonth(result.getUTCMonth() + months);
+  const lastDayOfTargetMonth = new Date(Date.UTC(result.getUTCFullYear(), result.getUTCMonth() + 1, 0)).getUTCDate();
+  result.setUTCDate(Math.min(originalDay, lastDayOfTargetMonth));
+  return result;
 }
 
 export async function adminUpdateShopStatus(

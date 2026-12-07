@@ -42,7 +42,7 @@ struct SubscriptionPaymentContent: View {
             titleVisibility: .visible
         ) {
             if selectedAction == .confirm {
-                Button("Valider et activer pendant 30 jours") {
+                Button("Valider et activer pendant \(selectedPayment?.durationMonths ?? 1) mois") {
                     Task { await updateSelectedPayment(action: "confirm") }
                 }
             } else if selectedAction == .reject {
@@ -54,7 +54,7 @@ struct SubscriptionPaymentContent: View {
         } message: {
             if let payment = selectedPayment {
                 let plan = payment.plan == "pro_plus" ? "Pro+" : "Pro"
-                Text("\(payment.shop.name) · \(plan) · \(formatFcfa(payment.amount))")
+                Text("\(payment.shop.name) · \(plan) · \(paymentTermLabel(payment)) · \(formatFcfa(payment.amount))")
             }
         }
         .sensoryFeedback(.success, trigger: completedUpdates)
@@ -114,6 +114,9 @@ struct SubscriptionPaymentContent: View {
                     Text(payment.plan == "pro_plus" ? "Pro+" : "Pro")
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(JaaymaStyle.green)
+                    Text(paymentTermLabel(payment))
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(JaaymaStyle.muted)
                     Text(paymentMethodLabel(payment.method))
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundStyle(JaaymaStyle.muted)
@@ -141,7 +144,7 @@ struct SubscriptionPaymentContent: View {
                             if savingPaymentID == payment.id {
                                 JaaymaLoader(variant: .miniInk, size: 18)
                             } else {
-                                Label("Valider 30 j", systemImage: "checkmark")
+                                Label("Valider \(payment.durationMonths ?? 1) mois", systemImage: "checkmark")
                                     .font(.system(size: 10, weight: .bold))
                             }
                         }
@@ -198,6 +201,12 @@ struct SubscriptionPaymentContent: View {
 
     private func paymentMethodLabel(_ method: String) -> String {
         method == "orange_money" ? "Orange Money" : "Wave"
+    }
+
+    private func paymentTermLabel(_ payment: AdminSubscriptionPayment) -> String {
+        let months = payment.durationMonths ?? 1
+        guard let discount = payment.discountPercent, discount > 0 else { return "\(months) mois" }
+        return "\(months) mois · -\(discount)%"
     }
 
     private func paymentStatusLabel(_ status: String) -> String {

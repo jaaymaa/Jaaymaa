@@ -29,6 +29,34 @@
       "when": 1794667291980,
       "tag": "0003_gray_patriot",
       "breakpoints": true
+    },
+    {
+      "when": 1796235625000,
+      "tag": "0004_system_logs",
+      "idx": 4,
+      "breakpoints": true,
+      "version": "6"
+    },
+    {
+      "when": 1796388049000,
+      "tag": "0005_native_push_tokens",
+      "idx": 5,
+      "breakpoints": true,
+      "version": "6"
+    },
+    {
+      "when": 1796564184000,
+      "tag": "0006_shop_deleted_at",
+      "idx": 6,
+      "breakpoints": true,
+      "version": "6"
+    },
+    {
+      "when": 1796655112327,
+      "tag": "0007_subscription_promotions_and_terms",
+      "idx": 7,
+      "breakpoints": true,
+      "version": "6"
     }
   ]
 }

@@ -134,6 +134,8 @@ struct AdminSubscriptionPayment: Decodable, Identifiable {
     let currency: String
     let method: String
     let plan: String
+    let durationMonths: Int?
+    let discountPercent: Int?
     let status: String
     let paidAt: String?
     let createdAt: String
@@ -326,6 +328,10 @@ struct AdminSettings: Decodable {
     let maintenanceEnabled: Bool
     let proPriceXof: Int
     let proPlusPriceXof: Int
+    let pro6MonthDiscountPercent: Int?
+    let pro12MonthDiscountPercent: Int?
+    let proPlus6MonthDiscountPercent: Int?
+    let proPlus12MonthDiscountPercent: Int?
     let whatsappGateway: AdminWhatsAppGateway?
 }
 

@@ -8,6 +8,7 @@ import {
   setMaintenanceEnabled as setMaintenanceEnabledService,
   setProPrice as setProPriceService,
   setProPlusPrice as setProPlusPriceService,
+  setSubscriptionPlanSettings as setSubscriptionPlanSettingsService,
   adminUpdateShopPlan as adminUpdateShopPlanService,
   adminUpdateShopStatus as adminUpdateShopStatusService,
   adminUpdateProductStatus as adminUpdateProductStatusService,
@@ -114,17 +115,16 @@ export async function setShopPlan(
   }
 }
 
-export async function confirmSubscriptionPaymentAction(paymentId: string, durationDays = 30) {
-  const safeDuration = Number.isSafeInteger(durationDays) && durationDays >= 1 && durationDays <= 3650 ? durationDays : 30;
+export async function confirmSubscriptionPaymentAction(paymentId: string) {
   try {
     const admin = await requireAdmin();
-    const res = await confirmSubscriptionPayment(paymentId, safeDuration);
+    const res = await confirmSubscriptionPayment(paymentId);
     await logSystemEvent({
       level: "info",
       category: "admin",
-      message: `Paiement abonnement confirmé manuellement (${res.plan}, ${safeDuration}j)`,
+      message: `Paiement abonnement confirmé manuellement (${res.plan}, ${res.durationMonths} mois)`,
       phone: admin.phone,
-      details: { paymentId, shopId: res.shopId, plan: res.plan, durationDays: safeDuration },
+      details: { paymentId, shopId: res.shopId, plan: res.plan, durationMonths: res.durationMonths },
     });
     revalidatePath("/admin");
     revalidatePath("/admin/abonnements");
@@ -284,6 +284,41 @@ export async function setProPlusSubscriptionPrice(amount: number) {
     return { success: true as const, amount: result.proPlusPriceXof };
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Impossible de modifier le prix Pro+." };
+  }
+}
+
+export async function setSubscriptionPlanSettings(
+  plan: "pro" | "pro_plus",
+  monthlyPrice: number,
+  sixMonthDiscountPercent: number,
+  twelveMonthDiscountPercent: number
+) {
+  if (plan !== "pro" && plan !== "pro_plus") {
+    return { error: "Formule d’abonnement invalide." };
+  }
+  try {
+    const admin = await requireAdmin();
+    const result = await setSubscriptionPlanSettingsService(
+      plan,
+      monthlyPrice,
+      sixMonthDiscountPercent,
+      twelveMonthDiscountPercent
+    );
+    const planLabel = plan === "pro_plus" ? "Pro+" : "Pro";
+    await logSystemEvent({
+      level: "info",
+      category: "admin",
+      message: `Tarifs et offres ${planLabel} mis à jour`,
+      phone: admin.phone,
+      details: result,
+    });
+    revalidatePath("/admin/reglages");
+    revalidatePath("/admin/logs");
+    revalidatePath("/");
+    revalidatePath("/espace/abonnement");
+    return { success: true as const, ...result };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Impossible d’enregistrer ces offres." };
   }
 }
 

@@ -155,7 +155,9 @@ export default async function AdminSubscriptionsPage({ searchParams }: { searchP
                         <p className="font-bricolage font-black text-ink">
                           {payment.plan === "pro_plus" ? "Pro+" : "Pro"} · {formatFcfa(payment.amount)}
                         </p>
-                        <p className="text-[11px] uppercase text-muted">{payment.method === "orange_money" ? "Orange Money" : "Wave"}</p>
+                        <p className="text-[11px] text-muted">
+                          {payment.durationMonths} mois{payment.discountPercent > 0 ? ` · -${payment.discountPercent} %` : ""} · {payment.method === "orange_money" ? "Orange Money" : "Wave"}
+                        </p>
                       </td>
                       <td className="px-4 py-3.5">
                         <PaymentStatusBadge status={payment.status} />
@@ -165,6 +167,7 @@ export default async function AdminSubscriptionsPage({ searchParams }: { searchP
                           paymentId={payment.id}
                           shopName={payment.shop.name}
                           plan={payment.plan}
+                          durationMonths={payment.durationMonths}
                           amountLabel={formatFcfa(payment.amount)}
                           status={payment.status}
                         />

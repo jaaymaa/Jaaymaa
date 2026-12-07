@@ -9,6 +9,7 @@ import ProductImageFrame, { WAX_PATTERNS } from "@/components/ProductImageFrame"
 import PriceDisplay from "@/components/PriceDisplay";
 import { exploreProducts } from "@/services/product.service";
 import { getSubscriptionPrices } from "@/services/subscription.service";
+import { SubscriptionPromotionSummary } from "@/components/SubscriptionPromotionSummary";
 import { formatFcfa } from "@/lib/money";
 import { getImageUrl } from "@/lib/images";
 import JaaymaAnimatedLogo from "@/components/JaaymaAnimatedLogo";
@@ -400,6 +401,7 @@ async function LandingContent() {
                       {subscriptionPrices ? formatFcfa(subscriptionPrices.proPriceXof) : "1 000 F"}
                       <span className="text-[11px] font-medium text-[#5B5640]"> / mois</span>
                     </p>
+                    <SubscriptionPromotionSummary plan="pro" pricing={subscriptionPrices} />
                   </div>
                 </div>
                 <div className="my-3 border-t border-[#0F1E3D]/15" />
@@ -452,6 +454,7 @@ async function LandingContent() {
                       {subscriptionPrices ? formatFcfa(subscriptionPrices.proPlusPriceXof) : "10 000 F"}
                       <span className="text-[11px] font-medium text-[#5B5640]"> / mois</span>
                     </p>
+                    <SubscriptionPromotionSummary plan="pro_plus" pricing={subscriptionPrices} />
                   </div>
                 </div>
                 <div className="my-3 border-t border-[#0F1E3D]/15" />
@@ -1016,6 +1019,7 @@ async function LandingContent() {
                       <span className="text-xl">{subscriptionPrices ? formatFcfa(subscriptionPrices.proPriceXof) : "1 000 F"}</span>
                       <span className="text-xs font-medium text-[#5B5640]">/ mois, sans engagement</span>
                     </p>
+                    <SubscriptionPromotionSummary plan="pro" pricing={subscriptionPrices} />
                   </div>
                 </div>
                 <div className="my-5 border-t border-[#0F1E3D]/15" />
@@ -1072,6 +1076,7 @@ async function LandingContent() {
                       <span className="text-xl">{subscriptionPrices ? formatFcfa(subscriptionPrices.proPlusPriceXof) : "10 000 F"}</span>
                       <span className="text-xs font-medium text-[#5B5640]">/ mois</span>
                     </p>
+                    <SubscriptionPromotionSummary plan="pro_plus" pricing={subscriptionPrices} />
                   </div>
                 </div>
                 <div className="my-5 border-t border-[#0F1E3D]/15" />

@@ -56,7 +56,7 @@ describe("Subscription Service — Payment Actions", () => {
       }),
     };
 
-    await expect(confirmSubscriptionPayment("sub_inexistant", 30, mockDb)).rejects.toThrow(
+    await expect(confirmSubscriptionPayment("sub_inexistant", mockDb)).rejects.toThrow(
       "Paiement introuvable."
     );
   });

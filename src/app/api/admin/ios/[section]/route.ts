@@ -15,8 +15,7 @@ import {
   getAdminSubscriptions,
   setExplorerEnabled,
   setMaintenanceEnabled,
-  setProPlusPrice,
-  setProPrice,
+  setSubscriptionPlanSettings,
 } from "@/services/admin.service";
 import {
   listAdminSubscriptionPayments,
@@ -156,6 +155,10 @@ export async function GET(request: Request, { params }: RouteContext) {
           maintenanceEnabled: settings.maintenanceEnabled,
           proPriceXof: settings.proPriceXof,
           proPlusPriceXof: settings.proPlusPriceXof,
+          pro6MonthDiscountPercent: settings.pro6MonthDiscountPercent,
+          pro12MonthDiscountPercent: settings.pro12MonthDiscountPercent,
+          proPlus6MonthDiscountPercent: settings.proPlus6MonthDiscountPercent,
+          proPlus12MonthDiscountPercent: settings.proPlus12MonthDiscountPercent,
           whatsappGateway,
         });
       }
@@ -200,12 +203,9 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       if (typeof body.paymentId === "string" && body.paymentId.trim()) {
         const paymentId = body.paymentId.trim().slice(0, 64);
         const action = typeof body.action === "string" ? body.action : typeof body.status === "string" ? body.status : "";
-        const durationDays = typeof body.durationDays === "number" && Number.isSafeInteger(body.durationDays) && body.durationDays > 0
-          ? body.durationDays
-          : 30;
 
         if (action === "confirm" || action === "paid") {
-          const result = await confirmSubscriptionPayment(paymentId, durationDays);
+          const result = await confirmSubscriptionPayment(paymentId);
           revalidateAfterAdminMutation(["/admin/abonnements", "/espace/abonnement"]);
           return nativeAdminJson(result);
         }
@@ -263,13 +263,49 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         pathsToRevalidate.add("/maintenance");
         changed = true;
       }
-      if (typeof body.proPriceXof === "number" && Number.isSafeInteger(body.proPriceXof) && body.proPriceXof >= 1 && body.proPriceXof <= 100_000_000) {
-        await setProPrice(body.proPriceXof);
-        pathsToRevalidate.add("/espace/abonnement");
-        changed = true;
-      }
-      if (typeof body.proPlusPriceXof === "number" && Number.isSafeInteger(body.proPlusPriceXof) && body.proPlusPriceXof >= 1 && body.proPlusPriceXof <= 100_000_000) {
-        await setProPlusPrice(body.proPlusPriceXof);
+      const proKeys = ["proPriceXof", "pro6MonthDiscountPercent", "pro12MonthDiscountPercent"];
+      const proPlusKeys = ["proPlusPriceXof", "proPlus6MonthDiscountPercent", "proPlus12MonthDiscountPercent"];
+      const updatePro = proKeys.some((key) => key in body);
+      const updateProPlus = proPlusKeys.some((key) => key in body);
+      if (updatePro || updateProPlus) {
+        const current = await getAdminSettings();
+        const proSettings = {
+          monthlyPrice: body.proPriceXof === undefined ? current.proPriceXof : body.proPriceXof,
+          sixMonthDiscountPercent: body.pro6MonthDiscountPercent === undefined ? current.pro6MonthDiscountPercent : body.pro6MonthDiscountPercent,
+          twelveMonthDiscountPercent: body.pro12MonthDiscountPercent === undefined ? current.pro12MonthDiscountPercent : body.pro12MonthDiscountPercent,
+        };
+        const proPlusSettings = {
+          monthlyPrice: body.proPlusPriceXof === undefined ? current.proPlusPriceXof : body.proPlusPriceXof,
+          sixMonthDiscountPercent: body.proPlus6MonthDiscountPercent === undefined ? current.proPlus6MonthDiscountPercent : body.proPlus6MonthDiscountPercent,
+          twelveMonthDiscountPercent: body.proPlus12MonthDiscountPercent === undefined ? current.proPlus12MonthDiscountPercent : body.proPlus12MonthDiscountPercent,
+        };
+        type PlanSettingsInput = {
+          monthlyPrice: unknown;
+          sixMonthDiscountPercent: unknown;
+          twelveMonthDiscountPercent: unknown;
+        };
+        type ValidPlanSettings = {
+          monthlyPrice: number;
+          sixMonthDiscountPercent: number;
+          twelveMonthDiscountPercent: number;
+        };
+        const validSettings = (settings: PlanSettingsInput): settings is ValidPlanSettings =>
+          typeof settings.monthlyPrice === "number" && Number.isSafeInteger(settings.monthlyPrice) && settings.monthlyPrice >= 1 && settings.monthlyPrice <= 100_000_000 &&
+          typeof settings.sixMonthDiscountPercent === "number" && Number.isSafeInteger(settings.sixMonthDiscountPercent) && settings.sixMonthDiscountPercent >= 0 && settings.sixMonthDiscountPercent <= 90 &&
+          typeof settings.twelveMonthDiscountPercent === "number" && Number.isSafeInteger(settings.twelveMonthDiscountPercent) && settings.twelveMonthDiscountPercent >= 0 && settings.twelveMonthDiscountPercent <= 90;
+
+        const validProSettings = updatePro && validSettings(proSettings) ? proSettings : null;
+        const validProPlusSettings = updateProPlus && validSettings(proPlusSettings) ? proPlusSettings : null;
+        if ((updatePro && !validProSettings) || (updateProPlus && !validProPlusSettings)) {
+          return nativeAdminJson({ error: "Tarif ou réduction invalide." }, 400);
+        }
+        if (validProSettings) {
+          await setSubscriptionPlanSettings("pro", validProSettings.monthlyPrice, validProSettings.sixMonthDiscountPercent, validProSettings.twelveMonthDiscountPercent);
+        }
+        if (validProPlusSettings) {
+          await setSubscriptionPlanSettings("pro_plus", validProPlusSettings.monthlyPrice, validProPlusSettings.sixMonthDiscountPercent, validProPlusSettings.twelveMonthDiscountPercent);
+        }
+        pathsToRevalidate.add("/");
         pathsToRevalidate.add("/espace/abonnement");
         changed = true;
       }

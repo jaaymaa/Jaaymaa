@@ -8,6 +8,10 @@ struct SettingsContent: View {
     @State private var maintenanceEnabled: Bool
     @State private var proPriceText: String
     @State private var proPlusPriceText: String
+    @State private var pro6MonthDiscountText: String
+    @State private var pro12MonthDiscountText: String
+    @State private var proPlus6MonthDiscountText: String
+    @State private var proPlus12MonthDiscountText: String
     @State private var message: String?
     @State private var saving = false
     @State private var checkingGateway = false
@@ -25,6 +29,10 @@ struct SettingsContent: View {
         _maintenanceEnabled = State(initialValue: value.maintenanceEnabled)
         _proPriceText = State(initialValue: String(value.proPriceXof))
         _proPlusPriceText = State(initialValue: String(value.proPlusPriceXof))
+        _pro6MonthDiscountText = State(initialValue: String(value.pro6MonthDiscountPercent ?? 0))
+        _pro12MonthDiscountText = State(initialValue: String(value.pro12MonthDiscountPercent ?? 0))
+        _proPlus6MonthDiscountText = State(initialValue: String(value.proPlus6MonthDiscountPercent ?? 0))
+        _proPlus12MonthDiscountText = State(initialValue: String(value.proPlus12MonthDiscountPercent ?? 0))
     }
 
     var body: some View {
@@ -135,12 +143,55 @@ struct SettingsContent: View {
                 .background(Color.white.opacity(0.72), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
                 .tint(JaaymaStyle.hibiscus)
 
+            Text("Réductions longue durée · 0 % désactive l’offre")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(JaaymaStyle.muted)
+            HStack(spacing: 8) {
+                TextField("Pro · 6 mois %", text: $pro6MonthDiscountText)
+                    .keyboardType(.numberPad)
+                    .padding(13)
+                    .background(Color.white.opacity(0.72), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                    .tint(JaaymaStyle.hibiscus)
+                TextField("Pro · 12 mois %", text: $pro12MonthDiscountText)
+                    .keyboardType(.numberPad)
+                    .padding(13)
+                    .background(Color.white.opacity(0.72), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                    .tint(JaaymaStyle.hibiscus)
+            }
+            HStack(spacing: 8) {
+                TextField("Pro+ · 6 mois %", text: $proPlus6MonthDiscountText)
+                    .keyboardType(.numberPad)
+                    .padding(13)
+                    .background(Color.white.opacity(0.72), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                    .tint(JaaymaStyle.hibiscus)
+                TextField("Pro+ · 12 mois %", text: $proPlus12MonthDiscountText)
+                    .keyboardType(.numberPad)
+                    .padding(13)
+                    .background(Color.white.opacity(0.72), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                    .tint(JaaymaStyle.hibiscus)
+            }
+
             Button {
-                guard let pro = Int(proPriceText), let proPlus = Int(proPlusPriceText) else {
-                    message = "Saisis des montants entiers en FCFA."
+                guard
+                    let pro = Int(proPriceText), let proPlus = Int(proPlusPriceText),
+                    let pro6 = Int(pro6MonthDiscountText), let pro12 = Int(pro12MonthDiscountText),
+                    let proPlus6 = Int(proPlus6MonthDiscountText), let proPlus12 = Int(proPlus12MonthDiscountText)
+                else {
+                    message = "Saisis des montants et pourcentages entiers."
                     return
                 }
-                save(["proPriceXof": pro, "proPlusPriceXof": proPlus])
+                guard [pro6, pro12, proPlus6, proPlus12].allSatisfy({ (0...90).contains($0) }) else {
+                    message = "Les réductions doivent être comprises entre 0 et 90 %."
+                    return
+                }
+                save([
+                    "proPriceXof": pro,
+                    "proPlusPriceXof": proPlus,
+                    "pro6MonthDiscountPercent": pro6,
+                    "pro12MonthDiscountPercent": pro12,
+                    "proPlus6MonthDiscountPercent": proPlus6,
+                    "proPlus12MonthDiscountPercent": proPlus12,
+                ])
             } label: {
                 HStack(spacing: 9) {
                     if saving { JaaymaLoader(variant: .miniInk, size: 26) }

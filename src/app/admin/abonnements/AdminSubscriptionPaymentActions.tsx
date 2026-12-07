@@ -14,12 +14,14 @@ export default function AdminSubscriptionPaymentActions({
   paymentId,
   shopName,
   plan,
+  durationMonths,
   amountLabel,
   status,
 }: {
   paymentId: string;
   shopName: string;
   plan: "pro" | "pro_plus";
+  durationMonths: 1 | 6 | 12;
   amountLabel: string;
   status: "pending" | "paid" | "failed" | "expired";
 }) {
@@ -44,13 +46,13 @@ export default function AdminSubscriptionPaymentActions({
     setDoneMessage(null);
     const res =
       action === "confirm"
-        ? await confirmSubscriptionPaymentAction(paymentId, 30)
+        ? await confirmSubscriptionPaymentAction(paymentId)
         : await rejectSubscriptionPaymentAction(paymentId);
 
     if ("error" in res && res.error) {
       setError(res.error);
     } else {
-      setDoneMessage(action === "confirm" ? "Paiement validé (30j)." : "Paiement rejeté.");
+      setDoneMessage(action === "confirm" ? `Paiement validé (${durationMonths} mois).` : "Paiement rejeté.");
       router.refresh();
     }
     setLoading(false);
@@ -68,7 +70,7 @@ export default function AdminSubscriptionPaymentActions({
           className="inline-flex min-h-8 items-center gap-1 rounded-full border-2 border-ink bg-sun px-3 py-1 text-[11px] font-black text-ink shadow-[2px_2px_0_#0F1E3D] transition-transform hover:-translate-y-0.5 disabled:opacity-60"
         >
           {loading ? <JaaymaLoader variant="mini-ink" size={18} /> : <Check size={12} />}
-          Valider (30j)
+          Valider ({durationMonths} mois)
         </button>
         {status === "pending" && (
           <button
@@ -93,7 +95,7 @@ export default function AdminSubscriptionPaymentActions({
         title={confirmMode === "confirm" ? "Confirmer ce paiement ?" : "Rejeter ce paiement ?"}
         description={
           confirmMode === "confirm"
-            ? `Activer le plan ${planLabel} pour "${shopName}" pendant 30 jours (${amountLabel}) ?`
+            ? `Activer le plan ${planLabel} pour "${shopName}" pendant ${durationMonths} mois (${amountLabel}) ?`
             : `Marquer la tentative de paiement de "${shopName}" (${amountLabel}) comme échouée ?`
         }
         confirmLabel={confirmMode === "confirm" ? "Oui, valider et activer" : "Oui, rejeter"}

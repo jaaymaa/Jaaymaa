@@ -10,10 +10,12 @@ export function SubscriptionPaymentButtons({
   price,
   isRenewal = false,
   plan = "pro",
+  durationMonths = 1,
 }: {
   price: string | null;
   isRenewal?: boolean;
   plan?: "pro" | "pro_plus";
+  durationMonths?: 1 | 6 | 12;
 }) {
   const [pendingMethod, setPendingMethod] = useState<"wave" | "orange_money" | null>(null);
   const submissionStarted = useRef(false);
@@ -47,6 +49,7 @@ export function SubscriptionPaymentButtons({
           >
             <input type="hidden" name="method" value={method} />
             <input type="hidden" name="plan" value={plan} />
+            <input type="hidden" name="durationMonths" value={durationMonths} />
             <button
               type="submit"
               disabled={isPending || !price}
@@ -79,7 +82,7 @@ export function SubscriptionPaymentButtons({
                   ? <>
                       <span className="text-[8px] font-semibold text-[#5B5640] sm:text-[10px]">{actionLabel}</span>
                       <span className="text-xs font-black sm:text-sm">{label}</span>
-                      <span className="text-[10px] font-bold sm:text-xs">{price} F</span>
+                      <span className="text-[10px] font-bold sm:text-xs">{price}</span>
                     </>
                   : "Prix indisponible"}
               </span>

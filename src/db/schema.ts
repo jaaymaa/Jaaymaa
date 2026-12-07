@@ -203,6 +203,8 @@ export const subscriptionPayments = sqliteTable(
     currency: text("currency").notNull().default("XOF"),
     method: text("method").notNull(), // "wave" | "orange_money"
     plan: text("plan").notNull().default("pro"), // "pro" | "pro_plus"
+    durationMonths: integer("duration_months").notNull().default(1),
+    discountPercent: integer("discount_percent").notNull().default(0),
     status: text("status").notNull().default("pending"), // "pending" | "paid" | "failed" | "expired"
     paidAt: integer("paid_at", { mode: "timestamp" }),
     createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
@@ -222,6 +224,10 @@ export const platformSettings = sqliteTable("platform_settings", {
   maintenanceEnabled: integer("maintenance_enabled", { mode: "boolean" }).notNull().default(false),
   proPriceXof: integer("pro_price_xof").notNull().default(1000),
   proPlusPriceXof: integer("pro_plus_price_xof").notNull().default(10000),
+  pro6MonthDiscountPercent: integer("pro_6_month_discount_percent").notNull().default(0),
+  pro12MonthDiscountPercent: integer("pro_12_month_discount_percent").notNull().default(0),
+  proPlus6MonthDiscountPercent: integer("pro_plus_6_month_discount_percent").notNull().default(0),
+  proPlus12MonthDiscountPercent: integer("pro_plus_12_month_discount_percent").notNull().default(0),
   updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
 });
 

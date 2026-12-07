@@ -13,6 +13,10 @@ export interface CachedPublicFeatures {
 export interface CachedSubscriptionPrices {
   proPriceXof: number;
   proPlusPriceXof: number;
+  pro6MonthDiscountPercent: number;
+  pro12MonthDiscountPercent: number;
+  proPlus6MonthDiscountPercent: number;
+  proPlus12MonthDiscountPercent: number;
   expiresAt: number;
 }
 

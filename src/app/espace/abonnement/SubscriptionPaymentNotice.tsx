@@ -10,15 +10,18 @@ export function SubscriptionPaymentNotice({
   paymentId,
   initialStatus,
   initialPlan,
+  initialDurationMonths,
   returnedCancelled,
 }: {
   paymentId: string;
   initialStatus: PaymentStatus | null;
   initialPlan: "pro" | "pro_plus";
+  initialDurationMonths: 1 | 6 | 12;
   returnedCancelled: boolean;
 }) {
   const [status, setStatus] = useState<PaymentStatus | null>(initialStatus);
   const [plan, setPlan] = useState(initialPlan);
+  const [durationMonths, setDurationMonths] = useState(initialDurationMonths);
   const [timedOut, setTimedOut] = useState(false);
   const [checking, setChecking] = useState(false);
   const [verificationError, setVerificationError] = useState(false);
@@ -37,6 +40,7 @@ export function SubscriptionPaymentNotice({
       if (payment) {
         setStatus(payment.status);
         setPlan(payment.plan);
+        setDurationMonths(payment.durationMonths);
         if (payment.status === "paid") {
           router.refresh();
           return;
@@ -69,6 +73,7 @@ export function SubscriptionPaymentNotice({
       }
       setStatus(payment.status);
       setPlan(payment.plan);
+      setDurationMonths(payment.durationMonths);
       setTimedOut(false);
       if (payment.status === "pending") setPollGeneration((generation) => generation + 1);
       if (payment.status === "paid") router.refresh();
@@ -79,7 +84,7 @@ export function SubscriptionPaymentNotice({
 
   const planLabel = plan === "pro_plus" ? "Pro+" : "Pro";
   const copy = status === "paid"
-    ? { title: "Paiement confirmé", body: `Votre boutique vient de passer au plan ${planLabel}. Actualisation de votre espace…`, color: "#0E7C66" }
+    ? { title: "Paiement confirmé", body: `Votre boutique vient de passer au plan ${planLabel} pour ${durationMonths} mois. Actualisation de votre espace…`, color: "#0E7C66" }
     : status === "failed"
       ? { title: "Paiement non abouti", body: "Wave ou Orange Money n’a pas confirmé le paiement. Vérifiez votre solde avant de réessayer.", color: "#C8265A" }
       : status === "expired"

@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { getEffectivePlan, getProDaysRemaining, getProUrgency } from "@/lib/plans";
 import { getSubscriptionPrices, getSubscriptionPayment } from "@/services/subscription.service";
 import { SubscriptionPaymentNotice } from "./SubscriptionPaymentNotice";
-import { SubscriptionPaymentButtons } from "./SubscriptionPaymentButtons";
+import { SubscriptionOfferSelector } from "./SubscriptionOfferSelector";
+import type { SubscriptionPricing } from "@/lib/subscription-pricing";
 
 export const metadata = {
   title: "Mon Abonnement - Espace Vendeur",
@@ -25,10 +26,16 @@ export default async function AbonnementPage({
     ? await getSubscriptionPayment(paymentId, sellerContext.sellerId).catch(() => null)
     : null;
   const priceData = await getSubscriptionPrices().catch(() => null);
-  const formattedProPrice = priceData ? new Intl.NumberFormat("fr-FR").format(priceData.proPriceXof) : "1 000";
-  const formattedProPlusPrice = priceData
-    ? new Intl.NumberFormat("fr-FR").format(priceData.proPlusPriceXof)
-    : "10 000";
+  const pricing: SubscriptionPricing = priceData ?? {
+    proPriceXof: 1000,
+    proPlusPriceXof: 10000,
+    pro6MonthDiscountPercent: 0,
+    pro12MonthDiscountPercent: 0,
+    proPlus6MonthDiscountPercent: 0,
+    proPlus12MonthDiscountPercent: 0,
+  };
+  const formattedProPrice = new Intl.NumberFormat("fr-FR").format(pricing.proPriceXof);
+  const formattedProPlusPrice = new Intl.NumberFormat("fr-FR").format(pricing.proPlusPriceXof);
 
   const effectivePlan = getEffectivePlan(shop.plan, shop.planExpiresAt);
   const isPro = effectivePlan === "pro";
@@ -37,7 +44,9 @@ export default async function AbonnementPage({
 
   const daysRemaining = getProDaysRemaining(shop.plan, shop.planExpiresAt);
   // Les abonnements Pro+ annuels déjà accordés gardent leur échéance historique.
-  const proPlusStatusPeriodDays = daysRemaining !== null && daysRemaining > 30 ? 365 : 30;
+  const subscriptionStatusPeriodDays = daysRemaining !== null && daysRemaining > 250
+    ? 365
+    : daysRemaining !== null && daysRemaining > 80 ? 180 : 30;
   const urgency = getProUrgency(shop.plan, shop.planExpiresAt);
 
   // Format expiry date for display (Senegal TZ)
@@ -181,7 +190,7 @@ export default async function AbonnementPage({
                 className="w-2.5 h-2.5 rounded-full shrink-0"
                 style={{ backgroundColor: uConfig.dotColor }}
               />
-              <p className="font-bricolage text-[13px] font-black text-ink sm:text-[15px]">Statut Pro (30j)</p>
+              <p className="font-bricolage text-[13px] font-black text-ink sm:text-[15px]">Statut Pro</p>
             </div>
             <span
               className="text-[10px] font-black px-2.5 py-1 rounded-full border border-ink/20"
@@ -198,13 +207,13 @@ export default async function AbonnementPage({
               role="progressbar"
               aria-label="Jours restants"
               aria-valuemin={0}
-              aria-valuemax={30}
-              aria-valuenow={Math.min(daysRemaining, 30)}
+              aria-valuemax={subscriptionStatusPeriodDays}
+              aria-valuenow={Math.min(daysRemaining, subscriptionStatusPeriodDays)}
             >
               <div
                 className="h-full rounded-full transition-[width] duration-500"
                 style={{
-                  width: `${Math.min(100, (daysRemaining / 30) * 100)}%`,
+                  width: `${Math.min(100, (daysRemaining / subscriptionStatusPeriodDays) * 100)}%`,
                   backgroundColor: uConfig.progressColor,
                 }}
               />
@@ -238,25 +247,25 @@ export default async function AbonnementPage({
         <div className="space-y-2.5 border-t border-ink/15 pt-3 sm:space-y-3 sm:pt-4">
           <div className="rounded-2xl border-[2.5px] border-ink bg-[#FBF1D6] p-3 text-center shadow-[3px_3px_0_#151D3B] sm:p-3.5 sm:shadow-[4px_4px_0_#151D3B]">
             <p className="text-xs font-black uppercase tracking-[0.12em] text-ink">
-              Prolonger mon Pro (30 jours)
+              Choisir la durée de prolongation
             </p>
             <p className="mx-auto mt-1 max-w-sm text-xs font-medium text-[#5B647A]">
               {daysRemaining !== null && daysRemaining > 0
-                ? "Ajoutez 30 jours à votre échéance actuelle. Aucun jour n'est perdu."
+                ? "La durée choisie s’ajoutera à votre échéance actuelle. Aucun jour déjà payé n’est perdu."
                 : "Renouvelez pour réactiver votre accès Pro immédiatement."}
             </p>
           </div>
-          <SubscriptionPaymentButtons price={formattedProPrice} isRenewal plan="pro" />
+          <SubscriptionOfferSelector pricing={pricing} isRenewal plan="pro" />
         </div>
       ) : !isProPlus ? (
         <div className="space-y-2.5 border-t border-ink/15 pt-3 sm:space-y-3 sm:pt-4">
-          <SubscriptionPaymentButtons price={formattedProPrice} plan="pro" />
+          <SubscriptionOfferSelector pricing={pricing} plan="pro" />
           <p className="flex items-center justify-center gap-1.5 text-center text-xs font-medium text-[#5B5640]">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <rect x="3" y="11" width="18" height="10" rx="2" />
               <path d="M7 11V7a5 5 0 0 1 10 0v4" />
             </svg>
-            Paiement sécurisé · 30 jours de Pro
+            Paiement sécurisé · durée au choix
           </p>
         </div>
       ) : (
@@ -328,7 +337,7 @@ export default async function AbonnementPage({
         </li>
         <li className="flex items-start gap-2.5 font-bold text-[13px] sm:text-sm">
           <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#FFC83D] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
-          Paiement mensuel · Accès valable 30 jours
+          Paiement unique · durée selon l’offre choisie
         </li>
       </ul>
 
@@ -358,13 +367,13 @@ export default async function AbonnementPage({
               role="progressbar"
               aria-label="Jours restants"
               aria-valuemin={0}
-              aria-valuemax={proPlusStatusPeriodDays}
-              aria-valuenow={Math.min(daysRemaining, proPlusStatusPeriodDays)}
+              aria-valuemax={subscriptionStatusPeriodDays}
+              aria-valuenow={Math.min(daysRemaining, subscriptionStatusPeriodDays)}
             >
               <div
                 className="h-full rounded-full transition-[width] duration-500"
                 style={{
-                  width: `${Math.min(100, (daysRemaining / proPlusStatusPeriodDays) * 100)}%`,
+                  width: `${Math.min(100, (daysRemaining / subscriptionStatusPeriodDays) * 100)}%`,
                   backgroundColor: uConfig.progressColor,
                 }}
               />
@@ -398,37 +407,37 @@ export default async function AbonnementPage({
         <div className="space-y-2.5 border-t border-ink/15 pt-3 sm:space-y-3 sm:pt-4">
           <div className="rounded-2xl border-[2.5px] border-ink bg-[#FBF1D6] p-3 text-center shadow-[3px_3px_0_#151D3B] sm:p-3.5 sm:shadow-[4px_4px_0_#151D3B]">
             <p className="text-xs font-black uppercase tracking-[0.12em] text-ink">
-              Prolonger mon Pro+ (1 mois)
+              Choisir la durée de prolongation Pro+
             </p>
             <p className="mx-auto mt-1 max-w-sm text-xs font-medium text-[#5B647A]">
               {daysRemaining !== null && daysRemaining > 0
-                ? "Ajoutez 30 jours à votre échéance actuelle. Aucun jour n'est perdu."
-                : "Renouvelez pour 30 jours supplémentaires."}
+                ? "La durée choisie s’ajoutera à votre échéance actuelle. Aucun jour déjà payé n’est perdu."
+                : "Renouvelez pour la durée choisie."}
             </p>
           </div>
-          <SubscriptionPaymentButtons price={formattedProPlusPrice} isRenewal plan="pro_plus" />
+          <SubscriptionOfferSelector pricing={pricing} isRenewal plan="pro_plus" />
         </div>
       ) : isPro ? (
         <div className="space-y-2.5 border-t border-ink/15 pt-3 sm:space-y-3 sm:pt-4">
           <div className="rounded-2xl border-[2.5px] border-ink bg-[#FBF1D6] p-3 text-center shadow-[3px_3px_0_#151D3B] sm:p-3.5 sm:shadow-[4px_4px_0_#151D3B]">
             <p className="text-xs font-black uppercase tracking-[0.12em] text-ink">
-              Passer à la formule Pro+ (1 mois)
+              Passer à la formule Pro+
             </p>
             <p className="mx-auto mt-1 max-w-sm text-xs font-medium text-[#5B647A]">
-              Débloquez 150 produits, jusqu'à 5 photos par produit et 1 vidéo pendant 30 jours. Vos jours Pro restants sont conservés.
+              Débloquez 150 produits, jusqu'à 5 photos par produit et 1 vidéo. Vos jours Pro restants sont conservés avant la durée Pro+ choisie.
             </p>
           </div>
-          <SubscriptionPaymentButtons price={formattedProPlusPrice} plan="pro_plus" />
+          <SubscriptionOfferSelector pricing={pricing} plan="pro_plus" />
         </div>
       ) : (
         <div className="space-y-2.5 border-t border-ink/15 pt-3 sm:space-y-3 sm:pt-4">
-          <SubscriptionPaymentButtons price={formattedProPlusPrice} plan="pro_plus" />
+          <SubscriptionOfferSelector pricing={pricing} plan="pro_plus" />
           <p className="flex items-center justify-center gap-1.5 text-center text-xs font-medium text-[#5B5640]">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <rect x="3" y="11" width="18" height="10" rx="2" />
               <path d="M7 11V7a5 5 0 0 1 10 0v4" />
             </svg>
-            Paiement mensuel · Valable 30 jours
+            Paiement unique · durée selon l’offre choisie
           </p>
         </div>
       )}
@@ -457,6 +466,7 @@ export default async function AbonnementPage({
           paymentId={paymentId}
           initialStatus={payment.status}
           initialPlan={payment.plan}
+          initialDurationMonths={payment.durationMonths}
           returnedCancelled={params.retour === "annule"}
         />
       )}

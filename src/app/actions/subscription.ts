@@ -19,6 +19,8 @@ export async function startProSubscriptionPayment(formData: FormData): Promise<n
 
   const rawPlan = formData.get("plan");
   const plan = rawPlan === "pro_plus" ? "pro_plus" : "pro";
+  const rawDuration = formData.get("durationMonths");
+  const durationMonths = rawDuration === "6" ? 6 : rawDuration === "12" ? 12 : 1;
 
   let payment: Awaited<ReturnType<typeof createSubscriptionPaymentIntent>>;
   try {
@@ -26,7 +28,8 @@ export async function startProSubscriptionPayment(formData: FormData): Promise<n
       sellerContext.shop.id,
       method,
       plan,
-      sellerContext.sellerId
+      sellerContext.sellerId,
+      durationMonths
     );
   } catch {
     redirect("/espace/abonnement?erreur=paiement");

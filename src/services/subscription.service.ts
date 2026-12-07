@@ -3,10 +3,16 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { eq, and, desc, count, sql, like, or, inArray } from "drizzle-orm";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getDb, subscriptionPayments, platformSettings, shops, users, type AppDb } from "@/db";
-import { adminUpdateShopPlan } from "./admin.service";
+import { adminUpdateShopPlanForMonths } from "./admin.service";
 import { platformSettingsCache } from "@/lib/settings-cache";
 import { normalizePhone } from "@/lib/phone";
 import { getRequestOrigin } from "@/lib/site-url";
+import {
+  getSubscriptionOffer,
+  type SubscriptionDurationMonths,
+  type SubscriptionPlan,
+  type SubscriptionPricing,
+} from "@/lib/subscription-pricing";
 
 const UNITECHPAY_API_URL = "https://api.unitech.sn/api.php";
 const UNITECHPAY_TRANSACTION_API_URLS = ["https://api.unitech.sn/api", UNITECHPAY_API_URL] as const;
@@ -45,16 +51,17 @@ type UnitechPayTransaction = {
 let webhookConfigured = false;
 let webhookConfiguration: Promise<void> | null = null;
 
-export async function getSubscriptionPrices(customDb?: AppDb): Promise<{
-  proPriceXof: number;
-  proPlusPriceXof: number;
-}> {
+export async function getSubscriptionPrices(customDb?: AppDb): Promise<SubscriptionPricing> {
   if (!customDb) {
     const cached = platformSettingsCache.getPrices();
     if (cached) {
       return {
         proPriceXof: cached.proPriceXof,
         proPlusPriceXof: cached.proPlusPriceXof,
+        pro6MonthDiscountPercent: cached.pro6MonthDiscountPercent,
+        pro12MonthDiscountPercent: cached.pro12MonthDiscountPercent,
+        proPlus6MonthDiscountPercent: cached.proPlus6MonthDiscountPercent,
+        proPlus12MonthDiscountPercent: cached.proPlus12MonthDiscountPercent,
       };
     }
   }
@@ -64,6 +71,10 @@ export async function getSubscriptionPrices(customDb?: AppDb): Promise<{
     .select({
       proPriceXof: platformSettings.proPriceXof,
       proPlusPriceXof: platformSettings.proPlusPriceXof,
+      pro6MonthDiscountPercent: platformSettings.pro6MonthDiscountPercent,
+      pro12MonthDiscountPercent: platformSettings.pro12MonthDiscountPercent,
+      proPlus6MonthDiscountPercent: platformSettings.proPlus6MonthDiscountPercent,
+      proPlus12MonthDiscountPercent: platformSettings.proPlus12MonthDiscountPercent,
     })
     .from(platformSettings)
     .where(eq(platformSettings.id, "global"))
@@ -72,6 +83,10 @@ export async function getSubscriptionPrices(customDb?: AppDb): Promise<{
   const prices = {
     proPriceXof: settings?.proPriceXof ?? 1000,
     proPlusPriceXof: settings?.proPlusPriceXof ?? 10000,
+    pro6MonthDiscountPercent: settings?.pro6MonthDiscountPercent ?? 0,
+    pro12MonthDiscountPercent: settings?.pro12MonthDiscountPercent ?? 0,
+    proPlus6MonthDiscountPercent: settings?.proPlus6MonthDiscountPercent ?? 0,
+    proPlus12MonthDiscountPercent: settings?.proPlus12MonthDiscountPercent ?? 0,
   };
 
   if (!customDb) {
@@ -84,8 +99,9 @@ export async function getSubscriptionPrices(customDb?: AppDb): Promise<{
 export async function createSubscriptionPaymentIntent(
   shopId: string,
   method: "wave" | "orange_money",
-  plan: "pro" | "pro_plus",
+  plan: SubscriptionPlan,
   sellerId: string,
+  durationMonths: number = 1,
   customDb?: AppDb
 ): Promise<{
   id: string;
@@ -117,7 +133,9 @@ export async function createSubscriptionPaymentIntent(
   }
 
   const prices = await getSubscriptionPrices(db);
-  const amount = plan === "pro_plus" ? prices.proPlusPriceXof : prices.proPriceXof;
+  const offer = getSubscriptionOffer(plan, durationMonths, prices);
+  if (!offer) throw new Error("Cette durée d’abonnement n’est pas disponible.");
+  const amount = offer.amount;
 
   const id = ulid();
   const refCode = Buffer.from(randomBytes(8)).toString("hex").toUpperCase();
@@ -133,6 +151,8 @@ export async function createSubscriptionPaymentIntent(
     currency: "XOF",
     method,
     plan,
+    durationMonths: offer.durationMonths,
+    discountPercent: offer.discountPercent,
     status: "pending",
     createdAt: now,
     updatedAt: now,
@@ -299,7 +319,7 @@ export async function handleUnitechPayWebhook(input: unknown, headerSignature?: 
   }
 
   if (event.event === "payment_completed") {
-    const result = await confirmSubscriptionPayment(payment.id, 30);
+    const result = await confirmSubscriptionPayment(payment.id);
     return { received: true, processed: result.processed };
   }
 
@@ -321,6 +341,8 @@ export async function getSubscriptionPayment(
   status: "pending" | "paid" | "failed" | "expired";
   plan: "pro" | "pro_plus";
   amount: number;
+  durationMonths: SubscriptionDurationMonths;
+  discountPercent: number;
   currency: string;
   method: "wave" | "orange_money";
   createdAt: string;
@@ -345,6 +367,10 @@ export async function getSubscriptionPayment(
     status: result.payment.status as "pending" | "paid" | "failed" | "expired",
     plan: result.payment.plan === "pro_plus" ? "pro_plus" : "pro",
     amount: result.payment.amount,
+    durationMonths: result.payment.durationMonths === 6 || result.payment.durationMonths === 12
+      ? result.payment.durationMonths
+      : 1,
+    discountPercent: result.payment.discountPercent ?? 0,
     currency: result.payment.currency,
     method: result.payment.method as "wave" | "orange_money",
     createdAt: result.payment.createdAt.toISOString(),
@@ -382,7 +408,7 @@ export async function reconcileSubscriptionPayment(
   }
 
   if (providerTransaction.status === "paid") {
-    await confirmSubscriptionPayment(paymentId, 30, db);
+    await confirmSubscriptionPayment(paymentId, db);
   } else if (providerTransaction.status === "failed" || providerTransaction.status === "expired") {
     await db
       .update(subscriptionPayments)
@@ -473,6 +499,8 @@ export async function listAdminSubscriptionPayments(
         currency: payment.currency,
         method: payment.method as "wave" | "orange_money",
         plan: payment.plan as "pro" | "pro_plus",
+        durationMonths: (payment.durationMonths === 6 || payment.durationMonths === 12 ? payment.durationMonths : 1) as SubscriptionDurationMonths,
+        discountPercent: payment.discountPercent ?? 0,
         status: payment.status as "pending" | "paid" | "failed" | "expired",
         paidAt: payment.paidAt ? payment.paidAt.toISOString() : null,
         createdAt: payment.createdAt.toISOString(),
@@ -495,7 +523,6 @@ export async function listAdminSubscriptionPayments(
 
 export async function confirmSubscriptionPayment(
   paymentId: string,
-  durationDays = 30,
   customDb?: AppDb
 ) {
   const db = customDb || (await getDb());
@@ -516,7 +543,7 @@ export async function confirmSubscriptionPayment(
       paymentId,
       shopId: payment.shopId,
       plan: payment.plan === "pro_plus" ? "pro_plus" : "pro",
-      durationDays,
+      durationMonths: payment.durationMonths === 6 || payment.durationMonths === 12 ? payment.durationMonths : 1,
     };
   }
 
@@ -545,14 +572,17 @@ export async function confirmSubscriptionPayment(
         paymentId,
         shopId: payment.shopId,
         plan: payment.plan === "pro_plus" ? "pro_plus" : "pro",
-        durationDays,
+        durationMonths: payment.durationMonths === 6 || payment.durationMonths === 12 ? payment.durationMonths : 1,
       };
     }
     throw new Error("Le paiement a changé d’état. Actualisez puis réessayez.");
   }
 
   const targetPlan = payment.plan === "pro_plus" ? "pro_plus" : "pro";
-  await adminUpdateShopPlan(payment.shopId, targetPlan, durationDays, customDb);
+  const durationMonths: SubscriptionDurationMonths = payment.durationMonths === 6 || payment.durationMonths === 12
+    ? payment.durationMonths
+    : 1;
+  await adminUpdateShopPlanForMonths(payment.shopId, targetPlan, durationMonths, customDb);
 
   return {
     success: true,
@@ -560,7 +590,7 @@ export async function confirmSubscriptionPayment(
     paymentId,
     shopId: payment.shopId,
     plan: targetPlan,
-    durationDays,
+    durationMonths,
   };
 }
 
