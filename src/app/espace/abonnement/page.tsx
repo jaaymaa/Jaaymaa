@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getEffectivePlan, getProDaysRemaining, getProUrgency } from "@/lib/plans";
 import { getSubscriptionPrices, getSubscriptionPayment } from "@/services/subscription.service";
 import { SubscriptionPaymentNotice } from "./SubscriptionPaymentNotice";
-import { SubscriptionOfferSelector } from "./SubscriptionOfferSelector";
+import { SubscriptionPurchaseDialog } from "./SubscriptionPurchaseDialog";
 import type { SubscriptionPricing } from "@/lib/subscription-pricing";
 
 export const metadata = {
@@ -100,7 +100,7 @@ export default async function AbonnementPage({
   // 1. CARTE GRATUIT
   const GratuitCard = () => (
     <div
-      className={`relative flex items-center overflow-hidden rounded-[1.5rem] border-[2.5px] border-ink p-6 shadow-[4px_4px_0_#0F1E3D] transition-opacity sm:rounded-[2rem] sm:shadow-[5px_5px_0_#0F1E3D] md:rounded-[28px] md:border-[2.5px] md:shadow-[6px_6px_0_#0F1E3D] ${
+      className={`relative flex items-center overflow-hidden rounded-[1.5rem] border-[2.5px] border-ink p-6 shadow-[4px_4px_0_#0F1E3D] transition-opacity sm:rounded-[2rem] sm:shadow-[5px_5px_0_#0F1E3D] md:rounded-[22px] md:border-[2px] md:p-4 md:shadow-[4px_4px_0_#0F1E3D] ${
         isPaid ? "bg-[#FFFBF2]/90 opacity-75 md:opacity-90" : "bg-[#FFFBF2]"
       }`}
     >
@@ -111,14 +111,14 @@ export default async function AbonnementPage({
           </span>
         </div>
       )}
-      <div className="w-16 h-16 rounded-full border-[2.5px] border-ink flex items-center justify-center bg-white mr-4 shrink-0">
+      <div className="mr-4 flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-[2.5px] border-ink bg-white md:mr-3 md:h-12 md:w-12">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0F1E3D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
           <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
         </svg>
       </div>
       <div>
-        <h2 className="font-bricolage font-black text-ink text-2xl mb-1">Gratuit</h2>
-        <p className="font-bold text-ink/70 text-sm">Jusqu'à 10 produits, 1 photo par produit.</p>
+        <h2 className="mb-1 font-bricolage text-2xl font-black text-ink md:text-lg">Gratuit</h2>
+        <p className="text-sm font-bold text-ink/70 md:text-xs">Jusqu&apos;à 10 produits, 1 photo par produit.</p>
         {isPaid && (
           <p className="mt-1 text-xs font-medium text-[#3F4B69]">
             Votre boutique repassera automatiquement sur ce plan si vous ne renouvelez pas.
@@ -130,7 +130,10 @@ export default async function AbonnementPage({
 
   // 2. CARTE PRO (MENSUELLE)
   const ProCard = () => (
-    <div className="relative overflow-hidden rounded-[1.5rem] border-[2.5px] border-ink bg-[#FFC83D] p-4 text-ink shadow-[4px_4px_0_#0F1E3D] sm:rounded-[2rem] sm:p-6 sm:shadow-[5px_5px_0_#0F1E3D] md:rounded-[28px] md:border-[2.5px] md:shadow-[6px_6px_0_#0F1E3D]">
+    <div className="relative overflow-hidden rounded-[1.5rem] border-[2.5px] border-ink bg-[#FFC83D] p-4 pt-9 text-ink shadow-[4px_4px_0_#0F1E3D] sm:rounded-[2rem] sm:p-6 sm:pt-10 sm:shadow-[5px_5px_0_#0F1E3D] md:rounded-[28px] md:border-[2.5px] md:shadow-[6px_6px_0_#0F1E3D]">
+      <span className="absolute left-1/2 top-2 -translate-x-1/2 rounded-full border border-ink bg-ink px-3 py-1 text-[9px] font-black text-[#FFC83D] shadow-[2px_2px_0_#0F1E3D]">
+        Recommandé
+      </span>
       <div className="flex items-start justify-between gap-2.5 sm:gap-3 md:flex-col md:items-start">
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3 md:w-full">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-[2.5px] border-ink bg-[#FDF9F2] sm:h-16 sm:w-16">
@@ -244,29 +247,25 @@ export default async function AbonnementPage({
 
       {/* BOUTONS PAIEMENT OU PROLONGATION PRO */}
       {isPro ? (
-        <div className="space-y-2.5 border-t border-ink/15 pt-3 sm:space-y-3 sm:pt-4">
-          <div className="rounded-2xl border-[2.5px] border-ink bg-[#FBF1D6] p-3 text-center shadow-[3px_3px_0_#151D3B] sm:p-3.5 sm:shadow-[4px_4px_0_#151D3B]">
-            <p className="text-xs font-black uppercase tracking-[0.12em] text-ink">
-              Choisir la durée de prolongation
-            </p>
-            <p className="mx-auto mt-1 max-w-sm text-xs font-medium text-[#5B647A]">
-              {daysRemaining !== null && daysRemaining > 0
-                ? "La durée choisie s’ajoutera à votre échéance actuelle. Aucun jour déjà payé n’est perdu."
-                : "Renouvelez pour réactiver votre accès Pro immédiatement."}
-            </p>
-          </div>
-          <SubscriptionOfferSelector pricing={pricing} isRenewal plan="pro" />
+        <div className="border-t border-ink/15 pt-3 sm:pt-4">
+          <SubscriptionPurchaseDialog
+            plan="pro"
+            pricing={pricing}
+            isRenewal
+            buttonLabel="Prolonger Pro"
+            description={daysRemaining !== null && daysRemaining > 0
+              ? "La durée choisie s’ajoutera à votre échéance actuelle. Aucun jour déjà payé n’est perdu."
+              : "Renouvelez pour réactiver votre accès Pro immédiatement."}
+          />
         </div>
       ) : !isProPlus ? (
-        <div className="space-y-2.5 border-t border-ink/15 pt-3 sm:space-y-3 sm:pt-4">
-          <SubscriptionOfferSelector pricing={pricing} plan="pro" />
-          <p className="flex items-center justify-center gap-1.5 text-center text-xs font-medium text-[#5B5640]">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect x="3" y="11" width="18" height="10" rx="2" />
-              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-            </svg>
-            Paiement sécurisé · durée au choix
-          </p>
+        <div className="border-t border-ink/15 pt-3 sm:pt-4">
+          <SubscriptionPurchaseDialog
+            plan="pro"
+            pricing={pricing}
+            buttonLabel="Passer à Pro"
+            description="Choisis la durée, puis le moyen de paiement. L’accès est activé après confirmation."
+          />
         </div>
       ) : (
         <div className="border-t border-ink/15 pt-3 sm:pt-4">
@@ -297,6 +296,7 @@ export default async function AbonnementPage({
                 Mensuel
               </span>
             </div>
+            <p className="mt-0.5 text-xs font-medium text-[#5B647A]">Pour vendre au maximum</p>
             <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1 font-bold text-ink md:flex-nowrap">
               <span className="whitespace-nowrap text-lg sm:text-xl">{formattedProPlusPrice} F</span>
               <span className="text-[11px] font-medium text-[#5B5640] sm:text-xs">/ mois</span>
@@ -404,41 +404,37 @@ export default async function AbonnementPage({
 
       {/* BOUTONS PAIEMENT OU PROLONGATION PRO+ */}
       {isProPlus ? (
-        <div className="space-y-2.5 border-t border-ink/15 pt-3 sm:space-y-3 sm:pt-4">
-          <div className="rounded-2xl border-[2.5px] border-ink bg-[#FBF1D6] p-3 text-center shadow-[3px_3px_0_#151D3B] sm:p-3.5 sm:shadow-[4px_4px_0_#151D3B]">
-            <p className="text-xs font-black uppercase tracking-[0.12em] text-ink">
-              Choisir la durée de prolongation Pro+
-            </p>
-            <p className="mx-auto mt-1 max-w-sm text-xs font-medium text-[#5B647A]">
-              {daysRemaining !== null && daysRemaining > 0
-                ? "La durée choisie s’ajoutera à votre échéance actuelle. Aucun jour déjà payé n’est perdu."
-                : "Renouvelez pour la durée choisie."}
-            </p>
-          </div>
-          <SubscriptionOfferSelector pricing={pricing} isRenewal plan="pro_plus" />
+        <div className="border-t border-ink/15 pt-3 sm:pt-4">
+          <SubscriptionPurchaseDialog
+            plan="pro_plus"
+            pricing={pricing}
+            isRenewal
+            variant="secondary"
+            buttonLabel="Prolonger Pro+"
+            description={daysRemaining !== null && daysRemaining > 0
+              ? "La durée choisie s’ajoutera à votre échéance actuelle. Aucun jour déjà payé n’est perdu."
+              : "Renouvelez votre accès Pro+ pour la durée choisie."}
+          />
         </div>
       ) : isPro ? (
-        <div className="space-y-2.5 border-t border-ink/15 pt-3 sm:space-y-3 sm:pt-4">
-          <div className="rounded-2xl border-[2.5px] border-ink bg-[#FBF1D6] p-3 text-center shadow-[3px_3px_0_#151D3B] sm:p-3.5 sm:shadow-[4px_4px_0_#151D3B]">
-            <p className="text-xs font-black uppercase tracking-[0.12em] text-ink">
-              Passer à la formule Pro+
-            </p>
-            <p className="mx-auto mt-1 max-w-sm text-xs font-medium text-[#5B647A]">
-              Débloquez 150 produits, jusqu'à 5 photos par produit et 1 vidéo. Vos jours Pro restants sont conservés avant la durée Pro+ choisie.
-            </p>
-          </div>
-          <SubscriptionOfferSelector pricing={pricing} plan="pro_plus" />
+        <div className="border-t border-ink/15 pt-3 sm:pt-4">
+          <SubscriptionPurchaseDialog
+            plan="pro_plus"
+            pricing={pricing}
+            variant="secondary"
+            buttonLabel="Passer à Pro+"
+            description="Débloquez plus de produits, de photos et la mise en avant Explorer. Vos jours Pro restants sont conservés avant la durée Pro+ choisie."
+          />
         </div>
       ) : (
-        <div className="space-y-2.5 border-t border-ink/15 pt-3 sm:space-y-3 sm:pt-4">
-          <SubscriptionOfferSelector pricing={pricing} plan="pro_plus" />
-          <p className="flex items-center justify-center gap-1.5 text-center text-xs font-medium text-[#5B5640]">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect x="3" y="11" width="18" height="10" rx="2" />
-              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-            </svg>
-            Paiement unique · durée selon l’offre choisie
-          </p>
+        <div className="border-t border-ink/15 pt-3 sm:pt-4">
+          <SubscriptionPurchaseDialog
+            plan="pro_plus"
+            pricing={pricing}
+            variant="secondary"
+            buttonLabel="Passer à Pro+"
+            description="Choisis la durée, puis le moyen de paiement. L’accès est activé après confirmation."
+          />
         </div>
       )}
     </div>
@@ -471,30 +467,12 @@ export default async function AbonnementPage({
         />
       )}
 
-      <div
-        className="grid items-start gap-5 md:gap-6"
-        style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 420px), 1fr))" }}
-      >
-        {/* L'ordre s'adapte à l'abonnement du vendeur */}
-        {isProPlus ? (
-          <>
-            <ProPlusCard />
-            <ProCard />
-            <GratuitCard />
-          </>
-        ) : isPro ? (
-          <>
-            <ProCard />
-            <ProPlusCard />
-            <GratuitCard />
-          </>
-        ) : (
-          <>
-            <GratuitCard />
-            <ProCard />
-            <ProPlusCard />
-          </>
-        )}
+      <div className="space-y-5 md:space-y-6">
+        <GratuitCard />
+        <div className="grid items-stretch gap-5 md:grid-cols-2 md:gap-6">
+          <ProCard />
+          <ProPlusCard />
+        </div>
       </div>
     </div>
   );

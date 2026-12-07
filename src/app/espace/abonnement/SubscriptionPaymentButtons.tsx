@@ -8,12 +8,10 @@ import { startProSubscriptionPayment } from "@/app/actions/subscription";
 
 export function SubscriptionPaymentButtons({
   price,
-  isRenewal = false,
   plan = "pro",
   durationMonths = 1,
 }: {
   price: string | null;
-  isRenewal?: boolean;
   plan?: "pro" | "pro_plus";
   durationMonths?: 1 | 6 | 12;
 }) {
@@ -30,12 +28,9 @@ export function SubscriptionPaymentButtons({
     setPendingMethod(method);
   }
 
-  const actionLabel = isRenewal
-    ? "Prolonger avec"
-    : plan === "pro_plus" ? "Passer à Pro+ avec" : "Payer avec";
   const paymentMethods = [
     { method: "wave", label: "Wave", logo: "/payments/wave.png" },
-    { method: "orange_money", label: "Orange Money", logo: "/payments/orange-money.svg" },
+    { method: "orange_money", label: "Orange Money", logo: "/payments/orange-money-wordmark.svg" },
   ] as const;
 
   return (
@@ -53,38 +48,23 @@ export function SubscriptionPaymentButtons({
             <button
               type="submit"
               disabled={isPending || !price}
-              className="flex min-h-[68px] w-full items-center justify-center gap-1.5 rounded-full border-[2.5px] border-ink bg-[#FDF9F2] px-2 py-1.5 text-left text-ink shadow-[3px_4px_0_#151D3B] transition-all active:translate-y-0.5 active:shadow-[2px_3px_0_#151D3B] disabled:cursor-wait disabled:opacity-80 sm:min-h-[84px] sm:gap-2.5 sm:px-3 sm:py-2 sm:shadow-[4px_5px_0_#151D3B] md:min-h-[68px] md:rounded-xl md:border md:border-[#CBD5E1] md:bg-white md:shadow-sm md:hover:bg-[#F8FAFC]"
+              className="flex min-h-[88px] w-full flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#D9DDE7] bg-white px-2 py-2 text-center text-ink transition-colors hover:border-[#0F1E3D]/40 hover:shadow-sm active:translate-y-px disabled:cursor-wait disabled:opacity-80"
             >
               {pendingMethod === method ? (
-                <JaaymaLoader size={32} />
+                <JaaymaLoader size={24} />
               ) : price ? (
-                <span
-                  className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full sm:h-10 sm:w-10 ${
-                    method === "orange_money" ? "border border-[#E6DDC8] bg-white" : ""
-                  }`}
-                  aria-hidden="true"
-                >
-                  <Image
-                    src={logo}
-                    alt=""
-                    width={44}
-                    height={44}
-                    className="h-full w-full rounded-full object-contain"
-                  />
-                </span>
+                <Image
+                  src={logo}
+                  alt={label}
+                  width={method === "wave" ? 38 : 100}
+                  height={method === "wave" ? 38 : 28}
+                  className={method === "wave" ? "h-9 w-9 rounded-full object-contain" : "h-6 w-[88px] object-contain"}
+                />
               ) : null}
-              <span className="flex min-w-0 flex-col leading-tight">
+              <span className="text-[10px] font-black sm:text-xs">
                 {pendingMethod === method
                   ? "Création du paiement…"
-                  : isPending
-                  ? "Patientez…"
-                  : price
-                  ? <>
-                      <span className="text-[8px] font-semibold text-[#5B5640] sm:text-[10px]">{actionLabel}</span>
-                      <span className="text-xs font-black sm:text-sm">{label}</span>
-                      <span className="text-[10px] font-bold sm:text-xs">{price}</span>
-                    </>
-                  : "Prix indisponible"}
+                  : isPending ? "Patientez…" : price ?? "Prix indisponible"}
               </span>
             </button>
           </form>
