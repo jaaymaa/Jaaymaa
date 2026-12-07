@@ -1,6 +1,53 @@
 import type { ProductOption } from "@/types/schema";
+import { getImageUrl } from "@/lib/images";
 
 export const DEFAULT_PRODUCT_IMAGE_KEY = "__product_main__";
+
+export function getInitialProductOptionSelections(
+  options: ProductOption[],
+  firstImageUrl?: string | null,
+  firstImageKey?: string | null
+): Record<string, string> {
+  const initial: Record<string, string> = {};
+  for (const option of options) {
+    if (option.values[0]) initial[option.name] = option.values[0];
+  }
+
+  const photoOption = options.find((option) => option.imageByValue !== undefined);
+  if (!photoOption || (!firstImageUrl && !firstImageKey)) return initial;
+
+  const matchingValue = photoOption.values.find((value) => {
+    const imageKey = photoOption.imageByValue?.[value];
+    if (!imageKey) return false;
+    if (imageKey === DEFAULT_PRODUCT_IMAGE_KEY) return true;
+    if (firstImageKey && imageKey === firstImageKey) return true;
+    return Boolean(firstImageUrl && getImageUrl(imageKey) === firstImageUrl);
+  });
+
+  if (matchingValue) initial[photoOption.name] = matchingValue;
+  return initial;
+}
+
+export function getProductImageIndex(
+  imageKey: string | null | undefined,
+  imageUrls: string[],
+  imageKeys: string[] = []
+): number {
+  if (!imageKey || imageUrls.length === 0) return -1;
+  if (imageKey === DEFAULT_PRODUCT_IMAGE_KEY) return 0;
+
+  const imageUrl = getImageUrl(imageKey);
+  if (!imageUrl) return -1;
+
+  const matchingKey = imageKeys.find((key) => key === imageKey || getImageUrl(key) === imageUrl);
+  if (matchingKey) {
+    const matchingUrl = getImageUrl(matchingKey);
+    const matchingIndex = matchingUrl ? imageUrls.indexOf(matchingUrl) : -1;
+    if (matchingIndex >= 0) return matchingIndex;
+  }
+
+  return imageUrls.indexOf(imageUrl);
+}
 
 export function parseProductOptionsJson(value?: string | null): ProductOption[] {
   if (!value) return [];

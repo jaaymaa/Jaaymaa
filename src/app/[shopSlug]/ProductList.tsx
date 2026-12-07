@@ -12,7 +12,7 @@ import { trackAnalyticsEvent } from "@/lib/analytics";
 import { getImageUrl } from "@/lib/images";
 import { acquireBodyScrollLock } from "@/lib/body-scroll-lock";
 import { getShopThemeForeground } from "@/lib/shop-theme";
-import { DEFAULT_PRODUCT_IMAGE_KEY, getProductStartingPrice, getProductVariantPrice, getSelectedProductImageKey, parseProductOptionsJson } from "@/lib/product-variants";
+import { DEFAULT_PRODUCT_IMAGE_KEY, getInitialProductOptionSelections, getProductImageIndex, getProductStartingPrice, getProductVariantPrice, getSelectedProductImageKey, parseProductOptionsJson } from "@/lib/product-variants";
 import { Video, Play, ShoppingBag } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -141,21 +141,20 @@ function ProductModal({
   const productOptions: ProductOption[] = parseProductOptionsJson(product.optionsJson)
     .filter((option) => option.name && option.values.length > 0);
 
-  const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>(() => {
-    const initial: Record<string, string> = {};
-    for (const opt of productOptions) {
-      if (opt.values[0]) {
-        initial[opt.name] = opt.values[0];
-      }
-    }
-    return initial;
-  });
-
   const imageUrls = product.imageUrls?.length
     ? product.imageUrls
     : product.imageUrl
       ? [product.imageUrl]
       : [];
+  const productImageKeys = product.images?.map((image) => image.url) ?? [];
+  const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>(() =>
+    getInitialProductOptionSelections(
+      productOptions,
+      imageUrls[0] ?? product.imageUrl ?? null,
+      productImageKeys[0] ?? null
+    )
+  );
+
   const videoUrl = product.videoUrl ?? (product.videoKey ? getImageUrl(product.videoKey) : null);
   const mediaItems: Array<{ type: "image"; url: string } | { type: "video"; url: string }> = [
     ...imageUrls.map((url) => ({ type: "image" as const, url })),
@@ -170,8 +169,7 @@ function ProductModal({
     setSelectedOptions(nextOptions);
     const imageKey = getSelectedProductImageKey(productOptions, nextOptions);
     if (!imageKey) return;
-    const imageUrl = imageKey === DEFAULT_PRODUCT_IMAGE_KEY ? imageUrls[0] : getImageUrl(imageKey);
-    const imageIndex = mediaItems.findIndex((media) => media.type === "image" && media.url === imageUrl);
+    const imageIndex = getProductImageIndex(imageKey, imageUrls, productImageKeys);
     if (imageIndex >= 0) setActiveMediaIndex(imageIndex);
   };
 
@@ -331,10 +329,10 @@ function ProductModal({
 
         <div className="flex min-h-0 flex-1 flex-col md:grid md:h-full md:min-h-0 md:flex-none md:grid-rows-[minmax(0,1fr)] md:grid-cols-[minmax(0,1.1fr)_minmax(340px,0.9fr)]">
           {/* Colonne gauche média */}
-          <div className="shrink-0 bg-[#FFFBF2] pb-1 pt-1 md:min-h-0 md:p-4 lg:p-5 md:border-r-2 md:border-ink md:flex md:flex-col">
+          <div className="shrink-0 bg-[#FFFBF2] pb-1 pt-1 md:min-h-0 md:p-4 lg:p-5 md:border-r-2 md:border-ink md:flex md:flex-col md:bg-white">
             {/* Image / Média produit */}
             <div
-              className="mx-4 h-[260px] rounded-2xl border-[2px] border-ink overflow-hidden relative shadow-[3px_3px_0_#0F1E3D] md:mx-0 md:h-full md:flex-1 md:min-h-0 md:border-[2.5px] md:border-ink md:bg-[#FFFBF2] md:shadow-[4px_4px_0_#0F1E3D]"
+              className="mx-4 h-[260px] rounded-2xl border-[2px] border-ink overflow-hidden relative shadow-[3px_3px_0_#0F1E3D] md:mx-0 md:h-full md:flex-1 md:min-h-0 md:border-[2.5px] md:border-ink md:bg-white md:shadow-[4px_4px_0_#0F1E3D]"
             >
               {mediaItems[activeMediaIndex]?.type === "video" ? (
                 <div className="w-full h-full bg-black flex items-center justify-center">
@@ -354,6 +352,7 @@ function ProductModal({
                   height={260}
                   loading="eager"
                   desktopClean
+                  whiteOnDesktop
                   fillContainer
                 />
               )}

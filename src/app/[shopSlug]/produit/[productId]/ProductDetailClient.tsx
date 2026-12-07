@@ -32,6 +32,8 @@ import { trackAnalyticsEvent } from "@/lib/analytics";
 import {
   DEFAULT_PRODUCT_IMAGE_KEY,
   getProductStartingPrice,
+  getInitialProductOptionSelections,
+  getProductImageIndex,
   getProductVariantPrice,
   getSelectedProductImageKey,
   parseProductOptionsJson,
@@ -153,15 +155,15 @@ export default function ProductDetailClient({
     [product.optionsJson]
   );
 
-  const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>(() => {
-    const initial: Record<string, string> = {};
-    for (const opt of productOptions) {
-      if (opt.values?.length > 0) {
-        initial[opt.name] = opt.values[0];
-      }
-    }
-    return initial;
-  });
+  const firstProductImageUrl = product.imageUrls?.find(Boolean) ?? product.imageUrl ?? null;
+  const productImageKeys = product.images?.map((image) => image.url) ?? [];
+  const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>(() =>
+    getInitialProductOptionSelections(
+      productOptions,
+      firstProductImageUrl,
+      productImageKeys[0] ?? null
+    )
+  );
 
   const [qty, setQty] = useState(1);
   const [activeMediaIndex, setActiveMediaIndex] = useState(0);
@@ -229,15 +231,8 @@ export default function ProductDetailClient({
 
     const linkedKey = getSelectedProductImageKey(productOptions, nextOptions);
     if (linkedKey) {
-      if (linkedKey === DEFAULT_PRODUCT_IMAGE_KEY) {
-        setActiveMediaIndex(0);
-      } else {
-        const linkedUrl = getImageUrl(linkedKey);
-        if (linkedUrl) {
-          const idx = mediaItems.findIndex((m) => m.type === "image" && m.url === linkedUrl);
-          if (idx >= 0) setActiveMediaIndex(idx);
-        }
-      }
+      const imageIndex = getProductImageIndex(linkedKey, rawImages, productImageKeys);
+      if (imageIndex >= 0) setActiveMediaIndex(imageIndex);
     }
   };
 
@@ -453,8 +448,8 @@ export default function ProductDetailClient({
             )}
 
             {/* Visuel principal */}
-            <div className="group relative flex-1 overflow-hidden rounded-[24px] border border-[#0F1E3D]/15 bg-white shadow-sm lg:rounded-2xl lg:border-0 lg:bg-[#F0EDE8] lg:shadow-none">
-              <div className="relative aspect-[4/4.2] w-full max-h-[580px] bg-gradient-to-b from-[#FAF7EF] to-white lg:aspect-square lg:max-h-[540px] lg:bg-[#F0EDE8]">
+            <div className="group relative flex-1 overflow-hidden rounded-[24px] border border-[#0F1E3D]/15 bg-white shadow-sm lg:rounded-2xl lg:border-0 lg:shadow-none">
+              <div className="relative aspect-[4/4.2] w-full max-h-[580px] bg-white lg:aspect-square lg:max-h-[540px]">
                 {activeMedia ? (
                   activeMedia.type === "video" ? (
                     <video

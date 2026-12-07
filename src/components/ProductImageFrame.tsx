@@ -35,6 +35,7 @@ export default function ProductImageFrame({
   cover = false,
   desktopContain = false,
   fillContainer = false,
+  whiteOnDesktop = false,
   noWax = false,
 }: {
   imageUrl?: string | null;
@@ -47,6 +48,7 @@ export default function ProductImageFrame({
   cover?: boolean;
   desktopContain?: boolean;
   fillContainer?: boolean;
+  whiteOnDesktop?: boolean;
   noWax?: boolean;
 }) {
   if (noWax) {
@@ -89,9 +91,12 @@ export default function ProductImageFrame({
         backgroundSize: wax.size,
       }}
     >
+      {whiteOnDesktop && (
+        <div aria-hidden="true" className="absolute inset-0 z-0 hidden bg-white md:block" />
+      )}
       {imageUrl ? (
         <div
-          className={`absolute overflow-hidden ${cover ? `rounded-xl md:rounded-lg ${desktopContain ? "bg-white" : ""}` : "rounded-xl border border-ink/15 bg-white"}`}
+          className={`absolute overflow-hidden ${whiteOnDesktop ? "z-10 " : ""}${cover ? `rounded-xl md:rounded-lg ${desktopContain ? "bg-white" : ""}` : "rounded-xl border border-ink/15 bg-white"}`}
           style={{ inset: desktopClean ? 5 : height >= 200 ? 4 : 3 }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -131,6 +131,7 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
       )}
 
       <ProductDetailClient
+        key={normalizedProduct.id}
         shop={{
           id: shop.id,
           slug: shop.slug,
