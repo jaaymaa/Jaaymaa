@@ -21,15 +21,18 @@ struct AdminSectionView: View {
     @State private var logCategory = ""
     @State private var analyticsDays = "28"
     @State private var activeLoadID = UUID()
+    @State private var searchTask: Task<Void, Never>?
 
     var body: some View {
         Group {
             if section.isSearchable {
                 sectionScrollView
                     .searchable(text: $query, prompt: searchPrompt)
+                    .onChange(of: query) { _, _ in
+                        scheduleSearch()
+                    }
                     .onSubmit(of: .search) {
-                        page = 1
-                        Task { await load() }
+                        submitSearch()
                     }
             } else {
                 sectionScrollView
@@ -39,7 +42,7 @@ struct AdminSectionView: View {
         .environment(\.colorScheme, .light)
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(usesDashboardLayout ? .hidden : .visible, for: .navigationBar)
+        .toolbar(section == .overview ? .hidden : .visible, for: .navigationBar)
         .toolbarBackground(JaaymaStyle.paper, for: .navigationBar)
         .toolbarBackgroundVisibility(.visible, for: .navigationBar)
         .task(id: section) {
@@ -226,8 +229,16 @@ struct AdminSectionView: View {
 
                 if loading && data == nil {
                     VStack(spacing: 16) {
-                        JaaymaLoader(variant: .main, size: 132, label: "Chargement des données")
-                        Text("On prépare ton espace…")
+                        JaaymaLoader(
+                            variant: .main,
+                            size: 132,
+                            label: query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                ? "Chargement des données"
+                                : "Recherche en cours"
+                        )
+                        Text(query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                             ? "On prépare ton espace…"
+                             : "On cherche les résultats correspondants…")
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(JaaymaStyle.muted)
                     }
@@ -356,10 +367,6 @@ struct AdminSectionView: View {
         }
     }
 
-    private var usesDashboardLayout: Bool {
-        section == .overview || section == .analytics
-    }
-
     private var sectionCopy: (eyebrow: String, title: String, subtitle: String) {
         switch section {
         case .shops:
@@ -421,6 +428,28 @@ struct AdminSectionView: View {
             errorMessage = error.localizedDescription
         }
         if activeLoadID == loadID { loading = false }
+    }
+
+    private func scheduleSearch() {
+        guard section.isSearchable else { return }
+        searchTask?.cancel()
+        page = 1
+        activeLoadID = UUID()
+        data = nil
+        errorMessage = nil
+        loading = true
+
+        searchTask = Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            await load()
+        }
+    }
+
+    private func submitSearch() {
+        searchTask?.cancel()
+        page = 1
+        Task { await load() }
     }
 
     private func updateSetting(_ values: [String: Any]) async throws {
