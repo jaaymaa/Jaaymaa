@@ -1,0 +1,2 @@
+export const EXPLORE_PRODUCTS_PER_PAGE = 24;
+export const EXPLORE_SHOPS_PER_PAGE = 12;

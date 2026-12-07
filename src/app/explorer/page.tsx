@@ -2,6 +2,7 @@ import { getPublicFeatures } from "@/services/admin.service";
 import { exploreProducts } from "@/services/product.service";
 import { exploreShops } from "@/services/shop.service";
 import { getCurrentSellerId } from "@/lib/auth";
+import { EXPLORE_PRODUCTS_PER_PAGE, EXPLORE_SHOPS_PER_PAGE } from "@/lib/explore-constants";
 import { redirect } from "next/navigation";
 import ExplorerFeed from "./ExplorerFeed";
 
@@ -12,8 +13,6 @@ export const metadata = {
 
 // Cache les résultats 30s côté Next.js
 export const revalidate = 30;
-
-const ITEMS_PER_PAGE = 12;
 
 export default async function ExplorerPage({
   searchParams,
@@ -33,10 +32,10 @@ export default async function ExplorerPage({
   const [sellerId, productResults, shopResults] = await Promise.all([
     getCurrentSellerId(),
     initialView === "products"
-      ? exploreProducts({ q: query, category: selectedCategory, page: currentPage, limit: ITEMS_PER_PAGE })
+      ? exploreProducts({ q: query, category: selectedCategory, page: currentPage, limit: EXPLORE_PRODUCTS_PER_PAGE })
       : Promise.resolve({ items: [], hasNextPage: false }),
     initialView === "shops"
-      ? exploreShops({ q: query, category: selectedCategory, page: currentPage, limit: 12 })
+      ? exploreShops({ q: query, category: selectedCategory, page: currentPage, limit: EXPLORE_SHOPS_PER_PAGE })
       : Promise.resolve({ items: [], hasNextPage: false }),
   ]);
 

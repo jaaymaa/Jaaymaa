@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { exploreProducts } from "@/services/product.service";
+import { EXPLORE_PRODUCTS_PER_PAGE } from "@/lib/explore-constants";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const q = searchParams.get("q")?.trim() || "";
   const cat = searchParams.get("cat") || "";
   const page = parseInt(searchParams.get("page") || "1", 10) || 1;
-  const rawLimit = parseInt(searchParams.get("limit") || "12", 10);
-  const limit = Math.max(1, Math.min(30, Number.isFinite(rawLimit) ? rawLimit : 12));
+  const rawLimit = parseInt(searchParams.get("limit") || String(EXPLORE_PRODUCTS_PER_PAGE), 10);
+  const limit = Math.max(1, Math.min(30, Number.isFinite(rawLimit) ? rawLimit : EXPLORE_PRODUCTS_PER_PAGE));
 
   try {
     const res = await exploreProducts({

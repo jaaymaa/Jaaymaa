@@ -16,6 +16,7 @@ import type { Product, Shop } from "@/types/schema";
 import { getEffectivePlan } from "@/lib/plans";
 import { formatFcfa } from "@/lib/money";
 import { acquireBodyScrollLock } from "@/lib/body-scroll-lock";
+import { EXPLORE_PRODUCTS_PER_PAGE } from "@/lib/explore-constants";
 
 export interface ExploreItem {
   product: Product;
@@ -321,6 +322,7 @@ export default function ExplorerFeed({
       if (normalizedQuery) fetchParams.set("q", normalizedQuery);
       if (next.category !== "Tous") fetchParams.set("cat", next.category);
       fetchParams.set("page", String(next.page));
+      if (next.view === "products") fetchParams.set("limit", String(EXPLORE_PRODUCTS_PER_PAGE));
       const endpoint = next.view === "shops" ? "/api/explore/shops" : "/api/explore";
       const res = await fetch(`${endpoint}?${fetchParams.toString()}`, { signal: controller.signal });
       if (!res.ok) throw new Error("La recherche n'a pas pu aboutir.");
