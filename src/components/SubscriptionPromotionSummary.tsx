@@ -13,18 +13,42 @@ export function SubscriptionPromotionSummary({
   if (offers.length === 0) return null;
 
   return (
-    <div className="mt-2 space-y-1.5" aria-label={`Offres ${plan === "pro_plus" ? "Pro+" : "Pro"}`}>
-      {offers.map((offer) => (
-        <div key={offer.durationMonths} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-[#0F1E3D]/15 bg-[#FFFBF2]/75 px-2.5 py-1.5 text-[10px] sm:text-xs">
-          <span className="rounded-full bg-[#0E7C66] px-2 py-0.5 font-black text-white">
-            {offer.durationMonths} mois · -{offer.discountPercent} %
-          </span>
-          <span className="font-bold text-[#0F1E3D]">
-            <del className="mr-1 font-medium text-[#5B647A]">{formatFcfa(offer.regularAmount)}</del>
-            {formatFcfa(offer.amount)}
-          </span>
+    <section
+      className="mt-4 overflow-hidden rounded-2xl border border-[#0F1E3D]/15 bg-[#FFFBF2]"
+      aria-label={`Offres ${plan === "pro_plus" ? "Pro+" : "Pro"}`}
+    >
+      <div className="border-b border-[#0F1E3D]/10 px-3 py-2.5 sm:px-4">
+        <div>
+          <h4 className="text-[11px] font-black uppercase tracking-[0.08em] text-[#0F1E3D] sm:text-xs">
+            Offres longue durée
+          </h4>
+          <p className="mt-0.5 text-[10px] font-medium text-[#5B647A]">Paiement en une fois</p>
         </div>
-      ))}
-    </div>
+      </div>
+
+      <div className="divide-y divide-[#0F1E3D]/10 px-3 sm:px-4">
+        {offers.map((offer) => (
+          <div key={offer.durationMonths} className="flex items-center justify-between gap-3 py-2.5 sm:py-3">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-xs font-black text-[#0F1E3D] sm:text-sm">{offer.durationMonths} mois</span>
+                <span className="rounded-full bg-[#0E7C66]/10 px-2 py-0.5 text-[9px] font-black text-[#0E7C66] sm:text-[10px]">
+                  -{offer.discountPercent} %
+                </span>
+              </div>
+              <p className="mt-0.5 text-[10px] font-medium text-[#5B647A] sm:text-[11px]">
+                Économie de {formatFcfa(offer.savings)}
+              </p>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className="text-xs font-black text-[#0F1E3D] sm:text-sm">{formatFcfa(offer.amount)}</p>
+              <p className="mt-0.5 text-[9px] font-medium text-[#7A8293] sm:text-[10px]">
+                au lieu de <del>{formatFcfa(offer.regularAmount)}</del>
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

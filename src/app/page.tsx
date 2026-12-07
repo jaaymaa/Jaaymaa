@@ -401,9 +401,9 @@ async function LandingContent() {
                       {subscriptionPrices ? formatFcfa(subscriptionPrices.proPriceXof) : "1 000 F"}
                       <span className="text-[11px] font-medium text-[#5B5640]"> / mois</span>
                     </p>
-                    <SubscriptionPromotionSummary plan="pro" pricing={subscriptionPrices} />
                   </div>
                 </div>
+                <SubscriptionPromotionSummary plan="pro" pricing={subscriptionPrices} />
                 <div className="my-3 border-t border-[#0F1E3D]/15" />
                 <ul className="space-y-2 text-[13px] font-bold text-[#0F1E3D]">
                   <li className="flex items-start gap-2">
@@ -454,9 +454,9 @@ async function LandingContent() {
                       {subscriptionPrices ? formatFcfa(subscriptionPrices.proPlusPriceXof) : "10 000 F"}
                       <span className="text-[11px] font-medium text-[#5B5640]"> / mois</span>
                     </p>
-                    <SubscriptionPromotionSummary plan="pro_plus" pricing={subscriptionPrices} />
                   </div>
                 </div>
+                <SubscriptionPromotionSummary plan="pro_plus" pricing={subscriptionPrices} />
                 <div className="my-3 border-t border-[#0F1E3D]/15" />
                 <ul className="space-y-2 text-[13px] font-bold text-[#0F1E3D]">
                   <li className="flex items-start gap-2">
@@ -1019,9 +1019,9 @@ async function LandingContent() {
                       <span className="text-xl">{subscriptionPrices ? formatFcfa(subscriptionPrices.proPriceXof) : "1 000 F"}</span>
                       <span className="text-xs font-medium text-[#5B5640]">/ mois, sans engagement</span>
                     </p>
-                    <SubscriptionPromotionSummary plan="pro" pricing={subscriptionPrices} />
                   </div>
                 </div>
+                <SubscriptionPromotionSummary plan="pro" pricing={subscriptionPrices} />
                 <div className="my-5 border-t border-[#0F1E3D]/15" />
                 <ul className="space-y-3 text-sm font-bold text-[#0F1E3D]">
                   <li className="flex items-start gap-2.5">
@@ -1076,9 +1076,9 @@ async function LandingContent() {
                       <span className="text-xl">{subscriptionPrices ? formatFcfa(subscriptionPrices.proPlusPriceXof) : "10 000 F"}</span>
                       <span className="text-xs font-medium text-[#5B5640]">/ mois</span>
                     </p>
-                    <SubscriptionPromotionSummary plan="pro_plus" pricing={subscriptionPrices} />
                   </div>
                 </div>
+                <SubscriptionPromotionSummary plan="pro_plus" pricing={subscriptionPrices} />
                 <div className="my-5 border-t border-[#0F1E3D]/15" />
                 <ul className="space-y-3 text-sm font-bold text-[#0F1E3D]">
                   <li className="flex items-start gap-2.5">
