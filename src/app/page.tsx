@@ -336,6 +336,7 @@ async function LandingContent() {
               <span className="inline-block rounded-full border-2 border-[#0F1E3D] bg-[#FFC83D] px-3.5 py-1 text-[11px] font-black uppercase tracking-[0.14em] text-[#0F1E3D]">
                 Tarifs transparents
               </span>
+              <span className="text-[11px] font-semibold text-[#9AA6C6]">Glisse →</span>
             </div>
             <h2 className="mt-3 font-bricolage text-2xl font-black text-white">Choisis ton plan</h2>
             <p className="mt-2 text-sm font-medium leading-6 text-[#C3CCE6]">

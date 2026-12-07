@@ -42,10 +42,12 @@ function PlanCard({
   plan,
   selectedMonths,
   pricing,
+  mobileCarousel = false,
 }: {
   plan: PricingPlan;
   selectedMonths: SubscriptionDurationMonths;
   pricing: SubscriptionPricing;
+  mobileCarousel?: boolean;
 }) {
   const isFeatured = plan.recommended === true;
   const offer = plan.id === "free"
@@ -61,7 +63,7 @@ function PlanCard({
         isFeatured
           ? "border-[#0F1E3D] bg-[#FFC83D] lg:-translate-y-2 lg:shadow-[6px_8px_0_#0A1530]"
           : "border-[#E8E2D7] bg-[#FFFBF2] hover:-translate-y-0.5 hover:shadow-[5px_5px_0_#0A1530]"
-      }`}
+      } ${mobileCarousel ? "w-[84%] max-w-[320px] shrink-0 snap-center" : "w-full"}`}
     >
       {isFeatured && (
         <span className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-[#0F1E3D] bg-[#0F1E3D] px-3 py-1 text-[10px] font-black text-[#FFC83D] shadow-[2px_2px_0_#0A1530]">
@@ -233,13 +235,25 @@ export function SubscriptionPricingCards({
         Paiement en une fois · les offres dépendent du plan choisi
       </p>
 
-      <div className={`mx-auto grid max-w-6xl gap-5 sm:gap-6 ${
-        layout === "mobile" ? "mt-5 grid-cols-1" : "mt-8 grid-cols-1 items-stretch sm:grid-cols-2 lg:grid-cols-3"
-      }`}>
-        {plans.map((plan) => (
-          <PlanCard key={plan.id} plan={plan} selectedMonths={selectedMonths} pricing={currentPricing} />
-        ))}
-      </div>
+      {layout === "mobile" ? (
+        <div className="-mx-5 mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-3 scrollbar-none">
+          {plans.map((plan) => (
+            <PlanCard
+              key={plan.id}
+              plan={plan}
+              selectedMonths={selectedMonths}
+              pricing={currentPricing}
+              mobileCarousel
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="mx-auto mt-8 grid max-w-6xl grid-cols-1 items-stretch gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+          {plans.map((plan) => (
+            <PlanCard key={plan.id} plan={plan} selectedMonths={selectedMonths} pricing={currentPricing} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
