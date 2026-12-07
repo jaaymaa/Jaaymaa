@@ -94,7 +94,9 @@ function VideoThumb({ src, className }: { src: string; className?: string }) {
 
 /* ─── Product modal (fiche produit — design 04) ─── */
 type ProductCard = Product & { imageUrl?: string | null; imageUrls?: string[]; _count?: { images: number } };
-const PRODUCTS_PER_PAGE = 12;
+const MOBILE_PRODUCTS_PER_PAGE = 12;
+const DESKTOP_PRODUCTS_PER_PAGE = 24;
+const DESKTOP_PRODUCT_LIST_QUERY = "(min-width: 768px)";
 
 function normalizeSearchText(value: string) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
@@ -563,6 +565,7 @@ export default function ProductList({
   const skipNextModalScrollRef = useRef(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [page, setPage] = useState(1);
+  const [productsPerPage, setProductsPerPage] = useState(MOBILE_PRODUCTS_PER_PAGE);
   const hashHandledRef = useRef(false);
   const themeForeground = getShopThemeForeground(themeColor);
   const [pendingShopSwitch, setPendingShopSwitch] = useState<{
@@ -625,17 +628,35 @@ export default function ProductList({
         normalizeSearchText(`${product.name} ${product.description || ""}`).includes(normalizedQuery)
       )
     : products;
-  const pageCount = Math.max(1, Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE));
+  const pageCount = Math.max(1, Math.ceil(filteredProducts.length / productsPerPage));
   const currentPage = Math.min(page, pageCount);
   const visibleProducts = filteredProducts.slice(
-    (currentPage - 1) * PRODUCTS_PER_PAGE,
-    currentPage * PRODUCTS_PER_PAGE
+    (currentPage - 1) * productsPerPage,
+    currentPage * productsPerPage
   );
   const firstVisiblePage = Math.min(Math.max(1, currentPage - 2), Math.max(1, pageCount - 4));
   const visiblePageNumbers = Array.from(
     { length: Math.min(5, pageCount) },
     (_, index) => firstVisiblePage + index
   );
+
+  useEffect(() => {
+    const desktopQuery = window.matchMedia(DESKTOP_PRODUCT_LIST_QUERY);
+    const syncProductsPerPage = () => {
+      const nextProductsPerPage = desktopQuery.matches
+        ? DESKTOP_PRODUCTS_PER_PAGE
+        : MOBILE_PRODUCTS_PER_PAGE;
+      if (nextProductsPerPage === productsPerPage) return;
+
+      const firstVisibleProductIndex = (page - 1) * productsPerPage;
+      setProductsPerPage(nextProductsPerPage);
+      setPage(Math.floor(firstVisibleProductIndex / nextProductsPerPage) + 1);
+    };
+
+    syncProductsPerPage();
+    desktopQuery.addEventListener("change", syncProductsPerPage);
+    return () => desktopQuery.removeEventListener("change", syncProductsPerPage);
+  }, [page, productsPerPage]);
 
   useEffect(() => {
     if (hashHandledRef.current) return;
@@ -656,7 +677,10 @@ export default function ProductList({
     hashHandledRef.current = true;
     const productIndex = products.findIndex((product) => product.id === productId);
     skipNextModalScrollRef.current = true;
-    setPage(Math.floor(productIndex / PRODUCTS_PER_PAGE) + 1);
+    const responsivePageSize = window.matchMedia(DESKTOP_PRODUCT_LIST_QUERY).matches
+      ? DESKTOP_PRODUCTS_PER_PAGE
+      : MOBILE_PRODUCTS_PER_PAGE;
+    setPage(Math.floor(productIndex / responsivePageSize) + 1);
     setModalProduct(target);
     window.scrollTo(0, 0);
   }, [products]);
