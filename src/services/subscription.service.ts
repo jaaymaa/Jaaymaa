@@ -9,6 +9,7 @@ import { normalizePhone } from "@/lib/phone";
 import { getRequestOrigin } from "@/lib/site-url";
 
 const UNITECHPAY_API_URL = "https://api.unitech.sn/api.php";
+const UNITECHPAY_TRANSACTION_API_URLS = ["https://api.unitech.sn/api", UNITECHPAY_API_URL] as const;
 
 type UnitechPayResponse = {
   success?: boolean;
@@ -24,12 +25,21 @@ type UnitechPayResponse = {
 
 type UnitechPayWebhookEvent = {
   event: "payment_completed" | "payment_failed" | "payment_expired";
+  rawEvent: string;
   reference: string;
   amount: number | string;
   status: string;
-  signed_at: number | string;
+  signedAt?: number | string;
   signature?: string;
   transaction_id?: number | string;
+};
+
+type UnitechPayTransactionStatus = "paid" | "failed" | "expired" | "pending" | "unknown";
+
+type UnitechPayTransaction = {
+  reference: string | null;
+  amount: number;
+  status: UnitechPayTransactionStatus;
 };
 
 let webhookConfigured = false;
@@ -215,23 +225,30 @@ export async function handleUnitechPayWebhook(input: unknown, headerSignature?: 
   if (!event) throw new UnitechPayWebhookError("Webhook U‑NITech Pay invalide.", 400);
 
   const apiKey = await getUnitechPayApiKey();
-  const signedAtMs = Number(event.signed_at) * (String(event.signed_at).length <= 10 ? 1000 : 1);
-  if (!Number.isFinite(signedAtMs) || Math.abs(Date.now() - signedAtMs) > 5 * 60_000) {
-    throw new UnitechPayWebhookError("Webhook expiré ou horodatage invalide.", 401);
+  const normalizedHeaderSignature = headerSignature?.trim();
+  const signatureProvided = Boolean(event.signature || normalizedHeaderSignature);
+  if (signatureProvided) {
+    if (event.signedAt === undefined) {
+      throw new UnitechPayWebhookError("Horodatage de webhook manquant.", 401);
+    }
+    const signedAtMs = Number(event.signedAt) * (String(event.signedAt).length <= 10 ? 1000 : 1);
+    if (!Number.isFinite(signedAtMs) || Math.abs(Date.now() - signedAtMs) > 5 * 60_000) {
+      throw new UnitechPayWebhookError("Webhook expiré ou horodatage invalide.", 401);
+    }
+
+    const canonicalPayload = [event.rawEvent, event.reference, String(event.amount), event.status, String(event.signedAt)].join("|");
+    const bodySignatureValid = event.signature
+      ? signatureMatches(createHmac("sha256", apiKey).update(canonicalPayload).digest(), event.signature)
+      : false;
+    const headerSignatureValid = rawBody && normalizedHeaderSignature
+      ? signatureMatches(createHmac("sha256", apiKey).update(rawBody).digest(), normalizedHeaderSignature)
+      : false;
+    if (!bodySignatureValid && !headerSignatureValid) {
+      throw new UnitechPayWebhookError("Signature du webhook invalide.", 401);
+    }
   }
 
-  const canonicalPayload = [event.event, event.reference, String(event.amount), event.status, String(event.signed_at)].join("|");
-  const bodySignatureValid = event.signature
-    ? signatureMatches(createHmac("sha256", apiKey).update(canonicalPayload).digest(), event.signature)
-    : false;
-  const headerSignatureValid = rawBody && headerSignature
-    ? signatureMatches(createHmac("sha256", apiKey).update(rawBody).digest(), headerSignature)
-    : false;
-  if (!bodySignatureValid && !headerSignatureValid) {
-    throw new UnitechPayWebhookError("Signature du webhook invalide.", 401);
-  }
-
-  if (event.event === "payment_completed" && !["completed", "paid"].includes(event.status.toLowerCase())) {
+  if (event.event === "payment_completed" && !["completed", "paid", "success", "successful"].includes(event.status.toLowerCase())) {
     throw new UnitechPayWebhookError("Le statut ne correspond pas à un paiement réussi.", 400);
   }
 
@@ -240,6 +257,7 @@ export async function handleUnitechPayWebhook(input: unknown, headerSignature?: 
     .select({
       id: subscriptionPayments.id,
       shopId: subscriptionPayments.shopId,
+      reference: subscriptionPayments.reference,
       amount: subscriptionPayments.amount,
       providerTransactionId: subscriptionPayments.providerTransactionId,
       status: subscriptionPayments.status,
@@ -258,6 +276,26 @@ export async function handleUnitechPayWebhook(input: unknown, headerSignature?: 
     String(event.transaction_id) !== payment.providerTransactionId
   ) {
     throw new UnitechPayWebhookError("La transaction du webhook ne correspond pas au paiement.", 400);
+  }
+
+  if (!signatureProvided) {
+    const providerTransaction = await getUnitechPayTransaction(event.reference, apiKey);
+    if (providerTransaction.reference && providerTransaction.reference !== payment.reference) {
+      throw new UnitechPayWebhookError("La référence du paiement ne correspond pas à UnitechPay.", 400);
+    }
+    if (providerTransaction.amount !== payment.amount) {
+      throw new UnitechPayWebhookError("Le montant confirmé par UnitechPay ne correspond pas au paiement.", 400);
+    }
+
+    const expectedProviderStatus = event.event === "payment_completed"
+      ? "paid"
+      : event.event === "payment_failed" ? "failed" : "expired";
+    if (providerTransaction.status === "pending" || providerTransaction.status === "unknown") {
+      throw new UnitechPayWebhookError("UnitechPay n’a pas encore confirmé le statut final de cette transaction.", 503);
+    }
+    if (providerTransaction.status !== expectedProviderStatus) {
+      throw new UnitechPayWebhookError("Le statut du webhook ne correspond pas à celui de la transaction UnitechPay.", 400);
+    }
   }
 
   if (event.event === "payment_completed") {
@@ -312,6 +350,49 @@ export async function getSubscriptionPayment(
     createdAt: result.payment.createdAt.toISOString(),
     paidAt: result.payment.paidAt ? result.payment.paidAt.toISOString() : null,
   };
+}
+
+export async function reconcileSubscriptionPayment(
+  paymentId: string,
+  sellerId: string,
+  customDb?: AppDb
+) {
+  const db = customDb || (await getDb());
+  const result = await db
+    .select({ payment: subscriptionPayments })
+    .from(subscriptionPayments)
+    .innerJoin(shops, eq(subscriptionPayments.shopId, shops.id))
+    .where(and(eq(subscriptionPayments.id, paymentId), eq(shops.ownerId, sellerId)))
+    .get();
+
+  if (!result) return null;
+  if (result.payment.status !== "pending") {
+    return getSubscriptionPayment(paymentId, sellerId, db);
+  }
+
+  const apiKey = await getUnitechPayApiKey();
+  const reference = result.payment.reference;
+  if (!reference) throw new Error("Référence de paiement manquante.");
+  const providerTransaction = await getUnitechPayTransaction(reference, apiKey);
+  if (providerTransaction.reference && providerTransaction.reference !== reference) {
+    throw new Error("La référence du paiement ne correspond pas à UnitechPay.");
+  }
+  if (providerTransaction.amount !== result.payment.amount) {
+    throw new Error("Le montant confirmé par UnitechPay ne correspond pas au paiement.");
+  }
+
+  if (providerTransaction.status === "paid") {
+    await confirmSubscriptionPayment(paymentId, 30, db);
+  } else if (providerTransaction.status === "failed" || providerTransaction.status === "expired") {
+    await db
+      .update(subscriptionPayments)
+      .set({ status: providerTransaction.status, updatedAt: new Date() })
+      .where(and(eq(subscriptionPayments.id, paymentId), eq(subscriptionPayments.status, "pending")));
+  } else if (providerTransaction.status === "unknown") {
+    throw new Error("Le statut de transaction renvoyé par UnitechPay est inconnu.");
+  }
+
+  return getSubscriptionPayment(paymentId, sellerId, db);
 }
 
 export async function listAdminSubscriptionPayments(
@@ -590,20 +671,28 @@ async function getUnitechPayWebhookUrl() {
   }
 }
 
-function parseUnitechPayWebhookEvent(input: unknown): UnitechPayWebhookEvent | null {
+export function parseUnitechPayWebhookEvent(input: unknown): UnitechPayWebhookEvent | null {
   if (!input || typeof input !== "object" || Array.isArray(input)) return null;
   const value = input as Record<string, unknown>;
   const isText = (item: unknown, max: number) => typeof item === "string" && item.length > 0 && item.length <= max;
   const isAmount = (item: unknown) =>
     (typeof item === "number" && Number.isFinite(item)) || isText(item, 20);
   const isInteger = (item: unknown) => typeof item === "number" || isText(item, 30);
+  const rawEvent = String(value.event ?? "");
+  const event = rawEvent === "payment_success" || rawEvent === "payment_completed"
+    ? "payment_completed"
+    : rawEvent === "payment_failed" || rawEvent === "payment_failure"
+      ? "payment_failed"
+      : rawEvent === "payment_expired" ? "payment_expired" : null;
+  const reference = value.reference ?? value.transaction_reference;
+  const signedAt = value.signed_at ?? value.timestamp;
 
   if (
-    !["payment_completed", "payment_failed", "payment_expired"].includes(String(value.event)) ||
-    !isText(value.reference, 200) ||
+    !event ||
+    !isText(reference, 200) ||
     !isAmount(value.amount) ||
     !isText(value.status, 40) ||
-    !isInteger(value.signed_at) ||
+    (signedAt !== undefined && !isInteger(signedAt)) ||
     (value.signature !== undefined && (typeof value.signature !== "string" || !/^[a-f\d]{64}$/i.test(value.signature))) ||
     (value.transaction_id !== undefined && !isInteger(value.transaction_id))
   ) {
@@ -611,14 +700,73 @@ function parseUnitechPayWebhookEvent(input: unknown): UnitechPayWebhookEvent | n
   }
 
   return {
-    event: value.event as UnitechPayWebhookEvent["event"],
-    reference: value.reference as string,
+    event,
+    rawEvent,
+    reference: reference as string,
     amount: value.amount as number | string,
     status: value.status as string,
-    signed_at: value.signed_at as number | string,
+    signedAt: signedAt as number | string | undefined,
     signature: value.signature as string | undefined,
     transaction_id: value.transaction_id as number | string | undefined,
   };
+}
+
+export function parseUnitechPayTransactionResponse(input: unknown): UnitechPayTransaction | null {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return null;
+  const response = input as Record<string, unknown>;
+  if (response.success !== true || !response.data || typeof response.data !== "object" || Array.isArray(response.data)) return null;
+
+  const data = response.data as Record<string, unknown>;
+  const nestedTransaction = data.transaction;
+  const transaction = nestedTransaction && typeof nestedTransaction === "object" && !Array.isArray(nestedTransaction)
+    ? nestedTransaction as Record<string, unknown>
+    : data;
+  const rawAmount = transaction.amount ?? transaction.order_amount;
+  const amount = typeof rawAmount === "number" ? rawAmount : Number(rawAmount);
+  const status = normalizeUnitechPayTransactionStatus(transaction.status ?? transaction.payment_status);
+  const rawReference = transaction.reference ?? transaction.transaction_reference;
+
+  if (!Number.isFinite(amount) || status === "unknown") return null;
+
+  return {
+    reference: typeof rawReference === "string" && rawReference.trim() ? rawReference.trim() : null,
+    amount,
+    status,
+  };
+}
+
+function normalizeUnitechPayTransactionStatus(value: unknown): UnitechPayTransactionStatus {
+  const status = typeof value === "string" ? value.trim().toLowerCase() : "";
+  if (["completed", "paid", "success", "successful", "succeeded"].includes(status)) return "paid";
+  if (["failed", "failure", "declined", "rejected", "cancelled", "canceled"].includes(status)) return "failed";
+  if (["expired", "timeout", "timed_out"].includes(status)) return "expired";
+  if (["pending", "processing", "open", "initiated", "in_progress"].includes(status)) return "pending";
+  return "unknown";
+}
+
+async function getUnitechPayTransaction(reference: string, apiKey: string): Promise<UnitechPayTransaction> {
+  for (const apiUrl of UNITECHPAY_TRANSACTION_API_URLS) {
+    try {
+      const url = new URL(apiUrl);
+      url.searchParams.set("action", "transaction");
+      url.searchParams.set("reference", reference);
+      const response = await fetch(url.toString(), {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          Accept: "application/json",
+        },
+        signal: AbortSignal.timeout(10_000),
+      });
+      const result = await response.json().catch(() => null);
+      const transaction = parseUnitechPayTransactionResponse(result);
+      if (response.ok && transaction) return transaction;
+    } catch {
+      // Try the other documented API route before reporting a verification failure.
+    }
+  }
+
+  throw new UnitechPayWebhookError("Impossible de vérifier la transaction auprès d’UnitechPay.", 503);
 }
 
 function signatureMatches(expected: Buffer, receivedHex: string) {

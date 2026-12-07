@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { readProSubscriptionPayment } from "@/app/actions/subscription";
+import { readProSubscriptionPayment, verifyProSubscriptionPayment } from "@/app/actions/subscription";
 
 type PaymentStatus = "pending" | "paid" | "failed" | "expired";
 
@@ -21,6 +21,7 @@ export function SubscriptionPaymentNotice({
   const [plan, setPlan] = useState(initialPlan);
   const [timedOut, setTimedOut] = useState(false);
   const [checking, setChecking] = useState(false);
+  const [verificationError, setVerificationError] = useState(false);
   const [pollGeneration, setPollGeneration] = useState(0);
   const router = useRouter();
 
@@ -59,10 +60,11 @@ export function SubscriptionPaymentNotice({
 
   async function checkStatusNow() {
     setChecking(true);
+    setVerificationError(false);
     try {
-      const payment = await readProSubscriptionPayment(paymentId);
+      const payment = await verifyProSubscriptionPayment(paymentId);
       if (!payment) {
-        router.refresh();
+        setVerificationError(true);
         return;
       }
       setStatus(payment.status);
@@ -93,14 +95,21 @@ export function SubscriptionPaymentNotice({
       <p className="font-bricolage font-black text-ink" style={{ color: copy.color }}>{copy.title}</p>
       <p className="mt-1 text-sm font-medium text-ink/75">{copy.body}</p>
       {status === "pending" && (
-        <button
-          type="button"
-          onClick={checkStatusNow}
-          disabled={checking}
-          className="mt-3 text-sm font-black text-ink underline underline-offset-4"
-        >
-          {checking ? "Vérification…" : "Vérifier le statut maintenant"}
-        </button>
+        <>
+          <button
+            type="button"
+            onClick={checkStatusNow}
+            disabled={checking}
+            className="mt-3 text-sm font-black text-ink underline underline-offset-4"
+          >
+            {checking ? "Vérification auprès d’UnitechPay…" : "Vérifier le statut maintenant"}
+          </button>
+          {verificationError && (
+            <p className="mt-2 text-xs font-semibold text-[#C8265A]" role="alert">
+              La vérification auprès d’UnitechPay n’a pas abouti. Aucun nouveau paiement n’a été lancé ; réessaie dans un instant.
+            </p>
+          )}
+        </>
       )}
     </div>
   );

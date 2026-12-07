@@ -22,8 +22,10 @@ export async function POST(request: Request) {
     return Response.json(result, { status: 200 });
   } catch (error) {
     if (error instanceof UnitechPayWebhookError) {
+      console.warn("UnitechPay webhook rejected", { statusCode: error.statusCode, message: error.message });
       return Response.json({ error: error.message }, { status: error.statusCode });
     }
+    console.error("UnitechPay webhook processing failed", error instanceof Error ? error.message : "Unknown error");
     return Response.json({ error: "Confirmation de paiement momentanément indisponible." }, { status: 503 });
   }
 }
