@@ -11,14 +11,20 @@ private struct AnalyticsRankedRow: Identifiable {
 
 struct AnalyticsContent: View {
     let value: AdminAnalytics
+    let token: String?
+    let onUnauthorized: () -> Void
+    @State private var realtime: AdminAnalyticsRealtime?
+    @State private var isRefreshingRealtime = false
 
     private let twoColumns = [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)]
 
     var body: some View {
-        if value.status == "ready", let current = value.current {
+        Group {
+            if value.status == "ready", let current = value.current {
             VStack(alignment: .leading, spacing: 17) {
                 heading
                 trafficSummary(current)
+                realtimePanel
 
                 if let trend = value.trend, !trend.isEmpty {
                     AnalyticsTrendPanel(points: trend)
@@ -83,17 +89,132 @@ struct AnalyticsContent: View {
                 moreBreakdowns
             }
             .animation(.snappy(duration: 0.25), value: current.activeUsers)
-        } else {
-            AdminDashboardPanel(
-                title: value.status == "setup_required" ? "Analytics à configurer" : "Analytics indisponible",
-                subtitle: "Google Analytics",
-                symbol: "chart.xyaxis.line"
-            ) {
-                Text(value.message ?? "Vérifie la configuration de Google Analytics dans les réglages de la plateforme.")
-                    .font(.subheadline)
+            } else {
+                AdminDashboardPanel(
+                    title: value.status == "setup_required" ? "Analytics à configurer" : "Analytics indisponible",
+                    subtitle: "Google Analytics",
+                    symbol: "chart.xyaxis.line"
+                ) {
+                    Text(value.message ?? "Vérifie la configuration de Google Analytics dans les réglages de la plateforme.")
+                        .font(.subheadline)
+                        .foregroundStyle(JaaymaStyle.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .task(id: token) {
+            guard token != nil, value.status == "ready" else { return }
+            await refreshRealtime()
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(30))
+                guard !Task.isCancelled else { break }
+                await refreshRealtime()
+            }
+        }
+    }
+
+    private var realtimePanel: some View {
+        AdminDashboardPanel(title: "En temps réel", subtitle: "Audience des 30 dernières minutes", symbol: "dot.radiowaves.left.and.right") {
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(realtime?.status == "ready" ? JaaymaStyle.green : JaaymaStyle.muted)
+                    .frame(width: 8, height: 8)
+                Text(realtime?.status == "ready" ? "Actualisation automatique · 30 s" : "Données de fréquentation en direct")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(JaaymaStyle.muted)
+                Spacer(minLength: 3)
+                Button {
+                    Task { await refreshRealtime() }
+                } label: {
+                    if isRefreshingRealtime {
+                        ProgressView().tint(JaaymaStyle.green)
+                    } else {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(JaaymaStyle.green)
+                    }
+                }
+                .frame(width: 34, height: 34)
+                .background(JaaymaStyle.green.opacity(0.1), in: Circle())
+                .disabled(isRefreshingRealtime)
+                .accessibilityLabel("Actualiser les données en temps réel")
+            }
+
+            if let realtime, realtime.status == "ready" {
+                LazyVGrid(columns: twoColumns, alignment: .leading, spacing: 13) {
+                    DashboardMetric(
+                        title: "Visiteurs actifs",
+                        value: "\(realtime.activeUsers ?? 0)",
+                        detail: "30 dernières minutes",
+                        detailTint: JaaymaStyle.green,
+                        symbol: "person.fill",
+                        accent: JaaymaStyle.green
+                    )
+                    DashboardMetric(
+                        title: "Pages vues",
+                        value: "\(realtime.views ?? 0)",
+                        detail: "30 dernières minutes",
+                        detailTint: JaaymaStyle.ink,
+                        symbol: "eye.fill",
+                        accent: JaaymaStyle.sun
+                    )
+                }
+
+                if let pages = realtime.pages, !pages.isEmpty {
+                    VStack(alignment: .leading, spacing: 9) {
+                        Text("Pages consultées maintenant")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(JaaymaStyle.ink)
+                        ForEach(pages.prefix(5)) { page in
+                            HStack(spacing: 8) {
+                                Text(page.title.isEmpty ? "Page sans titre" : page.title)
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(JaaymaStyle.ink)
+                                    .lineLimit(1)
+                                Spacer(minLength: 4)
+                                Text("\(page.views) vues · \(page.users) actifs")
+                                    .font(.system(size: 9, weight: .medium).monospacedDigit())
+                                    .foregroundStyle(JaaymaStyle.muted)
+                                    .lineLimit(1)
+                            }
+                        }
+                    }
+                    .padding(.top, 3)
+                }
+
+                if let generatedAt = realtime.generatedAt {
+                    Text("Actualisé à \(formatAdminDate(generatedAt))")
+                        .font(.system(size: 9, weight: .medium))
+                        .foregroundStyle(JaaymaStyle.muted)
+                }
+            } else {
+                Text(realtime?.message ?? (isRefreshingRealtime ? "Chargement des données en temps réel…" : "Les données en temps réel sont indisponibles."))
+                    .font(.caption)
                     .foregroundStyle(JaaymaStyle.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+
+    private func refreshRealtime() async {
+        guard let token, !isRefreshingRealtime else { return }
+        isRefreshingRealtime = true
+        defer { isRefreshingRealtime = false }
+        do {
+            realtime = try await AdminAPI.shared.getRealtimeAnalytics(token: token)
+        } catch AdminAPIError.unauthorized {
+            onUnauthorized()
+        } catch AdminAPIError.accessRevoked {
+            onUnauthorized()
+        } catch {
+            realtime = AdminAnalyticsRealtime(
+                status: "connection_error",
+                generatedAt: nil,
+                activeUsers: nil,
+                views: nil,
+                pages: nil,
+                message: error.localizedDescription
+            )
         }
     }
 

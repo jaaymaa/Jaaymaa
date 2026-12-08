@@ -52,6 +52,23 @@ struct AdminAPI {
         let _: EmptyResponse = try await send(request)
     }
 
+    func patchResult<T: Decodable>(
+        _ section: String,
+        token: String,
+        values: [String: Any]
+    ) async throws -> T {
+        var request = URLRequest(url: baseURL.appending(path: "/api/admin/ios/\(section)"))
+        request.httpMethod = "PATCH"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.httpBody = try JSONSerialization.data(withJSONObject: values)
+        return try await send(request)
+    }
+
+    func getRealtimeAnalytics(token: String) async throws -> AdminAnalyticsRealtime {
+        try await get(.analytics, token: token, filters: ["realtime": "true"])
+    }
+
     func sendNotification(token: String, values: [String: Any]) async throws {
         var request = URLRequest(url: baseURL.appending(path: "/api/admin/ios/notifications"))
         request.httpMethod = "POST"

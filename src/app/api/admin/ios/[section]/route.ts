@@ -3,10 +3,14 @@ import { getImageUrl } from "@/lib/images";
 import { nativeAdminJson, requireNativeAdmin } from "@/lib/native-admin-api";
 import {
   adminUpdateProductStatus,
+  adminDeleteAccount,
+  adminDeleteShop,
+  adminResetUserPassword,
   adminUpdateShopPlan,
   adminUpdateShopStatus,
   getAdminAccounts,
   getAdminAnalytics,
+  getAdminAnalyticsRealtime,
   getAdminNotificationHistory,
   getAdminOverview,
   getAdminProducts,
@@ -22,7 +26,7 @@ import {
   confirmSubscriptionPayment,
   rejectSubscriptionPayment,
 } from "@/services/subscription.service";
-import { getSystemLogs } from "@/services/logger.service";
+import { getSystemLogs, logSystemEvent, purgeSystemLogs } from "@/services/logger.service";
 import { sendAdminPushAnnouncement } from "@/services/notification.service";
 import { getWhatsAppGatewayHealth } from "@/services/whatsapp-gateway.service";
 
@@ -130,6 +134,9 @@ export async function GET(request: Request, { params }: RouteContext) {
         return nativeAdminJson(await listAdminSubscriptionPayments({ q, status: paymentStatus, page }));
       }
       case "analytics": {
+        if (url.searchParams.get("realtime") === "true") {
+          return nativeAdminJson(await getAdminAnalyticsRealtime());
+        }
         const requestedDays = Number(url.searchParams.get("days"));
         const days = ([7, 28, 90, 365].includes(requestedDays) ? requestedDays : 28) as 7 | 28 | 90 | 365;
         return nativeAdminJson(await getAdminAnalytics(days));
@@ -194,6 +201,60 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       return nativeAdminJson({ success: true });
     }
 
+    if (section === "accounts") {
+      const userId = typeof body.userId === "string" ? body.userId.trim().slice(0, 64) : "";
+      const action = typeof body.action === "string" ? body.action : "";
+      if (!userId || (action !== "reset_password" && action !== "delete")) {
+        return nativeAdminJson({ error: "Action sur le compte invalide." }, 400);
+      }
+
+      try {
+        if (action === "reset_password") {
+          const result = await adminResetUserPassword(userId);
+          await logSystemEvent({
+            level: "warn",
+            category: "admin",
+            message: `Mot de passe vendeur réinitialisé (${result.phone})`,
+            phone: auth.identity.phone,
+            details: { userId, targetPhone: result.phone },
+          });
+          revalidateAfterAdminMutation(["/admin/logs"]);
+          return nativeAdminJson({ success: true, tempPassword: result.tempPassword, phone: result.phone });
+        }
+
+        const result = await adminDeleteAccount(userId);
+        await logSystemEvent({
+          level: "warn",
+          category: "admin",
+          message: `Compte vendeur supprimé (${result.phone})`,
+          phone: auth.identity.phone,
+          details: { userId, targetPhone: result.phone },
+        });
+        revalidateAfterAdminMutation(["/admin", "/admin/comptes", "/admin/logs"]);
+        return nativeAdminJson({ success: true });
+      } catch (error) {
+        return nativeAdminJson({ error: error instanceof Error ? error.message : "Action sur le compte impossible." }, 400);
+      }
+    }
+
+    if (section === "logs") {
+      const action = typeof body.action === "string" ? body.action : "";
+      const mode = body.mode;
+      if (action !== "purge" || (mode !== "old" && mode !== "all")) {
+        return nativeAdminJson({ error: "Action de purge invalide." }, 400);
+      }
+      const deleted = await purgeSystemLogs(mode === "all" ? 0 : 30);
+      await logSystemEvent({
+        level: "info",
+        category: "admin",
+        message: mode === "all" ? `Journal des logs vidé (${deleted} événements)` : `Anciens logs purgés (${deleted} événements)`,
+        phone: auth.identity.phone,
+        details: { mode, deleted },
+      });
+      revalidateAfterAdminMutation(["/admin/logs"]);
+      return nativeAdminJson({ deleted });
+    }
+
     if (
       section === "shops" ||
       section === "subscriptions" ||
@@ -219,6 +280,23 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 
       const shopId = typeof body.shopId === "string" ? body.shopId.slice(0, 64) : "";
       if (!shopId) return nativeAdminJson({ error: "Boutique invalide." }, 400);
+
+      if (body.action === "delete" && (section === "shops" || section === "subscriptions")) {
+        try {
+          const result = await adminDeleteShop(shopId);
+          await logSystemEvent({
+            level: "warn",
+            category: "admin",
+            message: `Boutique supprimée (${result.name} · /${result.slug})`,
+            phone: auth.identity.phone,
+            details: { shopId, slug: result.slug },
+          });
+          revalidateAfterAdminMutation(["/admin", "/admin/boutiques", "/admin/abonnements", "/admin/comptes", "/admin/logs", "/explorer"]);
+          return nativeAdminJson({ success: true });
+        } catch (error) {
+          return nativeAdminJson({ error: error instanceof Error ? error.message : "Impossible de supprimer cette boutique." }, 400);
+        }
+      }
 
       if (body.plan !== undefined) {
         if (body.plan !== "free" && body.plan !== "pro" && body.plan !== "pro_plus") {

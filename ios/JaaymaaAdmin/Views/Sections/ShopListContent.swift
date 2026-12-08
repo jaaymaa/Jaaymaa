@@ -114,10 +114,12 @@ struct ShopListContent: View {
 }
 
 private struct ShopListRow: View {
+    @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let shop: AdminShop
     let isUpdating: Bool
     let onUpdate: ([String: Any]) -> Void
+    @State private var confirmsDelete = false
 
     private var isFreePlan: Bool { shop.plan.lowercased() == "free" }
 
@@ -167,6 +169,18 @@ private struct ShopListRow: View {
                         Button("Mettre en ligne") { onUpdate(["status": "ACTIVE"]) }
                         Button("Suspendre", role: .destructive) { onUpdate(["status": "SUSPENDED"]) }
                         Button("Remettre en brouillon") { onUpdate(["status": "DRAFT"]) }
+                    }
+                    if let whatsappURL {
+                        Button("Contacter le vendeur sur WhatsApp", systemImage: "message.fill") {
+                            openURL(whatsappURL)
+                        }
+                    }
+                    if shop.counts.orders == 0 {
+                        Section("Action définitive") {
+                            Button("Supprimer la boutique", systemImage: "trash", role: .destructive) {
+                                confirmsDelete = true
+                            }
+                        }
                     }
                 } label: {
                     Group {
@@ -226,12 +240,31 @@ private struct ShopListRow: View {
         .padding(.top, 11)
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: isUpdating)
+        .confirmationDialog(
+            "Supprimer cette boutique ?",
+            isPresented: $confirmsDelete,
+            titleVisibility: .visible
+        ) {
+            Button("Supprimer définitivement", role: .destructive) {
+                onUpdate(["action": "delete"])
+            }
+            Button("Annuler", role: .cancel) { }
+        } message: {
+            Text("\(shop.name) sera supprimée. Cette action est réservée aux boutiques sans commande et ne peut pas être annulée.")
+        }
     }
 
     private var ownerLabel: String {
         if let name = shop.owner?.name, !name.isEmpty { return name }
         if let phone = shop.owner?.phone, !phone.isEmpty { return phone }
         return "@\(shop.slug)"
+    }
+
+    private var whatsappURL: URL? {
+        let phone = shop.owner?.phone ?? shop.whatsapp ?? ""
+        let digits = phone.filter(\.isNumber)
+        guard digits.count >= 8 else { return nil }
+        return URL(string: "https://wa.me/\(digits)")
     }
 
     private var statusActionTitle: String {

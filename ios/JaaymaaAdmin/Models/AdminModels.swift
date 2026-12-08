@@ -69,6 +69,7 @@ struct AdminShop: Decodable, Identifiable {
     let name: String
     let slug: String
     let logoUrl: String?
+    let whatsapp: String?
     let plan: String
     let planExpiresAt: String?
     let status: String
@@ -77,7 +78,7 @@ struct AdminShop: Decodable, Identifiable {
     let counts: ShopCounts
 
     enum CodingKeys: String, CodingKey {
-        case id, name, slug, logoUrl, plan, planExpiresAt, status, createdAt, owner
+        case id, name, slug, logoUrl, whatsapp, plan, planExpiresAt, status, createdAt, owner
         case counts = "_count"
     }
 }
@@ -181,6 +182,10 @@ struct AdminLogs: Decodable {
     let stats: AdminLogStats
 }
 
+struct AdminLogPurgeResult: Decodable {
+    let deleted: Int
+}
+
 // MARK: - Accounts
 struct AdminAccount: Decodable, Identifiable {
     let id: String
@@ -190,6 +195,12 @@ struct AdminAccount: Decodable, Identifiable {
     let shopCount: Int
     let orderCount: Int
     let shops: [AccountShop]
+}
+
+struct AdminAccountActionResult: Decodable {
+    let success: Bool?
+    let tempPassword: String?
+    let phone: String?
 }
 
 struct AccountShop: Decodable, Identifiable {
@@ -240,6 +251,22 @@ struct AdminAnalytics: Decodable {
     let events: [AnalyticsEvent]?
     let landingPages: [AnalyticsLandingPage]?
     let products: [AnalyticsProduct]?
+}
+
+struct AdminAnalyticsRealtime: Decodable {
+    let status: String
+    let generatedAt: String?
+    let activeUsers: Int?
+    let views: Int?
+    let pages: [AnalyticsRealtimePage]?
+    let message: String?
+}
+
+struct AnalyticsRealtimePage: Decodable, Identifiable {
+    let title: String
+    let views: Int
+    let users: Int
+    var id: String { "\(title)-\(views)-\(users)" }
 }
 
 struct AnalyticsMetrics: Decodable {

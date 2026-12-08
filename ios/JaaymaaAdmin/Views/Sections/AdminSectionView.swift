@@ -323,15 +323,15 @@ struct AdminSectionView: View {
         case .subscriptions(let value):
             ShopListContent(page: value.shops, subscriptionsOnly: true, metrics: value.metrics, onUpdate: updateShop)
         case .accounts(let value):
-            AccountListContent(page: value)
+            AccountListContent(page: value, onAction: updateAccount)
         case .products(let value):
             ProductModerationContent(page: value, onUpdate: updateProduct)
         case .payments(let value):
             SubscriptionPaymentContent(page: value, onUpdate: updatePayment)
         case .logs(let value):
-            AdminLogsContent(value: value)
+            AdminLogsContent(value: value, onPurge: purgeLogs)
         case .analytics(let value):
-            AnalyticsContent(value: value)
+            AnalyticsContent(value: value, token: session.token, onUnauthorized: { session.invalidate() })
         case .notifications(let value):
             NotificationContent(value: value, onSend: sendNotification)
         case .settings(let value):
@@ -465,6 +465,28 @@ struct AdminSectionView: View {
         let endpoint = section == .subscriptions ? "subscriptions" : "shops"
         try await AdminAPI.shared.patch(endpoint, token: token, values: values)
         await invalidateAndReload()
+    }
+
+    private func updateAccount(_ id: String, action: String) async throws -> AdminAccountActionResult {
+        guard let token = session.token else { throw AdminAPIError.unauthorized }
+        let result: AdminAccountActionResult = try await AdminAPI.shared.patchResult(
+            "accounts",
+            token: token,
+            values: ["userId": id, "action": action]
+        )
+        await invalidateAndReload()
+        return result
+    }
+
+    private func purgeLogs(_ mode: String) async throws -> Int {
+        guard let token = session.token else { throw AdminAPIError.unauthorized }
+        let result: AdminLogPurgeResult = try await AdminAPI.shared.patchResult(
+            "logs",
+            token: token,
+            values: ["action": "purge", "mode": mode]
+        )
+        await invalidateAndReload()
+        return result.deleted
     }
 
     private func updateProduct(_ id: String, status: String) async throws {
