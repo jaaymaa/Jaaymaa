@@ -3,7 +3,6 @@
 import { getCurrentSellerContext, getCurrentSellerId } from "@/lib/auth";
 import {
   createSubscriptionPaymentIntent,
-  getSubscriptionPayment as getSubscriptionPaymentService,
   reconcileSubscriptionPayment as reconcileSubscriptionPaymentService,
 } from "@/services/subscription.service";
 import { redirect } from "next/navigation";
@@ -36,17 +35,6 @@ export async function startProSubscriptionPayment(formData: FormData): Promise<n
   }
 
   redirect(payment.paymentUrl);
-}
-
-export async function readProSubscriptionPayment(id: string) {
-  const sellerId = await getCurrentSellerId();
-  if (!sellerId || !id || id.length > 40) return null;
-
-  try {
-    return await getSubscriptionPaymentService(id, sellerId);
-  } catch {
-    return null;
-  }
 }
 
 export async function verifyProSubscriptionPayment(id: string) {

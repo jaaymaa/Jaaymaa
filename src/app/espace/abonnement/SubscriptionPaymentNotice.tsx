@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { readProSubscriptionPayment, verifyProSubscriptionPayment } from "@/app/actions/subscription";
+import { verifyProSubscriptionPayment } from "@/app/actions/subscription";
 
 type PaymentStatus = "pending" | "paid" | "failed" | "expired";
 
@@ -24,18 +24,32 @@ export function SubscriptionPaymentNotice({
   const [durationMonths, setDurationMonths] = useState(initialDurationMonths);
   const [timedOut, setTimedOut] = useState(false);
   const [checking, setChecking] = useState(false);
-  const [verificationError, setVerificationError] = useState(false);
-  const [pollGeneration, setPollGeneration] = useState(0);
   const router = useRouter();
 
   useEffect(() => {
     if (status !== "pending") return;
     let stopped = false;
     let attempts = 0;
+    let inFlight = false;
     let timer: ReturnType<typeof setTimeout>;
 
     const refresh = async () => {
-      const payment = await readProSubscriptionPayment(paymentId);
+      if (stopped || inFlight) return;
+      if (document.visibilityState === "hidden") {
+        timer = setTimeout(refresh, 10_000);
+        return;
+      }
+
+      inFlight = true;
+      setChecking(true);
+      let payment: Awaited<ReturnType<typeof verifyProSubscriptionPayment>> = null;
+      try {
+        // Le webhook reste prioritaire. Cette vérification interroge aussi directement
+        // UnitechPay pour confirmer automatiquement un paiement si le webhook tarde.
+        payment = await verifyProSubscriptionPayment(paymentId);
+      } catch {
+        // Une erreur temporaire ne bloque pas la prochaine tentative automatique.
+      }
       if (stopped) return;
       if (payment) {
         setStatus(payment.status);
@@ -47,40 +61,29 @@ export function SubscriptionPaymentNotice({
         }
         if (payment.status !== "pending") return;
       }
+
       attempts += 1;
-      if (attempts < 45) timer = setTimeout(refresh, 4000);
-      else {
-        setTimedOut(true);
-        timer = setTimeout(refresh, 30_000);
-      }
+      setChecking(false);
+      if (attempts >= 12) setTimedOut(true);
+      inFlight = false;
+      const delay = Math.min(30_000, Math.round(4_000 * 1.5 ** Math.min(attempts, 5)));
+      timer = setTimeout(refresh, delay);
     };
 
-    timer = setTimeout(refresh, 2500);
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== "visible" || inFlight) return;
+      clearTimeout(timer);
+      timer = setTimeout(refresh, 0);
+    };
+
+    timer = setTimeout(refresh, 1500);
+    document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       stopped = true;
       clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [paymentId, pollGeneration, router, status]);
-
-  async function checkStatusNow() {
-    setChecking(true);
-    setVerificationError(false);
-    try {
-      const payment = await verifyProSubscriptionPayment(paymentId);
-      if (!payment) {
-        setVerificationError(true);
-        return;
-      }
-      setStatus(payment.status);
-      setPlan(payment.plan);
-      setDurationMonths(payment.durationMonths);
-      setTimedOut(false);
-      if (payment.status === "pending") setPollGeneration((generation) => generation + 1);
-      if (payment.status === "paid") router.refresh();
-    } finally {
-      setChecking(false);
-    }
-  }
+  }, [paymentId, router, status]);
 
   const planLabel = plan === "pro_plus" ? "Pro+" : "Pro";
   const copy = status === "paid"
@@ -89,32 +92,21 @@ export function SubscriptionPaymentNotice({
       ? { title: "Paiement non abouti", body: "Wave ou Orange Money n’a pas confirmé le paiement. Vérifiez votre solde avant de réessayer.", color: "#C8265A" }
       : status === "expired"
         ? { title: "Session de paiement expirée", body: `Cette session a expiré. Relancez un paiement pour activer Pro${plan === "pro_plus" ? "+" : ""}.`, color: "#8A5A00" }
-        : returnedCancelled
-          ? { title: "Paiement annulé ou refusé", body: "Aucun paiement n’a été confirmé. Si Wave indique « solde insuffisant », approvisionnez votre portefeuille avant de réessayer.", color: "#C8265A" }
-          : timedOut
-            ? { title: "Aucun paiement confirmé", body: "Nous n’avons toujours pas reçu de confirmation. Si aucun débit n’apparaît dans Wave ou Orange Money, vous pouvez réessayer. Si un débit apparaît, vérifiez le statut avant de repayer.", color: "#8A5A00" }
-            : { title: "Paiement non confirmé", body: `Nous n’avons pas encore reçu de confirmation et votre plan ${planLabel} n’est pas activé. Si Wave indique « solde insuffisant », approvisionnez le portefeuille avant de réessayer.`, color: "#8A5A00" };
+        : timedOut
+          ? { title: "Confirmation toujours attendue", body: "La réponse prend plus de temps que prévu. Nous continuons les vérifications automatiques auprès d’UnitechPay. Si votre portefeuille a été débité, ne payez pas une deuxième fois.", color: "#8A5A00" }
+          : returnedCancelled
+            ? { title: "Confirmation en cours", body: "Nous vérifions automatiquement le statut auprès d’UnitechPay. Si votre portefeuille a été débité, ne relancez pas le paiement : cette page se mettra à jour dès réception de la confirmation.", color: "#8A5A00" }
+            : { title: "Confirmation en cours", body: `Nous vérifions automatiquement votre paiement auprès d’UnitechPay. Votre formule ${planLabel} sera activée dès que la transaction sera confirmée.`, color: "#8A5A00" };
 
   return (
     <div className="mb-5 rounded-2xl border-2 border-ink p-4" style={{ backgroundColor: "#FFFBF2" }} role="status" aria-live="polite">
       <p className="font-bricolage font-black text-ink" style={{ color: copy.color }}>{copy.title}</p>
       <p className="mt-1 text-sm font-medium text-ink/75">{copy.body}</p>
       {status === "pending" && (
-        <>
-          <button
-            type="button"
-            onClick={checkStatusNow}
-            disabled={checking}
-            className="mt-3 text-sm font-black text-ink underline underline-offset-4"
-          >
-            {checking ? "Vérification auprès d’UnitechPay…" : "Vérifier le statut maintenant"}
-          </button>
-          {verificationError && (
-            <p className="mt-2 text-xs font-semibold text-[#C8265A]" role="alert">
-              La vérification auprès d’UnitechPay n’a pas abouti. Aucun nouveau paiement n’a été lancé ; réessaie dans un instant.
-            </p>
-          )}
-        </>
+        <p className="mt-3 flex items-center gap-2 text-xs font-bold text-[#5B647A]">
+          <span className={`h-2 w-2 shrink-0 rounded-full bg-[#0E7C66] ${checking ? "animate-pulse" : ""}`} aria-hidden="true" />
+          {checking ? "Vérification sécurisée en cours…" : "Vérification automatique active"}
+        </p>
       )}
     </div>
   );
