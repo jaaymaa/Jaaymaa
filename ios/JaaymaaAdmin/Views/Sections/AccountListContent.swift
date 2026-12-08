@@ -194,7 +194,7 @@ private struct AdminAccountRow: View {
     }
 
     private func initials(for name: String) -> String {
-        let letters = name.split(whereSeparator: \\.isWhitespace).prefix(2).compactMap(\\.first)
+        let letters = name.split(whereSeparator: \.isWhitespace).prefix(2).compactMap(\.first)
         return letters.isEmpty ? "J" : String(letters).uppercased()
     }
 
