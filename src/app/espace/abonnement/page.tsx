@@ -131,7 +131,7 @@ export default async function AbonnementPage({
   // 2. CARTE PRO (MENSUELLE)
   const ProCard = () => (
     <div className="relative overflow-hidden rounded-[1.5rem] border-[2.5px] border-ink bg-[#FFC83D] p-4 pt-9 text-ink shadow-[4px_4px_0_#0F1E3D] sm:rounded-[2rem] sm:p-6 sm:pt-10 sm:shadow-[5px_5px_0_#0F1E3D] md:rounded-[28px] md:border-[2.5px] md:shadow-[6px_6px_0_#0F1E3D]">
-      <span className="absolute left-1/2 top-2 -translate-x-1/2 rounded-full border border-ink bg-ink px-3 py-1 text-[9px] font-black text-[#FFC83D] shadow-[2px_2px_0_#0F1E3D]">
+      <span className="absolute left-1/2 top-2 -translate-x-1/2 rounded-full border border-ink bg-[#FFFBF2] px-3 py-1 text-[9px] font-black text-ink shadow-[2px_2px_0_#0F1E3D]">
         Recommandé
       </span>
       <div className="flex items-start justify-between gap-2.5 sm:gap-3 md:flex-col md:items-start">

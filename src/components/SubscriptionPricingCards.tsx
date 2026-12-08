@@ -16,7 +16,7 @@ type PricingPlan = {
   title: string;
   subtitle: string;
   monthlyPrice: number;
-  features: string[];
+  features: { label: string; included: boolean }[];
   recommended?: boolean;
 };
 
@@ -66,7 +66,7 @@ function PlanCard({
       } ${mobileCarousel ? "w-[84%] max-w-[320px] shrink-0 snap-center" : "w-full"}`}
     >
       {isFeatured && (
-        <span className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-[#0F1E3D] bg-[#0F1E3D] px-3 py-1 text-[10px] font-black text-[#FFC83D] shadow-[2px_2px_0_#0A1530]">
+        <span className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-[#0F1E3D] bg-[#FFFBF2] px-3 py-1 text-[10px] font-black text-[#0F1E3D] shadow-[2px_2px_0_#0A1530]">
           Recommandé
         </span>
       )}
@@ -114,14 +114,22 @@ function PlanCard({
       </div>
 
       <ul className="mt-4 flex-1 space-y-3 text-[13px] font-bold leading-5 sm:text-sm">
-        {plan.features.map((feature) => (
-          <li key={feature} className="flex items-start gap-2.5">
-            <span className={`mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full ${
-              isFeatured ? "bg-[#0F1E3D] text-[#FFC83D]" : "bg-[#0E7C66] text-white"
-            }`}>
-              <Check size={11} strokeWidth={4} aria-hidden="true" />
+        {plan.features.map(({ label, included }) => (
+          <li key={label} className={`flex items-start gap-2.5 ${included ? "" : "text-[#8B94A7]"}`}>
+            <span
+              className={`mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full ${
+                included
+                  ? isFeatured ? "bg-[#0F1E3D] text-[#FFC83D]" : "bg-[#0E7C66] text-white"
+                  : "border border-[#A8B0BF] text-[#A8B0BF]"
+              }`}
+              aria-hidden="true"
+            >
+              {included ? <Check size={11} strokeWidth={4} /> : <span className="h-px w-2.5 bg-current" />}
             </span>
-            <span>{feature}</span>
+            <span className={included ? "" : "line-through decoration-[#A8B0BF]/70 decoration-1"}>
+              {!included && <span className="sr-only">Non inclus : </span>}
+              {label}
+            </span>
           </li>
         ))}
       </ul>
@@ -156,7 +164,13 @@ export function SubscriptionPricingCards({
       title: "Gratuit",
       subtitle: "Pour démarrer",
       monthlyPrice: 0,
-      features: ["Jusqu’à 10 produits en ligne", "1 photo par produit"],
+      features: [
+        { label: "Jusqu’à 10 produits en ligne", included: true },
+        { label: "1 photo par produit", included: true },
+        { label: "Badge vérifié Jaaymaa", included: false },
+        { label: "Mise en avant Explorer", included: false },
+        { label: "Pixels Meta/TikTok et catalogue XML", included: false },
+      ],
     },
     {
       id: "pro",
@@ -165,10 +179,11 @@ export function SubscriptionPricingCards({
       monthlyPrice: currentPricing.proPriceXof,
       recommended: true,
       features: [
-        "Jusqu’à 75 produits en ligne",
-        "Jusqu’à 3 photos par produit",
-        "Badge vérifié Jaaymaa sur le logo de la boutique",
-        "Pixels Meta/TikTok et catalogue XML",
+        { label: "Jusqu’à 75 produits en ligne", included: true },
+        { label: "Jusqu’à 3 photos par produit", included: true },
+        { label: "Badge vérifié Jaaymaa", included: true },
+        { label: "Mise en avant Explorer", included: false },
+        { label: "Pixels Meta/TikTok et catalogue XML", included: true },
       ],
     },
     {
@@ -177,11 +192,11 @@ export function SubscriptionPricingCards({
       subtitle: "Pour vendre au maximum",
       monthlyPrice: currentPricing.proPlusPriceXof,
       features: [
-        "Jusqu’à 150 produits en ligne",
-        "Jusqu’à 5 photos par produit + 1 vidéo",
-        "Badge vérifié Jaaymaa Pro+ sur le logo de la boutique",
-        "Boutique et produits mis en avant dans les recherches Explorer",
-        "Pixels Meta/TikTok et catalogue XML",
+        { label: "Jusqu’à 150 produits en ligne", included: true },
+        { label: "Jusqu’à 5 photos par produit + 1 vidéo", included: true },
+        { label: "Badge vérifié Jaaymaa Pro+", included: true },
+        { label: "Boutique et produits mis en avant dans Explorer", included: true },
+        { label: "Pixels Meta/TikTok et catalogue XML", included: true },
       ],
     },
   ], [currentPricing]);
