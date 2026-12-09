@@ -37,6 +37,7 @@ export default function ProductImageFrame({
   fillContainer = false,
   whiteOnDesktop = false,
   noWax = false,
+  thinFrame = false,
 }: {
   imageUrl?: string | null;
   alt: string;
@@ -50,6 +51,7 @@ export default function ProductImageFrame({
   fillContainer?: boolean;
   whiteOnDesktop?: boolean;
   noWax?: boolean;
+  thinFrame?: boolean;
 }) {
   if (noWax) {
     return (
@@ -83,7 +85,7 @@ export default function ProductImageFrame({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-xl border-[1.5px] border-ink/15 ${fillContainer ? "h-full w-full" : ""}`}
+      className={`relative overflow-hidden ${thinFrame ? "border-b border-[#0F1E3D]/10" : "rounded-xl border-[1.5px] border-ink/15"} ${fillContainer ? "h-full w-full" : ""}`}
       style={{
         height: fillContainer ? undefined : height,
         backgroundColor: wax.bg,
@@ -96,8 +98,8 @@ export default function ProductImageFrame({
       )}
       {imageUrl ? (
         <div
-          className={`absolute overflow-hidden ${whiteOnDesktop ? "z-10 " : ""}${cover ? `rounded-xl md:rounded-lg ${desktopContain ? "bg-white" : ""}` : "rounded-xl border border-ink/15 bg-white"}`}
-          style={{ inset: desktopClean ? 5 : height >= 200 ? 4 : 3 }}
+          className={`absolute overflow-hidden ${whiteOnDesktop ? "z-10 " : ""}${cover ? `${thinFrame ? "rounded-t-[13px] rounded-b-md" : "rounded-xl md:rounded-lg"} ${desktopContain ? "bg-white" : ""}` : "rounded-xl border border-ink/15 bg-white"}`}
+          style={{ inset: thinFrame ? 2 : desktopClean ? 5 : height >= 200 ? 4 : 3 }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -107,7 +109,7 @@ export default function ProductImageFrame({
             fetchPriority={fetchPriority}
             decoding="async"
             className={cover
-              ? `h-full w-full object-cover p-0 ${desktopContain ? "md:object-contain md:p-2" : ""}`
+              ? `h-full w-full object-cover p-0 ${desktopContain ? (thinFrame ? "md:object-contain md:p-1" : "md:object-contain md:p-2") : ""}`
               : `h-full w-full object-contain p-2 ${desktopClean ? "md:p-2.5" : ""}`}
           />
         </div>

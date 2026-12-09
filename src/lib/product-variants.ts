@@ -220,6 +220,61 @@ export function validateProductSelections(
   return { selections };
 }
 
+export function getProductOptionValueImageUrl(
+  imageKey: string | null | undefined,
+  imageUrls: string[],
+  imageKeys: string[] = []
+): string | null {
+  if (!imageKey) return null;
+  const index = getProductImageIndex(imageKey, imageUrls, imageKeys);
+  if (index >= 0) return imageUrls[index] ?? null;
+  if (imageKey === DEFAULT_PRODUCT_IMAGE_KEY) return imageUrls[0] ?? null;
+  return getImageUrl(imageKey) ?? null;
+}
+
+const COLOR_SWATCH_PATTERNS: Array<[RegExp, string]> = [
+  [/\b(or rose|rose gold)\b/, "linear-gradient(135deg, #F5D0C5 0%, #E0A899 100%)"],
+  [/\b(bleu marine|bleu nuit|navy)\b/, "#1E3A8A"],
+  [/\b(bleu ciel|azur|turquoise|cyan|aqua|menthe)\b/, "#0EA5E9"],
+  [/\b(vert sauge|sauge|sage)\b/, "#84A98C"],
+  [/\b(vert kaki|kaki|olive)\b/, "#556B2F"],
+  [/\b(multicolore|arc[- ]en[- ]ciel|rainbow)\b/, "conic-gradient(from 0deg, #EF4444, #F59E0B, #10B981, #3B82F6, #8B5CF6, #EF4444)"],
+  [/\b(argent|silver|chrome|inox|platine)\b/, "linear-gradient(135deg, #F3F4F6 0%, #CBD5E1 55%, #94A3B8 100%)"],
+  [/\b(titane|titanium)\b/, "linear-gradient(135deg, #D6D3CD 0%, #8E8B82 100%)"],
+  [/\b(or|dore|doree|gold|champagne)\b/, "linear-gradient(135deg, #FDE68A 0%, #D97706 100%)"],
+  [/\b(noir|black|ebene|carbone|minuit|midnight|obsidian)\b/, "#18181B"],
+  [/\b(graphite|anthracite|sideral)\b/, "#3F3F46"],
+  [/\b(blanc|white|ivoire|ivory|creme|cream|neige|nacre|etoile|starlight)\b/, "#FAF8F5"],
+  [/\b(orange|corail|coral|peche|abricot|terracotta|cuivre)\b/, "#F97316"],
+  [/\b(bleu|bleue|blue|indigo|cobalt|saphir)\b/, "#2563EB"],
+  [/\b(bordeaux|burgundy|carmin|grenat)\b/, "#881337"],
+  [/\b(rouge|red|cerise)\b/, "#DC2626"],
+  [/\b(vert|verte|green|emeraude|sapin)\b/, "#16A34A"],
+  [/\b(jaune|yellow|citron|moutarde|soleil)\b/, "#EAB308"],
+  [/\b(rose|pink|magenta|fuchsia|saumon)\b/, "#EC4899"],
+  [/\b(violet|violette|purple|mauve|lilas|lavande|prune)\b/, "#9333EA"],
+  [/\b(marron|brown|chocolat|cafe|camel|cognac|bronze|taupe)\b/, "#78350F"],
+  [/\b(beige|sable|sand|ecru|nude)\b/, "#E5D3B3"],
+  [/\b(gris|grise|gray|grey|slate|acier)\b/, "#6B7280"],
+];
+
+/** Resolves a French/English color variant name to a CSS background color or gradient. */
+export function resolveProductColorSwatch(label: string): string | null {
+  const normalized = label
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s-]/g, " ")
+    .trim();
+
+  if (!normalized) return null;
+
+  for (const [pattern, swatch] of COLOR_SWATCH_PATTERNS) {
+    if (pattern.test(normalized)) return swatch;
+  }
+  return null;
+}
+
 export function formatProductSelections(selections?: Record<string, string> | null): string | null {
   if (!selections) return null;
   const entries = Object.entries(selections).filter(([, value]) => Boolean(value));

@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_PRODUCT_IMAGE_KEY,
+  getProductOptionValueImageUrl,
   getProductStartingPrice,
   formatProductSelections,
   getProductVariantPrice,
   getSelectedProductImageKey,
   parseProductOptionsJson,
+  resolveProductColorSwatch,
   validateAndSerializeProductOptions,
   validateProductSelections,
 } from "@/lib/product-variants";
@@ -65,5 +67,21 @@ describe("product variants", () => {
 
     expect(result.value).toBeNull();
     expect(result.error).toContain("n'est plus disponible");
+  });
+
+  it("resolves color swatches for French and English color names", () => {
+    expect(resolveProductColorSwatch("Orange cosmique")).toBe("#F97316");
+    expect(resolveProductColorSwatch("Bleu intense")).toBe("#2563EB");
+    expect(resolveProductColorSwatch("Argent")).toContain("linear-gradient");
+    expect(resolveProductColorSwatch("Édition Dakar")).toBeNull();
+  });
+
+  it("resolves option image URLs from product images and default key", () => {
+    const urls = ["/api/images/products/a.webp", "/api/images/products/b.webp"];
+    const keys = ["products/a.webp", "products/b.webp"];
+
+    expect(getProductOptionValueImageUrl(DEFAULT_PRODUCT_IMAGE_KEY, urls, keys)).toBe("/api/images/products/a.webp");
+    expect(getProductOptionValueImageUrl("products/b.webp", urls, keys)).toBe("/api/images/products/b.webp");
+    expect(getProductOptionValueImageUrl(null, urls, keys)).toBeNull();
   });
 });

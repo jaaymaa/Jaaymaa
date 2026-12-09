@@ -13,10 +13,13 @@ import { getImageUrl } from "@/lib/images";
 import { acquireBodyScrollLock } from "@/lib/body-scroll-lock";
 import { getShopThemeForeground } from "@/lib/shop-theme";
 import { DEFAULT_PRODUCT_IMAGE_KEY, getInitialProductOptionSelections, getProductImageIndex, getProductStartingPrice, getProductVariantPrice, getSelectedProductImageKey, parseProductOptionsJson } from "@/lib/product-variants";
-import { Video, Play, ShoppingBag } from "lucide-react";
+import { Video, Play, ShoppingBag, MessageCircle, Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import ShopBackButton from "./ShopBackButton";
+import ShopVerificationBadge from "@/components/ShopVerificationBadge";
+import type { Plan } from "@/lib/plans";
 
 /* ─── VideoThumb : capture la 1ère frame via canvas avec fallback video ─── */
 function VideoThumb({ src, className }: { src: string; className?: string }) {
@@ -550,12 +553,24 @@ export default function ProductList({
   products,
   shopId,
   shopSlug,
+  shopName = "",
+  shopInitials = "JM",
+  shopLogoUrl = null,
+  shopPlan = "free",
+  whatsappHref = null,
+  returnToSeller = false,
   themeColor,
   lowestDeliveryFee,
 }: {
   products: ProductCard[];
   shopId: string;
   shopSlug: string;
+  shopName?: string;
+  shopInitials?: string;
+  shopLogoUrl?: string | null;
+  shopPlan?: Plan;
+  whatsappHref?: string | null;
+  returnToSeller?: boolean;
   themeColor: string;
   lowestDeliveryFee: string;
 }) {
@@ -566,6 +581,8 @@ export default function ProductList({
   const [searchQuery, setSearchQuery] = useState("");
   const [page, setPage] = useState(1);
   const [productsPerPage, setProductsPerPage] = useState(MOBILE_PRODUCTS_PER_PAGE);
+  const [showStickyHeader, setShowStickyHeader] = useState(false);
+  const stickySentinelRef = useRef<HTMLDivElement>(null);
   const hashHandledRef = useRef(false);
   const themeForeground = getShopThemeForeground(themeColor);
   const [pendingShopSwitch, setPendingShopSwitch] = useState<{
@@ -682,6 +699,19 @@ export default function ProductList({
   }, [products, router, shopSlug]);
 
   useEffect(() => {
+    const sentinel = stickySentinelRef.current;
+    if (!sentinel || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setShowStickyHeader(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+      },
+      { threshold: 0 }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     if (!modalProduct) return;
     if (skipNextModalScrollRef.current) {
       skipNextModalScrollRef.current = false;
@@ -719,119 +749,209 @@ export default function ProductList({
     window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
   };
 
+  const renderProductCard = (product: ProductCard, index: number, idPrefix: string, isMobile: boolean) => {
+    const wax = WAX_PATTERNS[index % WAX_PATTERNS.length];
+    const qty = items
+      .filter((it) => it.product.id === product.id)
+      .reduce((sum, it) => sum + it.quantity, 0);
+
+    const variantOptions = parseProductOptionsJson(product.optionsJson);
+    const optionCount = variantOptions.length;
+    const hasVariablePrice = variantOptions.some((option) => option.priceByValue !== undefined);
+    const startingPrice = getProductStartingPrice(product.price, variantOptions);
+    const productHref = `/${encodeURIComponent(shopSlug)}/produit/${encodeURIComponent(product.id)}`;
+
+    return (
+      <div
+        key={`${idPrefix}-${product.id}`}
+        id={`${idPrefix}-${product.id}`}
+        className={`group flex flex-col justify-between overflow-hidden rounded-2xl border border-[#0F1E3D]/15 bg-[#FFFBF2] shadow-[0_2px_8px_rgba(15,30,61,0.05)] transition-all ${
+          isMobile ? "" : "hover:-translate-y-0.5 hover:border-[#0F1E3D]/35 hover:shadow-[0_6px_18px_rgba(15,30,61,0.08)]"
+        }`}
+      >
+        <Link href={productHref} className={`relative isolate block ${isMobile ? "active:scale-[0.99]" : "cursor-pointer"}`}>
+          <ProductImageFrame
+            imageUrl={product.imageUrl}
+            alt={product.name}
+            wax={wax}
+            height={isMobile ? 190 : 270}
+            desktopClean
+            cover
+            desktopContain={!isMobile}
+            thinFrame
+          />
+          <span
+            className="absolute right-2.5 top-2.5 z-20 h-2.5 w-2.5 rounded-full border border-[#0F1E3D]/40"
+            style={{ backgroundColor: "#C8265A" }}
+          />
+        </Link>
+
+        <div className={isMobile ? "flex items-end justify-between gap-1.5 px-2.5 pb-3 pt-2" : "flex items-end justify-between gap-2 px-3.5 pb-3.5 pt-2.5"}>
+          <Link href={productHref} className="min-w-0 flex-1 cursor-pointer">
+            <p className={isMobile ? "line-clamp-2 min-h-[2rem] text-xs font-semibold leading-tight text-ink" : "line-clamp-2 min-h-[2.5rem] text-sm font-bold leading-tight text-ink group-hover:underline"}>
+              {product.name}
+            </p>
+            {hasVariablePrice && (
+              <span className={`${isMobile ? "block" : "mt-1 block"} text-[10px] font-semibold text-muted`}>
+                À partir de
+              </span>
+            )}
+            <PriceDisplay
+              amount={startingPrice}
+              className={isMobile ? "text-[clamp(1.125rem,6vw,1.5625rem)] leading-tight text-ink" : "mt-1 text-xl font-black leading-tight text-ink"}
+            />
+          </Link>
+
+          <button
+            type="button"
+            onClick={(e) => handleCardAdd(e, product)}
+            className={`flex shrink-0 items-center justify-center rounded-full border border-[#0F1E3D]/20 shadow-sm transition-transform active:scale-90 ${
+              isMobile ? "h-8 w-8" : "h-9 w-9 hover:scale-105"
+            }`}
+            style={{
+              backgroundColor: qty > 0 ? "#0E7C66" : themeColor,
+              color: qty > 0 ? "#FFFFFF" : themeForeground,
+            }}
+            aria-label={optionCount > 0 ? `Choisir les options pour ${product.name}` : `Ajouter ${product.name} au panier`}
+          >
+            {qty > 0 ? (
+              <span className="text-xs font-black text-white">{qty}</span>
+            ) : (
+              <svg width={isMobile ? "14" : "15"} height={isMobile ? "14" : "15"} viewBox="0 0 24 24" fill="none" stroke={themeForeground} strokeWidth="2.8" strokeLinecap="round">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            )}
+          </button>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <>
-      <section id="catalogue-top" aria-label="Catalogue de la boutique" className="mb-6">
-        <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="font-bricolage text-2xl md:text-3xl font-black leading-tight text-ink">
-              Les produits
-            </h2>
-            <p className="mt-1 text-sm font-semibold text-muted">
-              {filteredProducts.length} article{filteredProducts.length > 1 ? "s" : ""}{searchQuery.trim() ? " trouvé(s)" : ""}
-            </p>
-          </div>
+      {/* ─── HEADER STICKY COMPACT AU SCROLL (MOBILE) ─── */}
+      {showStickyHeader && (
+        <div className="fixed inset-x-0 top-0 z-40 border-b border-[#0F1E3D]/12 bg-[#FFFBF2]/95 shadow-sm backdrop-blur-md md:hidden">
+          <div className="mx-auto max-w-xl px-4 pb-2.5 pt-[calc(0.6rem+env(safe-area-inset-top))]">
+            <div className="flex items-center justify-between gap-2.5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <ShopBackButton returnToSeller={returnToSeller} />
+                <div className="relative h-8 w-8 shrink-0 overflow-visible rounded-full bg-[#0F1E3D]">
+                  <div className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-full">
+                    {shopLogoUrl ? (
+                      <Image
+                        src={shopLogoUrl}
+                        alt={shopName}
+                        fill
+                        sizes="32px"
+                        className="bg-white object-contain p-0.5"
+                        unoptimized
+                      />
+                    ) : (
+                      <span className="font-bricolage text-[11px] font-black text-[#FFC83D]">
+                        {shopInitials}
+                      </span>
+                    )}
+                  </div>
+                  <ShopVerificationBadge plan={shopPlan} size={13} />
+                </div>
+                <span className="truncate font-bricolage text-sm font-black text-[#0F1E3D]">
+                  {shopName}
+                </span>
+              </div>
 
-          {products.length > 0 && (
-            <label className="flex items-center gap-3 rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] px-5 py-2.5 shadow-[3.5px_3.5px_0_#0F1E3D] focus-within:ring-2 focus-within:ring-[#FFC83D] w-full sm:w-80 lg:w-96">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#0F1E3D" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
-                <circle cx="11" cy="11" r="6.5" />
-                <path d="m16 16 5 5" />
-              </svg>
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(event) => {
-                  setSearchQuery(event.target.value);
-                  setPage(1);
-                }}
-                placeholder="Rechercher un produit..."
-                aria-label="Rechercher un produit dans la boutique"
-                className="min-w-0 flex-1 bg-transparent text-sm font-bold text-[#0F1E3D] outline-none placeholder:font-medium placeholder:text-[#5B6785]"
-              />
-              {searchQuery && (
-                <button type="button" onClick={() => { setSearchQuery(""); setPage(1); }} className="rounded-full px-2 py-0.5 text-xs font-black text-[#C8265A] hover:underline" aria-label="Effacer la recherche">
-                  Effacer
-                </button>
+              {whatsappHref && (
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-ga-event="generate_lead"
+                  data-ga-method="whatsapp"
+                  data-ga-shop={shopSlug}
+                  aria-label="Contacter sur WhatsApp"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0E7C66] text-white shadow-sm transition-transform active:scale-90"
+                >
+                  <MessageCircle size={17} strokeWidth={2.2} />
+                </a>
               )}
-            </label>
-          )}
+            </div>
+
+            {products.length > 0 && (
+              <label className="mt-2 flex items-center gap-2 rounded-full border border-[#0F1E3D]/12 bg-[#FFFBF2] px-3.5 py-2 focus-within:border-[#0F1E3D]/35">
+                <Search size={15} className="shrink-0 text-[#5B6785]" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(event) => {
+                    setSearchQuery(event.target.value);
+                    setPage(1);
+                  }}
+                  placeholder="Rechercher un produit..."
+                  aria-label="Rechercher un produit dans la boutique"
+                  className="min-w-0 flex-1 bg-transparent text-xs font-semibold text-[#0F1E3D] outline-none placeholder:font-medium placeholder:text-[#5B6785]"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => { setSearchQuery(""); setPage(1); }}
+                    className="text-[11px] font-black text-[#C8265A]"
+                  >
+                    Effacer
+                  </button>
+                )}
+              </label>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div ref={stickySentinelRef} aria-hidden="true" className="h-px w-full" />
+
+      <section id="catalogue-top" aria-label="Catalogue de la boutique" className="mb-6">
+        <div className="mb-3 flex items-baseline justify-between gap-3 md:mb-4">
+          <h2 className="font-bricolage text-xl font-black leading-tight text-[#0F1E3D] md:text-2xl">
+            Les produits
+          </h2>
+          <p className="text-xs font-semibold text-[#5B6785] md:text-sm">
+            {filteredProducts.length} article{filteredProducts.length > 1 ? "s" : ""}{searchQuery.trim() ? " trouvé(s)" : ""}
+          </p>
         </div>
 
+        {products.length > 0 && (
+          <label className="mb-5 flex w-full items-center gap-3 rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] px-4 py-2.5 shadow-[3.5px_3.5px_0_#0F1E3D] focus-within:ring-2 focus-within:ring-[#FFC83D] md:mb-6 md:max-w-md md:px-5">
+            <Search size={18} strokeWidth={2.4} className="shrink-0 text-[#0F1E3D]" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => {
+                setSearchQuery(event.target.value);
+                setPage(1);
+              }}
+              placeholder="Rechercher un produit..."
+              aria-label="Rechercher un produit dans la boutique"
+              className="min-w-0 flex-1 bg-transparent text-sm font-bold text-[#0F1E3D] outline-none placeholder:font-medium placeholder:text-[#5B6785]"
+            />
+            {searchQuery && (
+              <button type="button" onClick={() => { setSearchQuery(""); setPage(1); }} className="rounded-full px-2 py-0.5 text-xs font-black text-[#C8265A] hover:underline" aria-label="Effacer la recherche">
+                Effacer
+              </button>
+            )}
+          </label>
+        )}
+
         {visibleProducts.length === 0 ? (
-          <div className="rounded-2xl border-[2.5px] border-ink bg-white px-5 py-10 text-center shadow-[3px_3px_0_#0F1E3D] md:border md:border-[#E2E8F0] md:shadow-sm">
+          <div className="rounded-2xl border-[2.5px] border-ink bg-white px-5 py-10 text-center shadow-[3px_3px_0_#0F1E3D]">
             <p className="font-bricolage text-lg font-black text-ink">Aucun produit trouvé</p>
             <p className="mt-1 text-sm text-[#3F4B69]">Essaie un autre nom ou efface ta recherche.</p>
           </div>
         ) : (
           <>
-            {/* ─── DESKTOP VIEW (Produits identiques au mobile + Panier latéral propre) ─── */}
+            {/* ─── DESKTOP VIEW (Grille + Panier latéral) ─── */}
             <div className="hidden md:grid md:grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_340px] gap-8 items-start">
               {/* Colonne gauche : Produits desktop */}
               <div className="min-w-0">
                 <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">
-                  {visibleProducts.map((product, i) => {
-                    const wax = WAX_PATTERNS[i % WAX_PATTERNS.length];
-                    const qty = items
-                      .filter((it) => it.product.id === product.id)
-                      .reduce((sum, it) => sum + it.quantity, 0);
-
-                    const variantOptions = parseProductOptionsJson(product.optionsJson);
-                    const optionCount = variantOptions.length;
-                    const hasVariablePrice = variantOptions.some((option) => option.priceByValue !== undefined);
-                    const startingPrice = getProductStartingPrice(product.price, variantOptions);
-
-                    const productHref = `/${shopSlug}/produit/${product.id}`;
-
-                    return (
-                      <div
-                        key={`desktop-${product.id}`}
-                        id={`product-desktop-${product.id}`}
-                        className="group rounded-2xl border-[2.5px] border-ink bg-[#FFFBF2] shadow-[4px_4px_0_#0F1E3D] overflow-hidden transition-all hover:-translate-y-1 hover:shadow-[6px_6px_0_#0F1E3D] flex flex-col justify-between"
-                      >
-                        {/* Image Frame identique au mobile */}
-                        <Link href={productHref} className="relative isolate block cursor-pointer">
-                          <ProductImageFrame imageUrl={product.imageUrl} alt={product.name} wax={wax} height={270} desktopClean cover desktopContain />
-                          {/* Dot favori */}
-                          <span
-                            className="absolute top-3 right-3 z-20 w-3 h-3 rounded-full border-[2px] border-ink"
-                            style={{ backgroundColor: "#C8265A" }}
-                          />
-                        </Link>
-
-                        {/* Infos identiques au mobile */}
-                        <div className="px-3.5 pt-2.5 pb-3.5 flex items-end justify-between gap-2">
-                          <Link href={productHref} className="min-w-0 flex-1 cursor-pointer">
-                            <p className="line-clamp-2 min-h-[2.5rem] text-sm font-bold leading-tight text-ink group-hover:underline">{product.name}</p>
-                            {hasVariablePrice && <span className="mt-1 block text-[10px] font-semibold text-muted">À partir de</span>}
-                            <PriceDisplay amount={startingPrice} className="text-xl font-black leading-tight text-ink mt-1" />
-                          </Link>
-                          {/* Plus button : ajout rapide si pas d'options, sinon ouvre la page produit */}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (optionCount > 0) {
-                                router.push(productHref);
-                              } else {
-                                handleAdd(product);
-                              }
-                            }}
-                            className="w-9 h-9 rounded-full border-[2px] border-ink flex items-center justify-center shrink-0 active:scale-90 transition-transform shadow-[2px_2px_0_#0F1E3D] hover:scale-105"
-                            style={{ backgroundColor: qty > 0 ? "#0E7C66" : themeColor, color: qty > 0 ? "#FFFFFF" : themeForeground }}
-                            aria-label={optionCount > 0 ? `Choisir les options pour ${product.name}` : `Ajouter ${product.name} au panier`}
-                          >
-                            {qty > 0 ? (
-                              <span className="text-white text-xs font-black">{qty}</span>
-                            ) : (
-                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={themeForeground} strokeWidth="2.8" strokeLinecap="round">
-                                <path d="M12 5v14M5 12h14" />
-                              </svg>
-                            )}
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
+                  {visibleProducts.map((product, i) => renderProductCard(product, i, "product-desktop", false))}
                 </div>
 
                 {pageCount > 1 && (
@@ -851,11 +971,11 @@ export default function ProductList({
                         aria-current={pageNumber === currentPage ? "page" : undefined}
                         className="h-10 min-w-10 rounded-full border-[2px] border-[#0F1E3D] px-3 text-sm font-black transition-transform active:scale-95"
                         onClick={() => { setPage(pageNumber); }}
-                        style={{
-                          backgroundColor: pageNumber === currentPage ? "#FFC83D" : "#FFFBF2",
-                          color: "#0F1E3D",
-                          boxShadow: pageNumber === currentPage ? "2px 2px 0 #0F1E3D" : "none",
-                        }}
+                        style={
+                          pageNumber === currentPage
+                            ? { backgroundColor: themeColor, color: themeForeground, boxShadow: "2px 2px 0 #0F1E3D" }
+                            : { backgroundColor: "#FFFBF2", color: "#0F1E3D" }
+                        }
                       >
                         {pageNumber}
                       </button>
@@ -864,7 +984,7 @@ export default function ProductList({
                       type="button"
                       onClick={() => { setPage(Math.min(pageCount, currentPage + 1)); }}
                       disabled={currentPage === pageCount}
-                      className="h-10 rounded-full border-[2px] border-[#0F1E3D] bg-[#FFFBF2] px-4 text-sm font-bold text-[#0F1E3D] transition-transform active:scale-95 disabled:opacity-40"
+                      className="h-10 rounded-full border-[2px] border-[#0F1E3D] bg-[#0F1E3D] px-4 text-sm font-bold text-[#FFC83D] transition-transform active:scale-95 disabled:opacity-40"
                     >
                       Suivant
                     </button>
@@ -872,7 +992,7 @@ export default function ProductList({
                 )}
               </div>
 
-              {/* Colonne droite : Panier Desktop (fixe, propre, sans dents de scie) */}
+              {/* Colonne droite : Panier Desktop */}
               <div className="w-full shrink-0 sticky top-8 lg:w-[340px]">
                 <div className="rounded-[26px] border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-6 shadow-[5px_5px_0_#0F1E3D]">
                   <div className="flex items-center justify-between mb-4">
@@ -1001,75 +1121,19 @@ export default function ProductList({
             </div>
 
       {/* ─── MOBILE PRODUCT CARDS ─── */}
-      <div className="md:hidden grid grid-cols-1 gap-3 min-[390px]:grid-cols-2">
-        {visibleProducts.map((product, i) => {
-          const wax = WAX_PATTERNS[i % WAX_PATTERNS.length];
-          const qty = items
-            .filter((it) => it.product.id === product.id)
-            .reduce((sum, it) => sum + it.quantity, 0);
-
-          const variantOptions = parseProductOptionsJson(product.optionsJson);
-          const optionCount = variantOptions.length;
-          const hasVariablePrice = variantOptions.some((option) => option.priceByValue !== undefined);
-          const startingPrice = getProductStartingPrice(product.price, variantOptions);
-          const productHref = `/${encodeURIComponent(shopSlug)}/produit/${encodeURIComponent(product.id)}`;
-
-          return (
-            <div
-              key={product.id}
-              id={`product-${product.id}`}
-              className="group overflow-hidden rounded-2xl border-[2.5px] border-ink bg-[#FFFBF2] shadow-[4px_4px_0_#0F1E3D] transition-all"
-            >
-              <Link href={productHref} className="block active:scale-[0.99]">
-                {/* Wax pattern (mobile) / Galerie épurée (desktop) */}
-                <div className="relative isolate">
-                  <ProductImageFrame imageUrl={product.imageUrl} alt={product.name} wax={wax} height={190} desktopClean cover />
-                  {/* Dot favori */}
-                  <span
-                    className="absolute top-3 right-3 z-20 w-3 h-3 rounded-full border-[2px] border-ink md:hidden"
-                    style={{ backgroundColor: "#C8265A" }}
-                  />
-                </div>
-              </Link>
-
-              {/* Infos */}
-              <div className="px-2.5 pt-2 pb-3 flex items-end justify-between gap-1 md:px-4 md:py-3.5 md:gap-3">
-                <Link href={productHref} className="min-w-0 flex-1">
-                  <p className="line-clamp-2 min-h-[2rem] text-xs font-semibold leading-tight text-ink md:min-h-[2.5rem] md:text-sm md:font-semibold">{product.name}</p>
-                  {hasVariablePrice && <span className="block text-[10px] font-semibold text-muted">À partir de</span>}
-                  <PriceDisplay amount={startingPrice} className="text-[clamp(1.125rem,6vw,1.5625rem)] leading-tight text-ink md:mt-1 md:text-lg" />
-                </Link>
-                {/* Plus button */}
-                <button
-                  onClick={(e) => handleCardAdd(e, product)}
-                  className="w-8 h-8 rounded-full border-[2px] border-ink flex items-center justify-center shrink-0 active:scale-90 transition-transform md:h-9 md:w-9 md:border md:border-ink/15 md:shadow-sm md:hover:scale-105"
-                  style={{ backgroundColor: qty > 0 ? "#0E7C66" : themeColor, color: qty > 0 ? "#FFFFFF" : themeForeground }}
-                  aria-label={optionCount > 0 ? `Choisir les options pour ${product.name}` : `Ajouter ${product.name} au panier`}
-                >
-                  {qty > 0 ? (
-                    <span className="text-white text-xs font-black">{qty}</span>
-                  ) : (
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={themeForeground} strokeWidth="2.8" strokeLinecap="round">
-                      <path d="M12 5v14M5 12h14" />
-                    </svg>
-                  )}
-                </button>
-              </div>
-            </div>
-          );
-        })}
+      <div className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 md:hidden">
+        {visibleProducts.map((product, i) => renderProductCard(product, i, "product", true))}
       </div>
           </>
         )}
 
         {pageCount > 1 && (
-          <nav className="mt-7 flex flex-wrap items-center justify-center gap-2" aria-label="Pages de produits">
+          <nav className="mt-7 flex flex-wrap items-center justify-center gap-2 md:hidden" aria-label="Pages de produits">
             <button
               type="button"
               onClick={() => { setPage(Math.max(1, currentPage - 1)); document.getElementById("catalogue-top")?.scrollIntoView({ behavior: "smooth" }); }}
               disabled={currentPage === 1}
-              className="h-10 rounded-full border-2 border-ink px-4 text-sm font-bold text-ink transition-transform active:scale-95 disabled:opacity-40"
-              style={{ backgroundColor: "#FFFBF2" }}
+              className="h-10 rounded-full border-2 border-ink bg-[#FFFBF2] px-4 text-sm font-bold text-ink transition-transform active:scale-95 disabled:opacity-40"
             >Précédent</button>
             {visiblePageNumbers.map((pageNumber) => (
               <button
@@ -1089,10 +1153,34 @@ export default function ProductList({
               type="button"
               onClick={() => { setPage(Math.min(pageCount, currentPage + 1)); document.getElementById("catalogue-top")?.scrollIntoView({ behavior: "smooth" }); }}
               disabled={currentPage === pageCount}
-              className="h-10 rounded-full border-2 border-ink px-4 text-sm font-bold text-[#FFC83D] transition-transform active:scale-95 disabled:opacity-40"
-              style={{ backgroundColor: "#0F1E3D" }}
+              className="h-10 rounded-full border-2 border-ink bg-[#0F1E3D] px-4 text-sm font-bold text-[#FFC83D] transition-transform active:scale-95 disabled:opacity-40"
             >Suivant</button>
           </nav>
+        )}
+
+        {whatsappHref && (
+          <div className="mt-7 flex items-center justify-between gap-4 rounded-2xl border-[2px] border-[#0F1E3D] bg-[#0E7C66]/10 p-4 shadow-[3px_3px_0_#0F1E3D] md:mt-10 md:px-6 md:py-5">
+            <div className="min-w-0">
+              <p className="font-bricolage text-sm font-black text-[#0F1E3D] md:text-base">
+                Une question ?
+              </p>
+              <p className="mt-0.5 text-xs font-medium text-[#3F4B69] md:text-sm">
+                Écris directement à la boutique.
+              </p>
+            </div>
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noreferrer"
+              data-ga-event="generate_lead"
+              data-ga-method="whatsapp"
+              data-ga-shop={shopSlug}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border-[2px] border-[#0F1E3D] bg-[#0E7C66] px-4 py-2 text-xs font-black text-white shadow-[2px_2px_0_#0F1E3D] transition-transform hover:-translate-y-0.5 active:translate-y-0 md:px-5 md:py-2.5 md:text-sm"
+            >
+              <MessageCircle size={15} strokeWidth={2.2} />
+              <span>Écrire</span>
+            </a>
+          </div>
         )}
       </section>
 

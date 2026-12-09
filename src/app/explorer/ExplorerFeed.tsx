@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { clearExplorerReturnPath, rememberExplorerReturnPath } from "@/lib/shop-navigation";
@@ -11,12 +11,10 @@ import JaaymaAnimatedLogo from "@/components/JaaymaAnimatedLogo";
 import { getImageUrl } from "@/lib/images";
 import ProductImageFrame, { WAX_PATTERNS } from "@/components/ProductImageFrame";
 import PriceDisplay from "@/components/PriceDisplay";
-import FormattedDescription from "@/components/FormattedDescription";
 import ShopVerificationBadge from "@/components/ShopVerificationBadge";
 import type { Product, Shop } from "@/types/schema";
 import { getEffectivePlan } from "@/lib/plans";
 import { formatFcfa } from "@/lib/money";
-import { acquireBodyScrollLock } from "@/lib/body-scroll-lock";
 import { EXPLORE_PRODUCTS_PER_PAGE } from "@/lib/explore-constants";
 
 export interface ExploreItem {
@@ -27,189 +25,8 @@ export interface ExploreItem {
 
 const CATEGORIES = ["Tous", "Mode", "Beauté", "Alimentation", "Maison", "High-Tech", "Artisanat"];
 
-
-function ExploreProductSheet({
-  item,
-  onClose,
-  onOpenShop,
-}: {
-  item: ExploreItem;
-  onClose: () => void;
-  onOpenShop: () => void;
-}) {
-  const { product, shop, imageUrl } = item;
-  const effectivePlan = getEffectivePlan(shop.plan, shop.planExpiresAt);
-  const productImages = product.imageUrls?.length ? product.imageUrls : imageUrl ? [imageUrl] : [];
-  const dragStartYRef = useRef<number | null>(null);
-  const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const [isNavigating, setIsNavigating] = useState(false);
-  const activeImageUrl = productImages[activeImageIndex] ?? imageUrl;
-
-  const handleDragStart = (event: React.PointerEvent<HTMLDivElement>) => {
-    dragStartYRef.current = event.clientY;
-    event.currentTarget.setPointerCapture(event.pointerId);
-  };
-
-  const handleDragEnd = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (dragStartYRef.current !== null && event.clientY - dragStartYRef.current > 72) onClose();
-    dragStartYRef.current = null;
-  };
-
-  useEffect(() => {
-    const releaseBodyScrollLock = acquireBodyScrollLock();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      releaseBodyScrollLock();
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [onClose]);
-
-  return (
-    <div
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-[#0F1E3D]/65 backdrop-blur-[3px] sm:items-center sm:p-5"
-      onClick={onClose}
-      role="presentation"
-    >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="explore-product-title"
-        className="relative max-h-[min(92dvh,calc(100dvh-env(safe-area-inset-top)-1rem))] w-full max-w-xl overflow-y-auto rounded-t-[30px] border-[2.5px] border-ink bg-[#FFFBF2] pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-[0_-12px_48px_rgba(15,30,61,0.25)] animate-slide-up sm:rounded-[30px] md:grid md:h-[min(88dvh,820px)] md:max-h-[calc(100dvh-40px)] md:max-w-6xl md:grid-rows-[auto_minmax(0,1fr)] md:overflow-hidden md:border-[2.5px] md:border-[#0F1E3D] md:bg-[#FFFBF2] md:pb-0 md:shadow-[10px_10px_0_#0F1E3D]"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div
-          className="flex justify-center pt-3 sm:hidden"
-          onPointerDown={handleDragStart}
-          onPointerUp={handleDragEnd}
-          onPointerCancel={() => { dragStartYRef.current = null; }}
-          style={{ touchAction: "none" }}
-          aria-hidden="true"
-        >
-          <div className="h-1.5 w-12 rounded-full bg-[#D8DCE8]" />
-        </div>
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b-[2px] border-ink/15 bg-[#FFFBF2]/95 px-5 py-3 backdrop-blur md:bg-[#FFFBF2]/95">
-          <span className="text-xs font-black uppercase tracking-[0.16em] text-[#3F4B69]">Fiche produit</span>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fermer la fiche produit"
-            className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-ink bg-white text-2xl font-medium leading-none text-ink active:scale-90 md:border-[2px] md:border-[#0F1E3D] md:shadow-[2px_2px_0_#0F1E3D] md:hover:bg-[#F5F3ED]"
-          >×</button>
-        </div>
-        <div className="p-4 sm:p-5 md:grid md:min-h-0 md:grid-cols-[minmax(0,1.08fr)_minmax(330px,0.92fr)] md:gap-8 md:px-8 md:py-6 lg:gap-10 lg:px-10">
-          <div className="flex flex-col gap-3 md:min-h-0">
-            <div className="relative h-[300px] overflow-hidden rounded-[22px] border-2 border-ink bg-white shadow-[3px_3px_0_#0F1E3D] md:min-h-0 md:flex-1 md:rounded-[26px] md:border-0 md:bg-[#F4F0E7] md:p-2 md:shadow-inner">
-              <ProductImageFrame imageUrl={activeImageUrl} alt={product.name} wax={WAX_PATTERNS[0]} height={480} loading="eager" desktopClean fillContainer />
-              {productImages.length > 1 && (
-                <span className="absolute bottom-4 right-4 rounded-full border border-[#0F1E3D]/10 bg-white/95 px-3 py-1.5 text-xs font-black text-[#0F1E3D] shadow-sm">
-                  {activeImageIndex + 1} / {productImages.length}
-                </span>
-              )}
-            </div>
-            {productImages.length > 1 && (
-              <div className="hidden gap-2.5 overflow-x-auto md:flex" aria-label="Photos du produit">
-                {productImages.map((src, index) => (
-                  <button
-                    key={`${product.id}-image-${index}`}
-                    type="button"
-                    onClick={() => setActiveImageIndex(index)}
-                    aria-label={`Afficher la photo ${index + 1}`}
-                    aria-pressed={activeImageIndex === index}
-                    className={`h-[66px] w-[66px] shrink-0 overflow-hidden rounded-xl border-2 bg-white p-1 transition-colors ${activeImageIndex === index ? "border-[#0E7C66]" : "border-[#E2E8F0] hover:border-[#0E7C66]/50"}`}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={src} alt="" loading="lazy" className="h-full w-full rounded-lg object-contain" />
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-          <div className="md:flex md:min-h-0 md:flex-col">
-            <div className="px-1 pb-2 pt-5 md:flex md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto md:overscroll-contain md:pr-2 md:pt-1">
-              <div className="mb-2 flex items-start justify-between gap-3">
-                <h2 id="explore-product-title" className="font-bricolage text-2xl font-black leading-tight text-ink">{product.name}</h2>
-              </div>
-              <PriceDisplay amount={product.price} className="text-[30px] leading-tight text-[#C8265A] md:text-[34px]" />
-              {product.description && (
-                <section className="mt-5 border-t border-ink/10 pt-4" aria-label="Description du produit">
-                  <div className="mb-2.5 flex items-center gap-2">
-                    <span aria-hidden="true" className="h-4 w-1 rounded-full bg-[#C8265A]" />
-                    <h3 className="font-bricolage text-[13px] font-black tracking-[-0.01em] text-ink">À propos de cet article</h3>
-                  </div>
-                  <FormattedDescription text={product.description} className="space-y-2 text-[14px] leading-[1.8] text-[#46536F]" />
-                </section>
-              )}
-              <div className="mt-5 flex items-center gap-3 rounded-2xl border border-ink/15 bg-white p-3 md:mt-auto md:bg-[#F8FAFC]">
-                <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-visible rounded-full border border-ink/20 bg-[#FFC83D]/35 font-bricolage font-black text-ink">
-                  <div className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-full">
-                    {shop.logoKey ? <Image src={getImageUrl(shop.logoKey)!} alt="" width={44} height={44} className="h-full w-full bg-white object-contain" unoptimized /> : shop.name.slice(0, 1).toUpperCase()}
-                  </div>
-                  <ShopVerificationBadge plan={effectivePlan} size={20} />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-[#6A748B]">Vendu par</p>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate font-bricolage font-black text-ink">{shop.name}</p>
-                  </div>
-                  {(shop.area || shop.quartier) && <p className="truncate text-xs text-[#3F4B69]">{shop.area || shop.quartier}</p>}
-                </div>
-              </div>
-            </div>
-            <div className="hidden shrink-0 pt-4 md:block">
-              <button
-                type="button"
-                disabled={isNavigating}
-                onClick={() => {
-                  setIsNavigating(true);
-                  onOpenShop();
-                }}
-                className="flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFC83D] px-5 text-base font-black text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D] transition-all hover:-translate-y-0.5 hover:bg-[#FFD24D] active:translate-y-0 active:shadow-none disabled:cursor-wait disabled:opacity-80"
-              >
-                {isNavigating ? (
-                  <>
-                    <JaaymaLoader variant="mini-ink" size={32} />
-                    <span>Ouverture de la boutique...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Ouvrir dans la boutique</span>
-                    <span aria-hidden="true">→</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-          <div className="mt-4 md:hidden">
-            <button
-              type="button"
-              disabled={isNavigating}
-              onClick={() => {
-                setIsNavigating(true);
-                onOpenShop();
-              }}
-              className="flex min-h-14 w-full items-center justify-center gap-2 rounded-full border-[2.5px] border-ink px-5 text-sm font-black text-[#FFC83D] shadow-[3px_3px_0_#0F1E3D] transition-all active:scale-[0.98] disabled:opacity-80"
-              style={{ backgroundColor: "#0F1E3D" }}
-            >
-              {isNavigating ? (
-                <>
-                  <JaaymaLoader size={36} />
-                  <span>Ouverture de la boutique...</span>
-                </>
-              ) : (
-                <>
-                  <span>Ouvrir dans la boutique</span>
-                  <span aria-hidden="true">→</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-      </section>
-    </div>
-  );
+function getExplorerProductHref(item: Pick<ExploreItem, "product" | "shop">) {
+  return `/${encodeURIComponent(item.shop.slug)}/produit/${encodeURIComponent(item.product.id)}`;
 }
 
 export default function ExplorerFeed({
@@ -252,9 +69,7 @@ export default function ExplorerFeed({
   });
   const [isLoading, setIsLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState<ExploreItem | null>(null);
   const [mobileCategoryOpen, setMobileCategoryOpen] = useState(false);
-  const closeSelectedProduct = useCallback(() => setSelectedProduct(null), []);
   const spotlightShop = view === "shops" ? shops[0] : products[0]?.shop ?? shops[0];
   const spotlightProduct = view === "products" ? products[0] : undefined;
   const accountHref = isSellerLoggedIn ? "/espace" : "/connexion";
@@ -359,13 +174,8 @@ export default function ExplorerFeed({
   const handlePageChange = (targetPage: number) =>
     loadResults({ view, category: selectedCat, query, page: targetPage });
 
-  const openProduct = (item: ExploreItem) => {
-    if (typeof window !== "undefined" && window.innerWidth >= 768) {
-      router.push(`/${item.shop.slug}/produit/${encodeURIComponent(item.product.id)}`);
-      return;
-    }
-    setSelectedProduct(item);
-    void router.prefetch(`/${item.shop.slug}?product=${encodeURIComponent(item.product.id)}`);
+  const prefetchProduct = (item: ExploreItem) => {
+    void router.prefetch(getExplorerProductHref(item));
   };
 
   return (
@@ -471,7 +281,14 @@ export default function ExplorerFeed({
                 </span>
               </div>
               {spotlightProduct ? (
-                <button type="button" onClick={() => openProduct(spotlightProduct)} className="block w-full text-left group">
+                <Link
+                  href={getExplorerProductHref(spotlightProduct)}
+                  prefetch={false}
+                  onPointerEnter={() => prefetchProduct(spotlightProduct)}
+                  onFocus={() => prefetchProduct(spotlightProduct)}
+                  onTouchStart={() => prefetchProduct(spotlightProduct)}
+                  className="block w-full text-left group"
+                >
                   <div className="h-[230px] overflow-hidden rounded-2xl border-[2px] border-[#0F1E3D] bg-white">
                     <ProductImageFrame imageUrl={spotlightProduct.imageUrl} alt={spotlightProduct.product.name} wax={WAX_PATTERNS[0]} height={230} loading="eager" fillContainer desktopClean cover desktopContain />
                   </div>
@@ -486,7 +303,7 @@ export default function ExplorerFeed({
                     </div>
                     <PriceDisplay amount={spotlightProduct.product.price} className="shrink-0 text-lg font-black text-[#0F1E3D]" />
                   </div>
-                </button>
+                </Link>
               ) : spotlightShop ? (
                 <Link href={`/${spotlightShop.slug}`} className="flex min-h-[270px] items-center gap-5 rounded-2xl border-[2px] border-[#0F1E3D] bg-white p-6 shadow-[3px_3px_0_#0F1E3D]">
                   <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-[#0F1E3D] bg-[#FFC83D] font-bricolage text-xl font-black text-[#0F1E3D]">
@@ -746,21 +563,25 @@ export default function ExplorerFeed({
           </div>
         ) : view === "products" ? (
           <div className={`grid grid-cols-2 gap-3 transition-opacity duration-150 sm:grid-cols-2 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4 ${isLoading ? "opacity-60" : "opacity-100"}`}>
-            {products.map(({ product, shop, imageUrl }, i) => (
-              <div
-                key={product.id}
-                onClick={() => openProduct({ product, shop, imageUrl })}
-                className="group relative hidden cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] text-left shadow-[4px_4px_0_#0F1E3D] hover:shadow-[6px_6px_0_#0F1E3D] hover:-translate-y-1 transition-all md:flex"
-              >
-                {/* Top Image Frame with Wax pattern fallback */}
-                <div className="p-2.5 pb-0">
-                  <div className="relative overflow-hidden rounded-xl border border-[#0F1E3D]/15 bg-white">
+            {products.map(({ product, shop, imageUrl }, i) => {
+              const productHref = getExplorerProductHref({ product, shop });
+              return (
+                <Link
+                  key={product.id}
+                  href={productHref}
+                  prefetch={false}
+                  onPointerEnter={() => prefetchProduct({ product, shop, imageUrl })}
+                  onFocus={() => prefetchProduct({ product, shop, imageUrl })}
+                  className="group relative hidden cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] text-left shadow-[4px_4px_0_#0F1E3D] hover:shadow-[6px_6px_0_#0F1E3D] hover:-translate-y-1 transition-all md:flex"
+                >
+                  {/* Top Image Frame matching shop product cards */}
+                  <div className="relative isolate">
                     <div className="transition-transform duration-300 group-hover:scale-[1.03]">
                       <ProductImageFrame
                         imageUrl={imageUrl}
                         alt={product.name}
                         wax={WAX_PATTERNS[i % WAX_PATTERNS.length]}
-                        height={200}
+                        height={270}
                         loading={i < 3 ? "eager" : "lazy"}
                         fetchPriority={i === 0 ? "high" : "auto"}
                         desktopClean
@@ -769,88 +590,92 @@ export default function ExplorerFeed({
                       />
                     </div>
                   </div>
-                </div>
 
-                {/* Card Content */}
-                <div className="flex flex-1 flex-col justify-between p-4 pt-3">
-                  <div>
-                    <h3 className="line-clamp-2 min-h-[44px] font-bricolage text-base font-black leading-snug text-[#0F1E3D] transition-colors group-hover:text-[#C8265A]">
-                      {product.name}
-                    </h3>
-                    <PriceDisplay amount={product.price} className="mt-1.5 text-[22px] font-black leading-tight text-[#0F1E3D]" />
-                  </div>
+                  {/* Card Content */}
+                  <div className="flex flex-1 flex-col justify-between p-4 pt-3">
+                    <div>
+                      <h3 className="line-clamp-2 min-h-[44px] font-bricolage text-base font-black leading-snug text-[#0F1E3D] transition-colors group-hover:text-[#C8265A]">
+                        {product.name}
+                      </h3>
+                      <PriceDisplay amount={product.price} className="mt-1.5 text-[22px] font-black leading-tight text-[#0F1E3D]" />
+                    </div>
 
-                  {/* Seller & CTA bar */}
-                  <div className="mt-3.5 flex items-center justify-between gap-3 border-t border-[#0F1E3D]/15 pt-3">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <div
-                        className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-visible rounded-full border-[1.5px] border-[#0F1E3D] font-bold text-[11px] text-[#0F1E3D]"
-                        style={{ backgroundColor: i % 3 === 0 ? "#FFC83D" : i % 3 === 1 ? "#F8C9D8" : "#CFEFE6" }}
-                      >
-                        <div className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-full">
-                          {shop.logoKey ? (
-                            <Image src={getImageUrl(shop.logoKey)!} alt="" width={32} height={32} className="h-full w-full bg-white object-contain" unoptimized />
-                          ) : (
-                            shop.name.slice(0, 1).toUpperCase()
-                          )}
+                    {/* Seller & CTA bar */}
+                    <div className="mt-3.5 flex items-center justify-between gap-3 border-t border-[#0F1E3D]/15 pt-3">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <div
+                          className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-visible rounded-full border-[1.5px] border-[#0F1E3D] font-bold text-[11px] text-[#0F1E3D]"
+                          style={{ backgroundColor: i % 3 === 0 ? "#FFC83D" : i % 3 === 1 ? "#F8C9D8" : "#CFEFE6" }}
+                        >
+                          <div className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-full">
+                            {shop.logoKey ? (
+                              <Image src={getImageUrl(shop.logoKey)!} alt="" width={32} height={32} className="h-full w-full bg-white object-contain" unoptimized />
+                            ) : (
+                              shop.name.slice(0, 1).toUpperCase()
+                            )}
+                          </div>
+                          <ShopVerificationBadge plan={getEffectivePlan(shop.plan, shop.planExpiresAt)} size={15} />
                         </div>
-                        <ShopVerificationBadge plan={getEffectivePlan(shop.plan, shop.planExpiresAt)} size={15} />
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-bold uppercase tracking-wide text-[#5B6785]">Vendu par</p>
+                          <p className="mt-0.5 truncate text-xs font-bold leading-tight text-[#0F1E3D]">{shop.name}</p>
+                        </div>
+                      </div>
+
+                      <span className="inline-flex shrink-0 items-center gap-1 text-xs font-black text-[#0F1E3D] transition-colors group-hover:text-[#C8265A]">
+                        Voir <ArrowRight size={13} strokeWidth={2.6} />
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+            {/* Mobile products rendering matching shop product cards */}
+            {products.map(({ product, shop, imageUrl }, i) => {
+              const productHref = getExplorerProductHref({ product, shop });
+              return (
+                <Link
+                  key={`mobile-${product.id}`}
+                  href={productHref}
+                  prefetch={false}
+                  onTouchStart={() => prefetchProduct({ product, shop, imageUrl })}
+                  className="md:hidden flex flex-col justify-between min-w-0 overflow-hidden rounded-2xl border-[2.5px] border-ink bg-[#FFFBF2] text-left shadow-[4px_4px_0_#0F1E3D] active:scale-[0.98] transition-all"
+                >
+                  <div className="relative isolate">
+                    <ProductImageFrame
+                      imageUrl={imageUrl}
+                      alt={product.name}
+                      wax={WAX_PATTERNS[i % WAX_PATTERNS.length]}
+                      height={190}
+                      loading={i === 0 ? "eager" : "lazy"}
+                      fetchPriority={i === 0 ? "high" : "auto"}
+                      desktopClean
+                      cover
+                    />
+                  </div>
+                  <div className="px-3 pt-2.5 pb-3">
+                    <p className="font-bold text-ink text-sm leading-snug line-clamp-2 min-h-10">{product.name}</p>
+                    <PriceDisplay amount={product.price} className="mt-1 text-[25px] leading-tight text-ink" />
+                    <div className="flex items-center gap-2 mt-2.5 pt-2 border-t border-ink/15 min-w-0">
+                      <div className="relative h-7 w-7 shrink-0 overflow-visible rounded-full" style={{ backgroundColor: i % 3 === 0 ? "#FFC83D" : i % 3 === 1 ? "#F6C3D2" : "#CFEFE6", color: "#0F1E3D" }}>
+                        <div className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-full border border-ink/30 font-bold text-[10px]">
+                          {shop.logoKey ? (
+                            <Image src={getImageUrl(shop.logoKey)!} alt="" width={28} height={28} className="h-full w-full bg-white object-contain" unoptimized />
+                          ) : shop.name.substring(0, 1).toUpperCase()}
+                        </div>
+                        <ShopVerificationBadge plan={getEffectivePlan(shop.plan, shop.planExpiresAt)} size={14} />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-[10px] font-bold uppercase tracking-wide text-[#5B6785]">Vendu par</p>
-                        <p className="mt-0.5 truncate text-xs font-bold leading-tight text-[#0F1E3D]">{shop.name}</p>
-                      </div>
-                    </div>
-
-                    <span className="inline-flex shrink-0 items-center gap-1 text-xs font-black text-[#0F1E3D] transition-colors group-hover:text-[#C8265A]">
-                      Voir <ArrowRight size={13} strokeWidth={2.6} />
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ))}
-            {/* Mobile products rendering (inchangé) */}
-            {products.map(({ product, shop, imageUrl }, i) => (
-              <button
-                key={`mobile-${product.id}`}
-                type="button"
-                onClick={() => openProduct({ product, shop, imageUrl })}
-                className="md:hidden min-w-0 overflow-hidden rounded-2xl border-[2.5px] border-ink bg-[#FFFBF2] text-left shadow-[4px_4px_0_#0F1E3D] active:scale-[0.98] transition-all"
-              >
-                <div className="p-2 pb-0">
-                  <ProductImageFrame
-                    imageUrl={imageUrl}
-                    alt={product.name}
-                    wax={WAX_PATTERNS[i % WAX_PATTERNS.length]}
-                    height={148}
-                    loading={i === 0 ? "eager" : "lazy"}
-                    fetchPriority={i === 0 ? "high" : "auto"}
-                    desktopClean
-                    cover
-                  />
-                </div>
-                <div className="px-3 pt-2.5 pb-3">
-                  <p className="font-bold text-ink text-sm leading-snug line-clamp-2 min-h-10">{product.name}</p>
-                  <PriceDisplay amount={product.price} className="mt-1 text-[25px] leading-tight text-ink" />
-                  <div className="flex items-center gap-2 mt-2.5 pt-2 border-t border-ink/15 min-w-0">
-                    <div className="relative h-7 w-7 shrink-0 overflow-visible rounded-full" style={{ backgroundColor: i % 3 === 0 ? "#FFC83D" : i % 3 === 1 ? "#F6C3D2" : "#CFEFE6", color: "#0F1E3D" }}>
-                      <div className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-full border border-ink/30 font-bold text-[10px]">
-                        {shop.logoKey ? (
-                          <Image src={getImageUrl(shop.logoKey)!} alt="" width={28} height={28} className="h-full w-full bg-white object-contain" unoptimized />
-                        ) : shop.name.substring(0, 1).toUpperCase()}
-                      </div>
-                      <ShopVerificationBadge plan={getEffectivePlan(shop.plan, shop.planExpiresAt)} size={14} />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-[9px] uppercase tracking-wide leading-none" style={{ color: "#3F4B69" }}>Vendu par</p>
-                      <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
-                        <p className="min-w-0 truncate font-bold text-ink text-xs">{shop.name}</p>
+                        <p className="text-[9px] uppercase tracking-wide leading-none" style={{ color: "#3F4B69" }}>Vendu par</p>
+                        <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
+                          <p className="min-w-0 truncate font-bold text-ink text-xs">{shop.name}</p>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              </button>
-            ))}
+                </Link>
+              );
+            })}
           </div>
         ) : null}
 
@@ -1068,18 +893,6 @@ export default function ExplorerFeed({
               Suivant
             </button>
           </nav>
-        )}
-
-        {selectedProduct && (
-          <ExploreProductSheet
-            key={selectedProduct.product.id}
-            item={selectedProduct}
-            onClose={closeSelectedProduct}
-            onOpenShop={() => {
-              rememberExplorerReturnPath();
-              router.push(`/${selectedProduct.shop.slug}?product=${encodeURIComponent(selectedProduct.product.id)}`, { scroll: true });
-            }}
-          />
         )}
 
         {/*  Lien inscription  */}

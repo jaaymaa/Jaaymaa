@@ -13,6 +13,14 @@ export function isValidShopThemeColor(color: unknown): color is string {
   return typeof color === "string" && /^#[\da-f]{6}$/i.test(color);
 }
 
+export function hexToRgba(color: string, opacity: number): string {
+  const safeColor = isValidShopThemeColor(color) ? color : DEFAULT_SHOP_THEME;
+  const red = parseInt(safeColor.slice(1, 3), 16);
+  const green = parseInt(safeColor.slice(3, 5), 16);
+  const blue = parseInt(safeColor.slice(5, 7), 16);
+  return `rgba(${red}, ${green}, ${blue}, ${opacity})`;
+}
+
 export function getShopThemeForeground(color: string) {
   if (!isValidShopThemeColor(color)) return "#FFFFFF";
 

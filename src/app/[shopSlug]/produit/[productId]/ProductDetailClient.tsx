@@ -44,6 +44,7 @@ import ConfirmModal from "@/components/ConfirmModal";
 import ProductImageFrame, { WAX_PATTERNS } from "@/components/ProductImageFrame";
 import ShopVerificationBadge from "@/components/ShopVerificationBadge";
 import ProductShareButton from "./ProductShareButton";
+import ProductVariantSelector from "./ProductVariantSelector";
 
 type ProductWithMedia = Product & {
   imageUrl?: string | null;
@@ -400,8 +401,8 @@ export default function ProductDetailClient({
       <main className="mx-auto max-w-6xl px-4 py-7 pb-24 sm:px-8 md:py-10 lg:max-w-none lg:px-8 lg:py-8 lg:pb-14">
         {/* ─── SECTION PRINCIPALE PRODUIT (2 COLONNES) ─── */}
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1.04fr)_minmax(0,0.96fr)] lg:gap-10">
-          {/* Colonne gauche : Galerie e-commerce avec rail vertical + zoom */}
-          <div className="flex flex-col-reverse gap-3 md:flex-row md:gap-4 lg:flex-col-reverse lg:gap-3">
+          {/* Colonne gauche : Galerie e-commerce sticky sur desktop */}
+          <div className="flex flex-col-reverse gap-3 md:flex-row md:gap-4 lg:sticky lg:top-6 lg:flex-col-reverse lg:gap-3">
             {mediaItems.length > 1 && (
               <div
                 className="flex gap-2.5 overflow-x-auto pb-1 md:w-[78px] md:shrink-0 md:flex-col md:overflow-x-visible md:pb-0 lg:w-full lg:flex-row lg:overflow-x-auto lg:overflow-y-hidden lg:pb-1"
@@ -526,7 +527,7 @@ export default function ProductDetailClient({
           </div>
 
           {/* Colonne droite : Panneau d'achat structuré et compact aux couleurs Jaaymaa */}
-          <div className="min-w-0 space-y-4 lg:space-y-3.5">
+          <div className="min-w-0 space-y-4 lg:space-y-3">
             {/* Badges haut */}
             <div className="flex flex-wrap items-center gap-2">
               {shop.category && (
@@ -600,7 +601,7 @@ export default function ProductDetailClient({
             </div>
 
             {/* Bloc Prix compact */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#0F1E3D]/12 bg-white px-4 py-3 shadow-sm lg:rounded-none lg:border-x-0 lg:border-b-0 lg:bg-transparent lg:px-0 lg:py-3 lg:shadow-none">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#0F1E3D]/12 bg-white px-4 py-3 shadow-sm lg:rounded-none lg:border-x-0 lg:border-b-0 lg:bg-transparent lg:px-0 lg:py-2.5 lg:shadow-none">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-[#5B6785]">
                   Prix unitaire
@@ -618,103 +619,14 @@ export default function ProductDetailClient({
             </div>
 
             {/* Options & Variantes */}
-            {productOptions.length > 0 && (
-              <div className="rounded-2xl border border-[#0F1E3D]/10 bg-white p-4 shadow-[0_2px_10px_rgba(15,30,61,0.04)] sm:p-5 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
-                <div className="mb-4 flex items-center justify-between gap-3 border-b border-[#0F1E3D]/8 pb-3">
-                  <div>
-                    <p className="text-[10px] font-black uppercase tracking-[0.14em] text-[#0E7C66]">
-                      Configuration
-                    </p>
-                    <h2 className="mt-0.5 font-bricolage text-sm font-black text-[#0F1E3D]">
-                      Personnalise ton choix
-                    </h2>
-                  </div>
-                  <span className="shrink-0 rounded-full bg-[#FFFBF2] px-2.5 py-1 text-[10px] font-bold text-[#5B6785]">
-                    {productOptions.length} option{productOptions.length > 1 ? "s" : ""}
-                  </span>
-                </div>
-
-                <div className="space-y-4">
-                  {productOptions.map((opt, optionIndex) => {
-                    const isColorOption = /couleur|coloris|color/i.test(opt.name);
-                    const isStorageOption = /stockage|capacite|capacité|memoire|mémoire|storage|memory|rom/i.test(opt.name);
-                    const optionHint = isColorOption
-                      ? "Choisis ta finition"
-                      : isStorageOption
-                        ? "Choisis ta capacité"
-                        : "Choisis une option";
-
-                    return (
-                      <div
-                        key={opt.name}
-                        className={optionIndex > 0 ? "border-t border-[#0F1E3D]/8 pt-4" : ""}
-                      >
-                        <div className="mb-3 flex items-center justify-between gap-3">
-                          <div className="flex min-w-0 items-center gap-2.5">
-                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0F1E3D] font-bricolage text-[10px] font-black text-[#FFC83D]">
-                              {String(optionIndex + 1).padStart(2, "0")}
-                            </span>
-                            <div className="min-w-0">
-                              <p className="truncate text-[11px] font-black uppercase tracking-[0.1em] text-[#0F1E3D]">
-                                {opt.name}
-                              </p>
-                              <p className="mt-0.5 text-[10px] font-medium text-[#7A8498]">
-                                {optionHint}
-                              </p>
-                            </div>
-                          </div>
-                          <span className="max-w-[45%] truncate rounded-full bg-[#0E7C66]/[0.08] px-2.5 py-1 text-[10px] font-bold text-[#0E7C66]">
-                            {selectedOptions[opt.name] || "À choisir"}
-                          </span>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-wrap">
-                          {opt.values.map((val) => {
-                            const isSelected = selectedOptions[opt.name] === val;
-                            const variantPrice = opt.priceByValue?.[val];
-
-                            return (
-                              <button
-                                key={val}
-                                type="button"
-                                aria-pressed={isSelected}
-                                onClick={() => handleSelectOption(opt.name, val)}
-                                className={`flex min-h-[54px] min-w-0 items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-all active:scale-[0.98] sm:min-h-[46px] sm:gap-2 sm:px-3 ${
-                                  isSelected
-                                    ? "border-[#0F1E3D] bg-[#FFF5D6] shadow-[2px_2px_0_#0F1E3D]"
-                                    : "border-[#0F1E3D]/12 bg-[#FFFBF2] hover:border-[#0F1E3D]/45"
-                                }`}
-                              >
-                                <span className="min-w-0 flex-1">
-                                  <span className={`block text-xs font-bold leading-tight text-[#0F1E3D] ${isColorOption ? "break-words text-[11px]" : "truncate"}`}>
-                                    {val}
-                                  </span>
-                                  {variantPrice !== undefined && variantPrice !== product.price && (
-                                    <span className="mt-1 block truncate text-[10px] font-semibold leading-tight text-[#5B6785]">
-                                      {formatFcfa(variantPrice)}
-                                    </span>
-                                  )}
-                                </span>
-
-                                {isSelected && (
-                                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0F1E3D] text-[#FFC83D]">
-                                    <Check size={12} strokeWidth={3} />
-                                  </span>
-                                )}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <p className="mt-4 border-t border-[#0F1E3D]/8 pt-3 text-[10px] leading-relaxed text-[#7A8498]">
-                  Le prix et la photo s’adaptent à la variante sélectionnée.
-                </p>
-              </div>
-            )}
+            <ProductVariantSelector
+              options={productOptions}
+              selectedOptions={selectedOptions}
+              basePrice={product.price}
+              rawImages={rawImages}
+              productImageKeys={productImageKeys}
+              onSelectOption={handleSelectOption}
+            />
 
             {/* Actions achat desktop : commande puis ajout au panier et question */}
             <div className="hidden w-fit max-w-full space-y-3 lg:block">
@@ -867,7 +779,7 @@ export default function ProductDetailClient({
 
             {/* ─── BLOC RÉASSURANCE : LIVRAISON / PAIEMENTS / VENDEUR ─── */}
             <div className="divide-y divide-[#0F1E3D]/10 rounded-xl border border-[#0F1E3D]/12 bg-white">
-              <div className="flex items-start gap-3 p-3.5">
+              <div className="flex items-start gap-3 p-3.5 lg:px-3.5 lg:py-2.5">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FFC83D] text-[#0F1E3D]">
                   <Truck size={15} />
                 </span>
@@ -879,7 +791,7 @@ export default function ProductDetailClient({
                 </div>
               </div>
 
-              <div className="flex items-start gap-3 p-3.5">
+              <div className="flex items-start gap-3 p-3.5 lg:px-3.5 lg:py-2.5">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0E7C66] text-white">
                   <ShieldCheck size={15} />
                 </span>

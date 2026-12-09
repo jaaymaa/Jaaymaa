@@ -6,7 +6,7 @@ import { JaaymaLoader } from "@/components/JaaymaLoader";
 import { upsertShop } from "../../actions/shop";
 import { formatPhone } from "@/lib/phone";
 import { suggestSlug } from "@/lib/slug";
-import { DEFAULT_SHOP_THEME, getShopThemeForeground, SHOP_THEMES } from "@/lib/shop-theme";
+import { DEFAULT_SHOP_THEME, getShopThemeForeground, hexToRgba, SHOP_THEMES } from "@/lib/shop-theme";
 import type { DeliveryZone, Shop } from "@/types/schema";
 import ImageUploader from "@/components/ImageUploader";
 import ShopDeletionCard from "./ShopDeletionCard";
@@ -194,6 +194,96 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
             </div>
           </div>
 
+        {/* Thème de la boutique (toujours visible sur mobile et desktop) */}
+        <div className="rounded-2xl border border-white/10 bg-[#16264D]/45 p-4 md:border-[#E2E8F0] md:bg-[#F8FAFC]">
+          <input type="hidden" name="themeColor" value={selectedTheme} />
+          <div className="mb-3 flex items-end justify-between gap-3">
+            <div>
+              <label className="block text-xs font-bold text-[#C3CCE6] md:text-[#334155]">Couleur de ta boutique</label>
+              <p className="mt-1 text-[11px] text-[#8D98AF] md:text-[#64748B]">Personnalise la bannière et les accents de ta vitrine.</p>
+            </div>
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white md:text-[#0F1E3D]">
+              <span
+                aria-hidden="true"
+                className="h-3 w-3 shrink-0 rounded-full border border-white/40 md:border-[#0F1E3D]/20"
+                style={{ backgroundColor: selectedTheme }}
+              />
+              <span>
+                {selectedThemePreset?.name ?? "Personnalisée"}
+                <span className="mt-0.5 block text-right text-[10px] font-medium opacity-70">{selectedTheme.toUpperCase()}</span>
+              </span>
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-3" role="group" aria-label="Choisir la couleur de la boutique">
+            {SHOP_THEMES.map((theme) => {
+              const isSelected = selectedTheme === theme.value;
+              return (
+                <button
+                  key={theme.value}
+                  type="button"
+                  onClick={() => setSelectedTheme(theme.value)}
+                  aria-label={`Choisir le thème ${theme.name}`}
+                  aria-pressed={isSelected}
+                  title={theme.name}
+                  className={`flex h-11 w-11 items-center justify-center rounded-full border-[2.5px] transition-transform active:scale-90 ${isSelected ? "border-white ring-2 ring-[#FFC83D] ring-offset-2 ring-offset-[#0F1E3D] md:border-[#0F1E3D] md:ring-offset-white" : "border-white/25 hover:border-white/70 md:border-[#CBD5E1] md:hover:border-[#0F1E3D]/50"}`}
+                  style={{ backgroundColor: theme.value, color: getShopThemeForeground(theme.value) }}
+                >
+                  {isSelected && <Check className="h-5 w-5" strokeWidth={3} />}
+                </button>
+              );
+            })}
+            <label
+              className={`relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 px-3 text-xs font-bold transition-colors focus-within:ring-2 focus-within:ring-[#FFC83D] focus-within:ring-offset-2 focus-within:ring-offset-[#0F1E3D] md:focus-within:ring-offset-white ${!isCustomTheme ? "border-white/25 text-[#C3CCE6] hover:border-white/70 md:border-[#CBD5E1] md:text-[#475569] md:hover:border-[#0F1E3D]/50" : "border-white text-white ring-2 ring-[#FFC83D] md:border-[#0F1E3D] md:text-[#0F1E3D]"}`}
+              title="Choisir une couleur personnalisée"
+            >
+              <input
+                type="color"
+                value={selectedTheme}
+                onChange={(event) => setSelectedTheme(event.target.value.toUpperCase())}
+                aria-label="Choisir une couleur personnalisée"
+                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none flex h-6 w-6 items-center justify-center rounded-full border border-white/50 md:border-[#0F1E3D]/30"
+                style={{ background: !isCustomTheme ? "conic-gradient(#f43f5e, #f59e0b, #22c55e, #3b82f6, #a855f7, #f43f5e)" : selectedTheme }}
+              >
+                {isCustomTheme && <Check className="h-4 w-4" color={getShopThemeForeground(selectedTheme)} strokeWidth={3} />}
+              </span>
+              <span className="pointer-events-none">Personnalisée</span>
+            </label>
+          </div>
+          <div className="mt-4 overflow-hidden rounded-2xl border border-[#0F1E3D]/12 bg-[#FFFBF2] shadow-sm">
+            <div
+              className="relative h-14 overflow-hidden"
+              style={{
+                background: `linear-gradient(135deg, rgba(15,30,61,0.88) 0%, ${hexToRgba(selectedTheme, 0.85)} 65%, ${hexToRgba(selectedTheme, 0.72)} 100%)`,
+              }}
+            >
+              <span className="absolute -left-3 -top-4 h-14 w-14 rounded-full bg-white/15" />
+              <span className="absolute right-3 top-1 h-12 w-12 rounded-full bg-white/15" />
+            </div>
+            <div className="px-3.5 pb-3">
+              <div className="relative z-10 -mt-5 mb-1.5 flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#FFFBF2] bg-[#0F1E3D] font-bricolage text-xs font-black text-[#FFC83D] shadow-sm">
+                {(name.trim().slice(0, 2) || "MB").toUpperCase()}
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate font-bricolage text-sm font-black text-[#0F1E3D]">
+                  {name || "Ma boutique"}
+                </span>
+                {selectedCategory && (
+                  <span
+                    className="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-[#0F1E3D]"
+                    style={{ backgroundColor: hexToRgba(selectedTheme, 0.16) }}
+                  >
+                    {selectedCategory}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
         </div>
 
         <details id="storefront-settings" className="group rounded-2xl border border-white/10 bg-[#16264D]/45 md:border-[#E2E8F0] md:bg-[#F8FAFC]">
@@ -257,66 +347,6 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
           tone="dark"
           onUploadingChange={setIsUploadingCover}
         />
-
-        {/* Thème de la boutique */}
-        <div>
-          <input type="hidden" name="themeColor" value={selectedTheme} />
-          <div className="mb-3 flex items-end justify-between gap-3">
-            <div>
-              <label className="block text-xs font-bold text-[#C3CCE6] md:text-[#334155]">Couleur de ta boutique</label>
-              <p className="mt-1 text-[11px] text-[#8D98AF] md:text-[#64748B]">Choisis une couleur qui s’accorde avec ton logo.</p>
-            </div>
-            <span className="text-xs font-bold" style={{ color: getShopThemeForeground(selectedTheme) }}>
-              {selectedThemePreset?.name ?? "Personnalisée"}
-              <span className="mt-0.5 block text-right text-[10px] font-medium opacity-75">{selectedTheme.toUpperCase()}</span>
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-3" role="group" aria-label="Choisir la couleur de la boutique">
-            {SHOP_THEMES.map((theme) => {
-              const isSelected = selectedTheme === theme.value;
-              return (
-                <button
-                  key={theme.value}
-                  type="button"
-                  onClick={() => setSelectedTheme(theme.value)}
-                  aria-label={`Choisir le thème ${theme.name}`}
-                  aria-pressed={isSelected}
-                  title={theme.name}
-                  className={`flex h-11 w-11 items-center justify-center rounded-full border-[2.5px] transition-transform active:scale-90 ${isSelected ? "border-white ring-2 ring-[#FFC83D] ring-offset-2 ring-offset-[#0F1E3D] md:border-[#0F1E3D] md:ring-offset-white" : "border-white/25 hover:border-white/70 md:border-[#CBD5E1] md:hover:border-[#0F1E3D]/50"}`}
-                  style={{ backgroundColor: theme.value, color: getShopThemeForeground(theme.value) }}
-                >
-                  {isSelected && <Check className="h-5 w-5" strokeWidth={3} />}
-                </button>
-              );
-            })}
-            <label
-              className={`relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 px-3 text-xs font-bold transition-colors focus-within:ring-2 focus-within:ring-[#FFC83D] focus-within:ring-offset-2 focus-within:ring-offset-[#0F1E3D] md:focus-within:ring-offset-white ${!isCustomTheme ? "border-white/25 text-[#C3CCE6] hover:border-white/70 md:border-[#CBD5E1] md:text-[#475569] md:hover:border-[#0F1E3D]/50" : "border-white text-white ring-2 ring-[#FFC83D] md:border-[#0F1E3D] md:text-[#0F1E3D]"}`}
-              title="Choisir une couleur personnalisée"
-            >
-              <input
-                type="color"
-                value={selectedTheme}
-                onChange={(event) => setSelectedTheme(event.target.value.toUpperCase())}
-                aria-label="Choisir une couleur personnalisée"
-                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-              />
-              <span
-                aria-hidden="true"
-                className="pointer-events-none flex h-6 w-6 items-center justify-center rounded-full border border-white/50 md:border-[#0F1E3D]/30"
-                style={{ background: !isCustomTheme ? "conic-gradient(#f43f5e, #f59e0b, #22c55e, #3b82f6, #a855f7, #f43f5e)" : selectedTheme }}
-              >
-                {isCustomTheme && <Check className="h-4 w-4" color={getShopThemeForeground(selectedTheme)} strokeWidth={3} />}
-              </span>
-              <span className="pointer-events-none">Personnalisée</span>
-            </label>
-          </div>
-          <div className="mt-4 overflow-hidden rounded-xl border-2 border-ink md:border md:border-[#E2E8F0]" style={{ backgroundColor: selectedTheme }}>
-            <div className="flex items-center justify-between px-4 py-3" style={{ color: getShopThemeForeground(selectedTheme) }}>
-              <span className="font-bricolage text-sm font-black">{name || "Ma boutique"}</span>
-              <span className="rounded-full border border-current/30 px-3 py-1 text-[10px] font-bold">Aperçu de l’en-tête</span>
-            </div>
-          </div>
-        </div>
           </div>
         </details>
       </div>
