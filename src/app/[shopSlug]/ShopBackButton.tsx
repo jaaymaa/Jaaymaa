@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { clearExplorerReturnPath, consumeExplorerReturnPath } from "@/lib/shop-navigation";
 
 export default function ShopBackButton({ returnToSeller = false }: { returnToSeller?: boolean }) {
   const router = useRouter();
@@ -12,18 +13,14 @@ export default function ShopBackButton({ returnToSeller = false }: { returnToSel
   }, [fallbackPath, router]);
 
   const handleBack = () => {
-    const openedFromExplorerAt = Number(sessionStorage.getItem("jaayma:explorer-return") || 0);
-    const hasExplorerHistory = openedFromExplorerAt > 0 && Date.now() - openedFromExplorerAt < 30 * 60 * 1000;
-    sessionStorage.removeItem("jaayma:explorer-return");
     if (returnToSeller) {
-      router.push("/espace", { scroll: true });
+      clearExplorerReturnPath();
+      router.replace("/espace", { scroll: true });
       return;
     }
-    if (hasExplorerHistory && window.history.length > 1) {
-      router.back();
-    } else {
-      router.push("/", { scroll: true });
-    }
+
+    const explorerReturnPath = consumeExplorerReturnPath();
+    router.replace(explorerReturnPath ?? fallbackPath, { scroll: true });
   };
 
   return (

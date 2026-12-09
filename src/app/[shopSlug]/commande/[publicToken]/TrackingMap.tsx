@@ -155,7 +155,7 @@ export default function TrackingMap({
       </svg>
 
       {/* ─── Pilule retour avec référence commande (Écran 07 exact : x=16 y=58 w=98 h=36 rx=18) ─── */}
-      <div className="absolute top-5 left-4 z-10">
+      <div className="absolute left-4 top-[calc(1.25rem+env(safe-area-inset-top))] z-10">
         <Link
           href={backHref || `/${shopSlug}`}
           prefetch={true}
@@ -180,7 +180,7 @@ export default function TrackingMap({
       </div>
 
       {/* ─── Bouton boutique flottant à droite pour faciliter la navigation ─── */}
-      <div className="absolute top-5 right-4 z-10">
+      <div className="absolute right-4 top-[calc(1.25rem+env(safe-area-inset-top))] z-10">
         <Link
           href={`/${shopSlug}`}
           prefetch={true}

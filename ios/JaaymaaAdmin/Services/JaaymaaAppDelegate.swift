@@ -3,6 +3,7 @@ import UserNotifications
 
 extension Notification.Name {
     static let jaaymaaOpenSellerRoute = Notification.Name("jaaymaa.open-seller-route")
+    static let jaaymaaOpenAdminLogs = Notification.Name("jaaymaa.open-admin-logs")
 }
 
 @MainActor
@@ -14,7 +15,11 @@ final class NativePushRouteStore {
 
     func open(_ path: String) {
         pendingPath = path
-        NotificationCenter.default.post(name: .jaaymaaOpenSellerRoute, object: nil)
+        if path == "/admin/logs" {
+            NotificationCenter.default.post(name: .jaaymaaOpenAdminLogs, object: nil)
+        } else {
+            NotificationCenter.default.post(name: .jaaymaaOpenSellerRoute, object: nil)
+        }
     }
 
     func takePendingPath() -> String? {
@@ -30,16 +35,15 @@ final class JaaymaaAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificat
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         UNUserNotificationCenter.current().delegate = self
-        NativePushManager.shared.registerOnLaunchIfNeeded()
         return true
     }
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
-        NativePushManager.shared.didRegister(deviceToken: deviceToken)
+        AdminNativePushManager.shared.didRegister(deviceToken: deviceToken)
     }
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
-        NativePushManager.shared.didFailToRegister(error: error)
+        AdminNativePushManager.shared.didFailToRegister(error: error)
     }
 
     func userNotificationCenter(

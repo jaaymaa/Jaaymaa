@@ -38,12 +38,14 @@ La compilation de l’IPA ne déploie pas l’API mobile sur le site et ne modif
 
 Le dépôt ne contient pas d’identifiant Apple, de certificat de signature ni de clé privée de distribution. Saisis tes informations Apple uniquement dans Sideloadly sur ton PC.
 
-## Notifications natives des commandes
+## Notifications natives des commandes et incidents
 
-L’app enregistre le jeton APNs de l’iPhone après autorisation du vendeur. Le Worker envoie ensuite une notification à la création d’une commande. Pour activer l’envoi, il faut :
+L’app demande l’autorisation iOS après connexion admin, enregistre le jeton APNs sur `/api/admin/ios/push`, puis le Worker envoie les alertes de commandes aux vendeurs et les erreurs/avertissements aux admins. Toucher une alerte d’incident ouvre la page Logs & incidents.
 
-1. Activer la capacité **Push Notifications** pour l’identifiant d’app `sn.jaayma.admin` dans le compte Apple Developer, puis produire une version signée avec un profil qui porte cette capacité. L’IPA Sideloadly non signée du workflow actuel ne garantit pas cet entitlement et ne suffit pas à valider la réception APNs.
-2. Ajouter la migration `drizzle/migrations/0005_native_push_tokens.sql` à D1 après la sauvegarde prévue par le runbook.
-3. Enregistrer les secrets APNs sur le Worker avec `wrangler secret put` : `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_AUTH_KEY` et `APNS_TOPIC`. `APNS_AUTH_KEY` est le contenu privé du fichier `.p8`; `APNS_TOPIC` doit être `sn.jaayma.admin`. Ne place pas la clé `.p8` dans le dépôt.
+Pour recevoir les alertes quand l’app est fermée :
 
-Les builds Debug déclarent l’environnement APNs de développement; les builds Release déclarent l’environnement de production. Apple lie l’entitlement de l’app au profil de signature utilisé.
+1. Activer **Push Notifications** sur l’identifiant `sn.jaayma.admin` dans un compte Apple Developer Program, puis signer l’IPA avec un profil de développement/ad hoc qui porte cette capacité et inclut l’iPhone. L’IPA non signée du workflow actuel reste installable avec Sideloadly, mais sa signature automatique avec un compte gratuit ne fournit pas ce droit APNs.
+2. Garder les secrets Worker `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_AUTH_KEY` et `APNS_TOPIC`. `APNS_AUTH_KEY` est le contenu privé du fichier `.p8`; `APNS_TOPIC` doit être `sn.jaayma.admin`. Ne place pas la clé `.p8` dans le dépôt.
+3. Après installation de l’IPA signée, autoriser les notifications iOS. La connexion admin enregistre alors cet iPhone auprès du Worker.
+
+Le profil détermine l’environnement APNs; le gestionnaire iOS sélectionne le bac à sable en Debug et la production en Release. Les secrets APNs du Worker peuvent être partagés par les alertes commandes et incidents puisqu’elles utilisent le même identifiant d’app.

@@ -125,7 +125,7 @@ export default async function OrderSuccessPage({
       />
 
       {/* ─── VERSION MOBILE ORIGINALE (< lg) ─── */}
-      <div className="lg:hidden min-h-screen bg-[#FFC83D] relative overflow-hidden flex flex-col justify-between py-6 sm:py-10 px-4 sm:px-6 selection:bg-[#0F1E3D] selection:text-[#FFC83D]">
+      <div className="lg:hidden min-h-screen bg-[#FFC83D] relative overflow-hidden flex flex-col justify-between px-4 pb-6 pt-[calc(1.5rem+env(safe-area-inset-top))] sm:px-6 sm:pb-10 sm:pt-[calc(2.5rem+env(safe-area-inset-top))] selection:bg-[#0F1E3D] selection:text-[#FFC83D]">
         <div className="relative z-10 w-full max-w-[1040px] mx-auto">
           {/* Header avec Logo Jaaymaa & Retour */}
           <div className="flex items-center justify-between mb-8 sm:mb-12">

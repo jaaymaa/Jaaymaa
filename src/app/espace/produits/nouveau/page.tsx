@@ -13,5 +13,5 @@ export default async function NouveauProduitPage() {
   if (!sellerContext.shop) redirect("/espace/boutique");
 
   const plan = getEffectivePlan(sellerContext.shop.plan, sellerContext.shop.planExpiresAt);
-  return <ProductForm photoLimit={getPhotoLimit(plan)} videoLimit={getVideoLimit(plan)} />;
+  return <ProductForm shopId={sellerContext.shop.id} photoLimit={getPhotoLimit(plan)} videoLimit={getVideoLimit(plan)} />;
 }

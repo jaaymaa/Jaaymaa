@@ -1,5 +1,7 @@
 import { getDb, systemLogs } from "@/db";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { and, count, desc, eq, gte, like, lt, or } from "drizzle-orm";
+import { sendNativeAdminLogAlert } from "@/services/native-push.service";
 
 export type LogLevel = "info" | "warn" | "error";
 export type LogCategory = "auth" | "whatsapp" | "product" | "upload" | "order" | "system" | "admin";
@@ -16,6 +18,20 @@ export interface SystemLogEntry {
 }
 
 const LOG_RETENTION_DAYS = 30;
+
+async function scheduleNativeAdminLogAlert(input: {
+  level: "warn" | "error";
+  category: LogCategory;
+  message: string;
+}): Promise<void> {
+  const delivery = sendNativeAdminLogAlert(input);
+  try {
+    const { ctx } = await getCloudflareContext({ async: true });
+    ctx.waitUntil(delivery);
+  } catch {
+    await delivery;
+  }
+}
 
 function serializeDetails(details?: Record<string, unknown>): string | null {
   if (!details) return null;
@@ -116,6 +132,10 @@ export async function logSystemEvent(params: {
     phone: params.phone,
     detailsJson,
   });
+
+  if (level === "error" || level === "warn") {
+    await scheduleNativeAdminLogAlert({ level, category: params.category, message });
+  }
 }
 
 export async function getSystemLogs(params: {

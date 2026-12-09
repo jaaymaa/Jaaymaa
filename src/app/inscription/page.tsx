@@ -111,7 +111,7 @@ export default function InscriptionPage() {
       {/* ═════════════════════════════════════════════════════════════════
           VUE MOBILE ULTRA-FIDÈLE (Écran 08 Maquette - Plein écran Jaune)
           ═════════════════════════════════════════════════════════════════ */}
-      <div className="lg:hidden min-h-screen bg-[#FFC83D] flex flex-col justify-between px-5 pt-6 pb-8 min-[400px]:px-6">
+      <div className="lg:hidden min-h-screen bg-[#FFC83D] flex flex-col justify-between px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-8 min-[400px]:px-6">
         <div className="w-full max-w-[344px] min-[400px]:max-w-[380px] sm:max-w-[420px] mx-auto flex-1 flex flex-col justify-between">
           {/* Header Mobile avec bouton retour circulaire blanc */}
           <div className="flex items-center justify-between mb-6">

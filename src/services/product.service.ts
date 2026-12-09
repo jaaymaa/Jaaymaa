@@ -5,7 +5,7 @@ import type { Product, Shop } from "@/types/schema";
 import { getImageUrl } from "@/lib/images";
 import { parseDeliveryZones } from "@/lib/delivery-zones";
 import { canActivateProduct, getEffectivePlan, getPhotoLimit, getVideoLimit } from "@/lib/plans";
-import { deleteR2KeysSafely, filterUnreferencedProductMediaKeys } from "@/lib/r2-cleanup";
+import { deleteR2KeysSafely, filterUnreferencedMediaKeys } from "@/lib/r2-cleanup";
 import { fetchProductImagesInChunks } from "@/lib/db-helpers";
 
 function activeProPlusPriority() {
@@ -608,7 +608,7 @@ export async function updateProduct(
     orphanKeys.push(existingProduct.product.videoKey);
   }
   if (orphanKeys.length > 0) {
-    const safeToDelete = await filterUnreferencedProductMediaKeys(db, orphanKeys);
+    const safeToDelete = await filterUnreferencedMediaKeys(db, orphanKeys);
     await deleteR2KeysSafely(safeToDelete);
   }
 
@@ -685,7 +685,7 @@ export async function deleteProduct(
 
   await invalidateShopCacheByShopId(existingProduct.shopId, db);
   if (mediaKeysToDelete.length > 0) {
-    const safeToDelete = await filterUnreferencedProductMediaKeys(db, mediaKeysToDelete);
+    const safeToDelete = await filterUnreferencedMediaKeys(db, mediaKeysToDelete);
     await deleteR2KeysSafely(safeToDelete);
   }
   return { success: true };

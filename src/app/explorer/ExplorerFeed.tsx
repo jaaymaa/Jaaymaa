@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { clearExplorerReturnPath, rememberExplorerReturnPath } from "@/lib/shop-navigation";
 import Image from "next/image";
 import { ArrowRight, Check, ChevronDown, MapPin, Search, SlidersHorizontal } from "lucide-react";
 import { JaaymaLoader } from "@/components/JaaymaLoader";
@@ -76,7 +77,7 @@ function ExploreProductSheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby="explore-product-title"
-        className="relative max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-[30px] border-[2.5px] border-ink bg-[#FFFBF2] pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-[0_-12px_48px_rgba(15,30,61,0.25)] animate-slide-up sm:rounded-[30px] md:grid md:h-[min(88dvh,820px)] md:max-h-[calc(100dvh-40px)] md:max-w-6xl md:grid-rows-[auto_minmax(0,1fr)] md:overflow-hidden md:border-[2.5px] md:border-[#0F1E3D] md:bg-[#FFFBF2] md:pb-0 md:shadow-[10px_10px_0_#0F1E3D]"
+        className="relative max-h-[min(92dvh,calc(100dvh-env(safe-area-inset-top)-1rem))] w-full max-w-xl overflow-y-auto rounded-t-[30px] border-[2.5px] border-ink bg-[#FFFBF2] pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-[0_-12px_48px_rgba(15,30,61,0.25)] animate-slide-up sm:rounded-[30px] md:grid md:h-[min(88dvh,820px)] md:max-h-[calc(100dvh-40px)] md:max-w-6xl md:grid-rows-[auto_minmax(0,1fr)] md:overflow-hidden md:border-[2.5px] md:border-[#0F1E3D] md:bg-[#FFFBF2] md:pb-0 md:shadow-[10px_10px_0_#0F1E3D]"
         onClick={(event) => event.stopPropagation()}
       >
         <div
@@ -274,7 +275,8 @@ export default function ExplorerFeed({
   }, []);
 
   useEffect(() => {
-    const clearShopReturnMarker = () => sessionStorage.removeItem("jaayma:explorer-return");
+    clearExplorerReturnPath();
+    const clearShopReturnMarker = () => clearExplorerReturnPath();
     window.addEventListener("popstate", clearShopReturnMarker);
     return () => window.removeEventListener("popstate", clearShopReturnMarker);
   }, []);
@@ -511,7 +513,7 @@ export default function ExplorerFeed({
 
       {/* ─── MOBILE HEADER (Allégé selon maquette, couleurs Jaaymaa) ─── */}
       <div className="md:hidden">
-        <div className="mx-auto max-w-2xl px-4 pt-4">
+        <div className="mx-auto max-w-2xl px-4 pt-[calc(1rem+env(safe-area-inset-top))]">
           {/* Logo en haut à gauche sans surcharge */}
           <div className="mb-3 flex items-center justify-between">
             <Link
@@ -883,7 +885,7 @@ export default function ExplorerFeed({
                     onPointerEnter={() => { void router.prefetch(`/${shop.slug}`); }}
                     onFocus={() => { void router.prefetch(`/${shop.slug}`); }}
                     onTouchStart={() => { void router.prefetch(`/${shop.slug}`); }}
-                    onClick={() => sessionStorage.setItem("jaayma:explorer-return", String(Date.now()))}
+                    onClick={rememberExplorerReturnPath}
                     className="group flex flex-col justify-between rounded-2xl border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-5 shadow-[4px_4px_0_#0F1E3D] hover:shadow-[6px_6px_0_#0F1E3D] hover:-translate-y-1 transition-all"
                   >
                     <div>
@@ -984,7 +986,7 @@ export default function ExplorerFeed({
                 onPointerEnter={() => { void router.prefetch(`/${shop.slug}`); }}
                 onFocus={() => { void router.prefetch(`/${shop.slug}`); }}
                 onTouchStart={() => { void router.prefetch(`/${shop.slug}`); }}
-                onClick={() => sessionStorage.setItem("jaayma:explorer-return", String(Date.now()))}
+                onClick={rememberExplorerReturnPath}
                 className="md:hidden group min-w-0 rounded-2xl border-[2.5px] border-ink bg-[#FFFBF2] p-4 shadow-[4px_4px_0_#0F1E3D] active:scale-[0.99] transition-all"
               >
                 <div className="flex items-start gap-3">
@@ -1074,7 +1076,7 @@ export default function ExplorerFeed({
             item={selectedProduct}
             onClose={closeSelectedProduct}
             onOpenShop={() => {
-              sessionStorage.setItem("jaayma:explorer-return", String(Date.now()));
+              rememberExplorerReturnPath();
               router.push(`/${selectedProduct.shop.slug}?product=${encodeURIComponent(selectedProduct.product.id)}`, { scroll: true });
             }}
           />

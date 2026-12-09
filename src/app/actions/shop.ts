@@ -5,7 +5,7 @@ import { isAvailableSlug, suggestSlug } from "@/lib/slug";
 import { normalizePhone } from "@/lib/phone";
 import { DEFAULT_SHOP_THEME, isValidShopThemeColor } from "@/lib/shop-theme";
 import { revalidatePath, updateTag } from "next/cache";
-import { getShopByOwner, createShop, updateShop, scheduleShopDeletion, reactivateDeletedShop } from "@/services/shop.service";
+import { getShopByOwner, createShop, updateShop, promotePendingShopAsset, scheduleShopDeletion, reactivateDeletedShop } from "@/services/shop.service";
 import { getEffectivePlan, isPaidPlan } from "@/lib/plans";
 import { parseDeliveryZones } from "@/lib/delivery-zones";
 
@@ -121,9 +121,30 @@ export async function upsertShop(
     };
 
     if (existingShop) {
-      await updateShop(existingShop.id, shopData, sellerId);
+      const logoUrl = logoKey !== undefined
+        ? await promotePendingShopAsset(existingShop.id, sellerId, "logos", logoKey)
+        : undefined;
+      const coverUrl = coverKey !== undefined
+        ? await promotePendingShopAsset(existingShop.id, sellerId, "covers", coverKey)
+        : undefined;
+
+      await updateShop(
+        existingShop.id,
+        {
+          ...shopData,
+          ...(logoKey !== undefined ? { logoUrl } : {}),
+          ...(coverKey !== undefined ? { coverUrl } : {}),
+        },
+        sellerId
+      );
     } else {
-      await createShop(shopData, sellerId);
+      const createdShop = await createShop(shopData, sellerId);
+      const logoUrl = await promotePendingShopAsset(createdShop.id, sellerId, "logos", createdShop.logoUrl);
+      const coverUrl = await promotePendingShopAsset(createdShop.id, sellerId, "covers", createdShop.coverUrl);
+
+      if (logoUrl !== createdShop.logoUrl || coverUrl !== createdShop.coverUrl) {
+        await updateShop(createdShop.id, { logoUrl, coverUrl }, sellerId);
+      }
     }
 
     updateTag("shops");

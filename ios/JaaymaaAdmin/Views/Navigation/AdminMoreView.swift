@@ -2,6 +2,7 @@ import SwiftUI
 
 struct AdminMoreView: View {
     @EnvironmentObject private var session: AdminSessionStore
+    @StateObject private var pushManager = AdminNativePushManager.shared
     private let sections: [AdminSection] = [.analytics, .products, .payments, .notifications, .logs, .settings]
 
     var body: some View {
@@ -58,6 +59,27 @@ struct AdminMoreView: View {
                         }
                         .buttonStyle(JaaymaInteractiveButtonStyle())
                         .hoverEffect(.highlight)
+                    }
+                }
+
+                SectionCard(
+                    title: "Alertes d’incident",
+                    subtitle: "Notifications natives pour les erreurs et avertissements",
+                    symbol: "bell.badge.fill",
+                    accent: JaaymaStyle.green
+                ) {
+                    Text(pushManager.statusMessage.isEmpty
+                         ? "Les notifications seront activées après l’autorisation iOS."
+                         : pushManager.statusMessage)
+                        .font(.subheadline)
+                        .foregroundStyle(JaaymaStyle.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    if pushManager.statusMessage.contains("Autorise les notifications") {
+                        Button("Ouvrir les réglages iOS") {
+                            pushManager.openNotificationSettings()
+                        }
+                        .buttonStyle(JaaymaPrimaryButtonStyle())
                     }
                 }
             }

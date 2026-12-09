@@ -9,9 +9,11 @@ import { uploadVideoFile } from "@/lib/upload-client";
 
 export default function ProductVideoUploader({
   currentKey,
+  shopId,
   onUploadingChange,
 }: {
   currentKey?: string | null;
+  shopId: string;
   onUploadingChange?: (isUploading: boolean) => void;
 }) {
   const [videoKey, setVideoKey] = useState<string | null>(currentKey ?? null);
@@ -34,7 +36,7 @@ export default function ProductVideoUploader({
     onUploadingChange?.(true);
 
     try {
-      const result = await uploadVideoFile(file, "products");
+      const result = await uploadVideoFile(file, "products", shopId);
       if (result.error || !result.key) {
         setError(result.error || "Erreur lors de l'upload.");
         setLocalPreview(null);

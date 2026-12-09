@@ -1,9 +1,10 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { ulid } from "ulid";
-import { getDb, nativePushTokens, orders } from "@/db";
+import { getDb, nativePushTokens, orders, users } from "@/db";
 import { formatFcfa } from "@/lib/money";
+import { normalizePhone } from "@/lib/phone";
 import type { Order } from "@/types/schema";
 
 export type ApnsEnvironment = "sandbox" | "production";
@@ -24,10 +25,10 @@ type ProviderTokenCache = {
 
 let providerTokenCache: ProviderTokenCache | null = null;
 
-function getApnsConfig(): ApnsConfig | null {
+function getApnsConfig(topicValue = process.env.APNS_TOPIC): ApnsConfig | null {
   const keyId = (process.env.APNS_KEY_ID || "").trim();
   const teamId = (process.env.APNS_TEAM_ID || "").trim();
-  const topic = (process.env.APNS_TOPIC || "").trim();
+  const topic = (topicValue || "").trim();
   const privateKey = (process.env.APNS_AUTH_KEY || "").replace(/\\n/g, "\n").trim();
   if (!keyId || !teamId || !topic || !privateKey) return null;
 
@@ -40,6 +41,10 @@ function getApnsConfig(): ApnsConfig | null {
 }
 
 export function isNativePushConfigured(): boolean {
+  return getApnsConfig() !== null;
+}
+
+export function isNativeAdminPushConfigured(): boolean {
   return getApnsConfig() !== null;
 }
 
@@ -143,6 +148,7 @@ async function sendToDevice(input: {
   title: string;
   body: string;
   path: string;
+  threadId?: string;
 }, config: ApnsConfig, providerToken: string) {
   const host = input.environment === "sandbox"
     ? "https://api.sandbox.push.apple.com"
@@ -165,7 +171,7 @@ async function sendToDevice(input: {
         aps: {
           alert: { title: input.title, body: input.body },
           sound: "default",
-          "thread-id": "jaaymaa-orders",
+          "thread-id": input.threadId ?? "jaaymaa-orders",
         },
         path: input.path,
       }),
@@ -179,6 +185,64 @@ async function sendToDevice(input: {
     };
   } finally {
     clearTimeout(timeout);
+  }
+}
+
+export async function sendNativeAdminLogAlert(input: {
+  level: "warn" | "error";
+  category: string;
+  message: string;
+}): Promise<void> {
+  const config = getApnsConfig();
+  if (!config) return;
+
+  try {
+    const configuredAdminPhones = new Set(
+      (process.env.ADMIN_PHONES || "")
+        .split(",")
+        .map((phone) => normalizePhone(phone.trim()))
+        .filter((phone): phone is string => Boolean(phone))
+    );
+    if (configuredAdminPhones.size === 0) return;
+
+    const db = await getDb();
+    const accounts = await db.select({ id: users.id, phone: users.phone }).from(users).all();
+    const adminIds = accounts
+      .filter((account) => {
+        const phone = normalizePhone(account.phone);
+        return phone !== null && configuredAdminPhones.has(phone);
+      })
+      .map((account) => account.id);
+    if (adminIds.length === 0) return;
+
+    const devices = await db
+      .select({ userId: nativePushTokens.userId, token: nativePushTokens.token, environment: nativePushTokens.environment })
+      .from(nativePushTokens)
+      .where(inArray(nativePushTokens.userId, adminIds))
+      .all();
+    if (devices.length === 0) return;
+
+    const providerToken = await createProviderToken(config);
+    const title = input.level === "error" ? "Incident Jaaymaa" : "Alerte Jaaymaa";
+    const body = `[${input.category.toUpperCase()}] ${input.message}`.slice(0, 220);
+    await Promise.all(devices.map(async (device) => {
+      try {
+        const result = await sendToDevice({
+          token: device.token,
+          environment: device.environment === "sandbox" ? "sandbox" : "production",
+          title,
+          body,
+          path: "/admin/logs",
+          threadId: "jaaymaa-admin-logs",
+        }, config, providerToken);
+        if (result.expired) await removeNativePushToken(device.userId, device.token);
+        if (!result.accepted) console.warn("APNs rejected a Jaaymaa admin alert:", result.reason || "unknown reason");
+      } catch (error) {
+        console.error("APNs admin alert failed:", error instanceof Error ? error.message : "unknown error");
+      }
+    }));
+  } catch (error) {
+    console.error("APNs admin alert setup failed:", error instanceof Error ? error.message : "unknown error");
   }
 }
 

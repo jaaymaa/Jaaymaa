@@ -27,5 +27,5 @@ export default async function ModifierProduitPage({ params }: { params: Promise<
     .filter(Boolean);
 
   const plan = getEffectivePlan(shop.plan, shop.planExpiresAt);
-  return <ProductForm product={product} imageKeys={imageKeys} photoLimit={getPhotoLimit(plan)} videoLimit={getVideoLimit(plan)} videoKey={product.videoKey} />;
+  return <ProductForm shopId={shop.id} product={product} imageKeys={imageKeys} photoLimit={getPhotoLimit(plan)} videoLimit={getVideoLimit(plan)} videoKey={product.videoKey} />;
 }

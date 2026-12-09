@@ -9,6 +9,7 @@ import { DEFAULT_SHOP_THEME, isValidShopThemeColor } from "@/lib/shop-theme";
 import { getEffectivePlan, isPaidPlan } from "@/lib/plans";
 import { getRequestOrigin } from "@/lib/site-url";
 import { getSocialImageUrl } from "@/lib/social-metadata";
+import { getProductStartingPrice, parseProductOptionsJson } from "@/lib/product-variants";
 import TrackVisit from "@/components/TrackVisit";
 import MarketingPixel from "@/components/MarketingPixel";
 import CartButton from "../../CartButton";
@@ -38,7 +39,15 @@ export async function generateMetadata({ params }: { params: Params }) {
     origin
   ).toString();
   const title = `${product.name} · ${shop.name} | Jaaymaa`;
-  const description = (product.description || `Découvre ${product.name} sur la boutique ${shop.name}.`)
+  const productOptions = parseProductOptionsJson(product.optionsJson);
+  const startingPrice = getProductStartingPrice(product.price, productOptions);
+  const priceLabel = productOptions.some((option) => option.priceByValue !== undefined)
+    ? "À partir de"
+    : "Prix :";
+  const description = (
+    `${priceLabel} ${formatFcfa(startingPrice)} chez ${shop.name} sur Jaaymaa.` +
+    (product.description ? ` ${product.description}` : "")
+  )
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 200);

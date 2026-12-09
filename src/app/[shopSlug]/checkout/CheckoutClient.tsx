@@ -215,7 +215,7 @@ export default function CheckoutPage({
   return (
     <div className="relative isolate min-h-screen overflow-hidden bg-[#0F1E3D] pb-10 md:pb-16 selection:bg-[#FFC83D] selection:text-[#0F1E3D]">
       {/* ─── HEADER ─── */}
-      <div className="relative z-10 mx-auto max-w-xl px-5 pt-6 md:max-w-6xl md:px-8 md:pt-10">
+      <div className="relative z-10 mx-auto max-w-xl px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] md:max-w-6xl md:px-8 md:pt-10">
         {/* Retour */}
         <Link href={`/${shopSlug}`} className="mb-4 inline-flex items-center gap-2 text-xs sm:text-sm font-bold uppercase tracking-wider text-[#9AA6C6] transition-colors hover:text-white">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">

@@ -11,6 +11,7 @@ export const LOGIN_ATTEMPT_LIMIT = 8;
 export type NativeAdminIdentity = {
   token: string;
   phone: string;
+  userId: string;
 };
 
 export function hashClientIp(ip: string): string {
@@ -110,7 +111,7 @@ export async function requireNativeAdmin(request: Request): Promise<
     if (!isUserAdmin(session.user.phone)) {
       return { ok: false, response: nativeAdminJson({ error: "Accès administrateur refusé." }, 403) };
     }
-    return { ok: true, identity: { token, phone: session.user.phone } };
+    return { ok: true, identity: { token, phone: session.user.phone, userId: session.user.id } };
   } catch {
     return { ok: false, response: nativeAdminJson({ error: "Service temporairement indisponible." }, 503) };
   }

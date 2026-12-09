@@ -32,7 +32,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="min-h-screen bg-nuit text-white">
       <header className="sticky top-0 z-30 border-b border-white/10 bg-ink/95 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-4 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <Link href="/espace" aria-label="Retour à l’espace vendeur" className="rounded-xl border border-white/10 bg-white/5 p-2.5 text-ghost transition-colors hover:bg-white/10"><ArrowLeft className="h-4 w-4" /></Link>
             <div className="flex min-w-0 items-center gap-2.5">

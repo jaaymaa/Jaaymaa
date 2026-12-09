@@ -109,6 +109,7 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
       <div className="flex items-center gap-4 mb-10 mt-4 md:mb-4 md:mt-0 md:border-b md:border-[#F1F5F9] md:pb-5">
         <ImageUploader
           currentKey={shop?.logoKey ?? null}
+          shopId={shop?.id}
           inputName="logoKey"
           folder="logos"
           variant="avatar"
@@ -248,6 +249,7 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
 
         <ImageUploader
           currentKey={shop?.coverKey ?? null}
+          shopId={shop?.id}
           inputName="coverKey"
           folder="covers"
           label="Photo de couverture"

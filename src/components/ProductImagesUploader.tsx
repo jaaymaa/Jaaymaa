@@ -10,11 +10,13 @@ import { uploadImageFile } from "@/lib/upload-client";
 export default function ProductImagesUploader({
   currentKeys = [],
   maxImages,
+  shopId,
   onUploadingChange,
   onImagesChange,
 }: {
   currentKeys?: string[];
   maxImages: number;
+  shopId: string;
   onUploadingChange?: (isUploading: boolean) => void;
   onImagesChange?: (keys: string[]) => void;
 }) {
@@ -36,7 +38,7 @@ export default function ProductImagesUploader({
     onUploadingChange?.(true);
 
     try {
-      const result = await uploadImageFile(file, "products");
+      const result = await uploadImageFile(file, "products", shopId);
       if (result.error || !result.key) {
         setError(result.error || "Erreur lors de l'upload.");
         setPreviews((prev) => {

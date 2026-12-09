@@ -473,4 +473,5 @@ CREATE TABLE shop_visits (
 - Le Worker valide la session et rattache le jeton à l’utilisateur vendeur dans `native_push_tokens`. Le jeton est déplacé vers le compte courant si le vendeur change de compte sur le même iPhone.
 - À la création d’une commande, le serveur envoie en parallèle l’alerte Web Push VAPID existante et l’alerte APNs native, avec un lien vers `/espace/commandes/{orderId}`.
 - Le service APNs utilise une clé `.p8` et les secrets Worker `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_AUTH_KEY` et `APNS_TOPIC`. Le bundle id attendu est `sn.jaayma.admin`.
+- L’app admin enregistre aussi son jeton via `/api/admin/ios/push`; les erreurs et avertissements de `system_logs` déclenchent une alerte APNs qui ouvre la page Logs & incidents. Les alertes ne sont émises que pour les niveaux `error` et `warn` afin que les logs informatifs ne créent pas de bruit.
 - La migration `drizzle/migrations/0005_native_push_tokens.sql` doit être appliquée sur D1. L’app doit aussi être signée avec un profil Apple qui inclut Push Notifications; les builds Debug utilisent APNs sandbox et les builds Release utilisent la production.

@@ -500,7 +500,6 @@ struct AdminSectionView: View {
         try await AdminAPI.shared.patch("payments", token: token, values: [
             "paymentId": id,
             "action": action,
-            "durationDays": 30,
         ])
         await invalidateAndReload()
     }

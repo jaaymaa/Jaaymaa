@@ -47,6 +47,7 @@ final class AdminSessionStore: ObservableObject {
 
     func signOut() async {
         if let token {
+            await AdminNativePushManager.shared.unregister(sessionToken: token)
             try? await AdminAPI.shared.logout(token: token)
         }
         SecureTokenStore.clear()

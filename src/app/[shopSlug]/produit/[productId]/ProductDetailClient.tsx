@@ -43,6 +43,7 @@ import FormattedDescription from "@/components/FormattedDescription";
 import ConfirmModal from "@/components/ConfirmModal";
 import ProductImageFrame, { WAX_PATTERNS } from "@/components/ProductImageFrame";
 import ShopVerificationBadge from "@/components/ShopVerificationBadge";
+import ProductShareButton from "./ProductShareButton";
 
 type ProductWithMedia = Product & {
   imageUrl?: string | null;
@@ -302,10 +303,11 @@ export default function ProductDetailClient({
       <div className="lg:min-h-screen lg:w-full lg:bg-[#FFFBF2]">
       {/* ─── HEADER BOUTIQUE BLEU ENCRE + ACCENTS JAUNE & VERT ─── */}
       <header className="sticky top-0 z-30 border-b-[3px] border-[#FFC83D] bg-[#0F1E3D] text-white lg:static lg:border-b lg:border-[#0F1E3D]/10 lg:bg-[#FFFBF2] lg:text-[#0F1E3D]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-8 lg:max-w-none lg:px-8 lg:py-4">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] sm:px-8 lg:max-w-none lg:px-8 lg:py-4">
           <div className="flex min-w-0 items-center gap-3">
             <Link
               href={`/${shop.slug}`}
+              replace
               className="inline-flex shrink-0 items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-white/20 sm:text-sm lg:border-[#0F1E3D]/15 lg:bg-white lg:text-[#0F1E3D] lg:hover:bg-[#F0EDE8]"
             >
               <ArrowLeft size={15} />
@@ -544,10 +546,19 @@ export default function ProductDetailClient({
               )}
             </div>
 
-            {/* Titre */}
-            <h1 className="font-bricolage text-xl font-black leading-snug tracking-tight text-[#0F1E3D] sm:text-2xl lg:text-[1.65rem]">
-              {product.name}
-            </h1>
+            {/* Titre et partage du produit */}
+            <div className="flex items-start justify-between gap-3">
+              <h1 className="min-w-0 flex-1 font-bricolage text-xl font-black leading-snug tracking-tight text-[#0F1E3D] sm:text-2xl lg:text-[1.65rem]">
+                {product.name}
+              </h1>
+              <ProductShareButton
+                productName={product.name}
+                price={getProductStartingPrice(product.price, productOptions)}
+                shopName={shop.name}
+                shopSlug={shop.slug}
+                productId={product.id}
+              />
+            </div>
 
             <div className="hidden items-center justify-between gap-3 lg:flex">
               <div className="flex min-w-0 items-center gap-2.5">
@@ -608,44 +619,100 @@ export default function ProductDetailClient({
 
             {/* Options & Variantes */}
             {productOptions.length > 0 && (
-              <div className="space-y-4 rounded-2xl border border-[#0F1E3D]/12 bg-white p-5 lg:border-0 lg:bg-transparent lg:p-0">
-                {productOptions.map((opt) => (
-                  <div key={opt.name}>
-                    <div className="mb-2.5 flex items-center justify-between">
-                      <span className="text-xs font-black uppercase tracking-wider text-[#0F1E3D]">
-                        {opt.name}
-                      </span>
-                      <span className="text-xs font-bold text-[#0E7C66]">
-                        {selectedOptions[opt.name] || "Sélectionner"}
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {opt.values.map((val) => {
-                        const isSelected = selectedOptions[opt.name] === val;
-                        const variantPrice = opt.priceByValue?.[val];
-                        return (
-                          <button
-                            key={val}
-                            type="button"
-                            onClick={() => handleSelectOption(opt.name, val)}
-                            className={`rounded-xl border-2 px-3.5 py-2 text-sm font-bold transition-all ${
-                              isSelected
-                                ? "border-[#0F1E3D] bg-[#0F1E3D] text-[#FFC83D] shadow-sm"
-                                : "border-[#0F1E3D]/15 bg-[#FFFBF2] text-[#0F1E3D] hover:border-[#0F1E3D]"
-                            }`}
-                          >
-                            <span>{val}</span>
-                            {variantPrice !== undefined && variantPrice !== product.price && (
-                              <span className="ml-1.5 text-xs opacity-85">
-                                · {formatFcfa(variantPrice)}
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
+              <div className="rounded-2xl border border-[#0F1E3D]/10 bg-white p-4 shadow-[0_2px_10px_rgba(15,30,61,0.04)] sm:p-5 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+                <div className="mb-4 flex items-center justify-between gap-3 border-b border-[#0F1E3D]/8 pb-3">
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-[0.14em] text-[#0E7C66]">
+                      Configuration
+                    </p>
+                    <h2 className="mt-0.5 font-bricolage text-sm font-black text-[#0F1E3D]">
+                      Personnalise ton choix
+                    </h2>
                   </div>
-                ))}
+                  <span className="shrink-0 rounded-full bg-[#FFFBF2] px-2.5 py-1 text-[10px] font-bold text-[#5B6785]">
+                    {productOptions.length} option{productOptions.length > 1 ? "s" : ""}
+                  </span>
+                </div>
+
+                <div className="space-y-4">
+                  {productOptions.map((opt, optionIndex) => {
+                    const isColorOption = /couleur|coloris|color/i.test(opt.name);
+                    const isStorageOption = /stockage|capacite|capacité|memoire|mémoire|storage|memory|rom/i.test(opt.name);
+                    const optionHint = isColorOption
+                      ? "Choisis ta finition"
+                      : isStorageOption
+                        ? "Choisis ta capacité"
+                        : "Choisis une option";
+
+                    return (
+                      <div
+                        key={opt.name}
+                        className={optionIndex > 0 ? "border-t border-[#0F1E3D]/8 pt-4" : ""}
+                      >
+                        <div className="mb-3 flex items-center justify-between gap-3">
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0F1E3D] font-bricolage text-[10px] font-black text-[#FFC83D]">
+                              {String(optionIndex + 1).padStart(2, "0")}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="truncate text-[11px] font-black uppercase tracking-[0.1em] text-[#0F1E3D]">
+                                {opt.name}
+                              </p>
+                              <p className="mt-0.5 text-[10px] font-medium text-[#7A8498]">
+                                {optionHint}
+                              </p>
+                            </div>
+                          </div>
+                          <span className="max-w-[45%] truncate rounded-full bg-[#0E7C66]/[0.08] px-2.5 py-1 text-[10px] font-bold text-[#0E7C66]">
+                            {selectedOptions[opt.name] || "À choisir"}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-wrap">
+                          {opt.values.map((val) => {
+                            const isSelected = selectedOptions[opt.name] === val;
+                            const variantPrice = opt.priceByValue?.[val];
+
+                            return (
+                              <button
+                                key={val}
+                                type="button"
+                                aria-pressed={isSelected}
+                                onClick={() => handleSelectOption(opt.name, val)}
+                                className={`flex min-h-[54px] min-w-0 items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-all active:scale-[0.98] sm:min-h-[46px] sm:gap-2 sm:px-3 ${
+                                  isSelected
+                                    ? "border-[#0F1E3D] bg-[#FFF5D6] shadow-[2px_2px_0_#0F1E3D]"
+                                    : "border-[#0F1E3D]/12 bg-[#FFFBF2] hover:border-[#0F1E3D]/45"
+                                }`}
+                              >
+                                <span className="min-w-0 flex-1">
+                                  <span className={`block text-xs font-bold leading-tight text-[#0F1E3D] ${isColorOption ? "break-words text-[11px]" : "truncate"}`}>
+                                    {val}
+                                  </span>
+                                  {variantPrice !== undefined && variantPrice !== product.price && (
+                                    <span className="mt-1 block truncate text-[10px] font-semibold leading-tight text-[#5B6785]">
+                                      {formatFcfa(variantPrice)}
+                                    </span>
+                                  )}
+                                </span>
+
+                                {isSelected && (
+                                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0F1E3D] text-[#FFC83D]">
+                                    <Check size={12} strokeWidth={3} />
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <p className="mt-4 border-t border-[#0F1E3D]/8 pt-3 text-[10px] leading-relaxed text-[#7A8498]">
+                  Le prix et la photo s’adaptent à la variante sélectionnée.
+                </p>
               </div>
             )}
 
@@ -725,60 +792,69 @@ export default function ProductDetailClient({
 
             {/* Zone d'achat mobile et tablette */}
             <div className="space-y-2.5 lg:hidden">
-              <div className="flex items-stretch gap-2.5">
-                <div className="inline-flex h-10 items-center rounded-xl border-[1.5px] border-[#0F1E3D] bg-white px-1">
+              <div className="flex items-center gap-2 rounded-2xl border border-[#0F1E3D]/10 bg-white/80 p-2">
+                <div className="inline-flex h-10 shrink-0 items-center rounded-full border-[2.5px] border-[#0F1E3D] bg-white px-0.5 shadow-[2px_2px_0_#0F1E3D]">
                   <button
                     type="button"
                     aria-label="Diminuer la quantité"
                     onClick={() => setQty((q) => Math.max(1, q - 1))}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg text-[#0F1E3D] transition-colors hover:bg-[#FFFBF2]"
+                    className="flex h-8 w-7 items-center justify-center rounded-full text-[#0F1E3D] transition-colors hover:bg-[#FFFBF2]"
                   >
-                    <Minus size={14} />
+                    <Minus size={13} />
                   </button>
-                  <span className="min-w-[1.75rem] text-center font-bricolage text-sm font-black text-[#0F1E3D]">
+                  <span className="min-w-[1.5rem] text-center font-bricolage text-sm font-black text-[#0F1E3D]">
                     {qty}
                   </span>
                   <button
                     type="button"
                     aria-label="Augmenter la quantité"
                     onClick={() => setQty((q) => Math.min(99, q + 1))}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg text-[#0F1E3D] transition-colors hover:bg-[#FFFBF2]"
+                    className="flex h-8 w-7 items-center justify-center rounded-full text-[#0F1E3D] transition-colors hover:bg-[#FFFBF2]"
                   >
-                    <Plus size={14} />
+                    <Plus size={13} />
                   </button>
                 </div>
-
+                <span className="min-w-0 flex-1 whitespace-nowrap text-right font-bricolage text-[clamp(0.65rem,3.1vw,0.8rem)] font-black leading-tight text-[#0F1E3D]">
+                  {formatFcfa(selectedPrice * qty)}
+                </span>
                 <button
                   type="button"
                   onClick={() => commitAddToCart(false)}
-                  className="flex-1 inline-flex h-10 items-center justify-center gap-2 rounded-xl border-[1.5px] border-[#0F1E3D] bg-[#FFC83D] px-4 font-bricolage text-sm font-black text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] transition-all hover:-translate-y-0.5 active:translate-y-0"
+                  aria-label={addedFeedback ? "Produit ajouté au panier" : `Ajouter au panier · ${formatFcfa(selectedPrice * qty)}`}
+                  className="inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFC83D] px-2.5 font-bricolage text-[11px] font-black text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] transition-all active:translate-y-0.5 active:shadow-none"
                 >
-                  {addedFeedback ? (
-                    <>
-                      <Check size={16} />
-                      <span>Ajouté au panier !</span>
-                    </>
-                  ) : (
-                    <>
-                      <ShoppingBag size={16} />
-                      <span>Ajouter au panier · {formatFcfa(selectedPrice * qty)}</span>
-                    </>
-                  )}
+                  {addedFeedback ? <Check size={14} /> : <ShoppingBag size={14} />}
+                  <span>{addedFeedback ? "Ajouté" : "Ajouter"}</span>
                 </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => commitAddToCart(true)}
-                className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border-[1.5px] border-[#0F1E3D] bg-[#0E7C66] px-4 font-bricolage text-sm font-black text-white shadow-[2px_2px_0_#0F1E3D] transition-all hover:-translate-y-0.5 active:translate-y-0"
-              >
-                Commander maintenant
-              </button>
+              <div className={shop.whatsappHref ? "grid grid-cols-2 gap-2" : ""}>
+                <button
+                  type="button"
+                  onClick={() => commitAddToCart(true)}
+                  className="inline-flex h-12 w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-full border-[2.5px] border-[#0F1E3D] bg-[#0E7C66] px-1.5 font-bricolage text-white shadow-[2px_2px_0_#0F1E3D] transition-all active:translate-y-0.5 active:shadow-none"
+                >
+                  <ShoppingBag size={14} />
+                  <span className="whitespace-nowrap text-[10px] font-black leading-none">Commander maintenant</span>
+                </button>
+
+                {shop.whatsappHref ? (
+                  <a
+                    href={shop.whatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full border-[2.5px] border-[#0F1E3D] bg-white px-1.5 font-bricolage text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] transition-all active:translate-y-0.5 active:shadow-none"
+                  >
+                    <MessageCircle size={14} className="text-[#0E7C66]" />
+                    <span className="whitespace-nowrap text-[10px] font-black leading-none">Poser une question</span>
+                  </a>
+                ) : null}
+              </div>
 
               {addedFeedback && shopCartCount > 0 && (
                 <Link
                   href={`/${shop.slug}/checkout`}
-                  className="flex items-center justify-between rounded-xl border border-[#0E7C66]/30 bg-[#0E7C66]/10 px-3.5 py-2 text-xs font-bold text-[#0E7C66] hover:bg-[#0E7C66]/15"
+                  className="flex items-center justify-between gap-3 rounded-full border-[2px] border-[#0E7C66]/30 bg-[#0E7C66]/10 px-4 py-2.5 text-xs font-bold text-[#0E7C66] shadow-[2px_2px_0_#0F1E3D] hover:bg-[#0E7C66]/15"
                 >
                   <span>
                     ✓ {shopCartCount} article{shopCartCount > 1 ? "s" : ""} dans ton panier ({formatFcfa(shopCartTotal)})
@@ -787,17 +863,6 @@ export default function ProductDetailClient({
                 </Link>
               )}
 
-              {shop.whatsappHref && (
-                <a
-                  href={shop.whatsappHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-[#0F1E3D]/15 bg-white px-4 text-xs font-bold text-[#0F1E3D] transition-colors hover:border-[#0E7C66] hover:text-[#0E7C66]"
-                >
-                  <MessageCircle size={14} className="text-[#0E7C66]" />
-                  <span>Poser une question sur WhatsApp</span>
-                </a>
-              )}
             </div>
 
             {/* ─── BLOC RÉASSURANCE : LIVRAISON / PAIEMENTS / VENDEUR ─── */}
@@ -822,17 +887,33 @@ export default function ProductDetailClient({
                   <p className="text-xs font-bold text-[#0F1E3D]">Moyens de paiement acceptés</p>
                   <div className="mt-1 flex flex-wrap gap-1.5 lg:hidden">
                     {shop.hasWave && (
-                      <span className="rounded-full bg-[#1BA8F0]/15 px-2.5 py-0.5 text-[11px] font-black text-[#0F1E3D]">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1BA8F0]/15 px-2.5 py-1 text-[11px] font-black text-[#0F1E3D]">
+                        <Image
+                          src="/payments/wave.png"
+                          alt=""
+                          width={20}
+                          height={20}
+                          className="h-5 w-5 rounded-full object-contain"
+                        />
                         Wave
                       </span>
                     )}
                     {shop.hasOrangeMoney && (
-                      <span className="rounded-full bg-[#FF7900]/15 px-2.5 py-0.5 text-[11px] font-black text-[#0F1E3D]">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FF7900]/15 px-2.5 py-1 text-[11px] font-black text-[#0F1E3D]">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white p-0.5">
+                          <Image
+                            src="/payments/orange-money.svg"
+                            alt=""
+                            width={20}
+                            height={20}
+                            className="h-full w-full object-contain"
+                          />
+                        </span>
                         Orange Money
                       </span>
                     )}
                     {shop.acceptsCash && (
-                      <span className="rounded-full bg-[#0E7C66]/15 px-2.5 py-0.5 text-[11px] font-black text-[#0E7C66]">
+                      <span className="inline-flex items-center rounded-full bg-[#0E7C66]/15 px-2.5 py-1 text-[11px] font-black text-[#0E7C66]">
                         Espèces à la livraison
                       </span>
                     )}

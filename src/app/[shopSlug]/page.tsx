@@ -337,7 +337,7 @@ export default async function ShopPage({ params, searchParams }: {
           )}
           <div className="relative z-10">
             {/* Status bar mobile */}
-            <div className="mx-auto flex max-w-xl items-center justify-between px-5 pb-0 pt-4">
+            <div className="mx-auto flex max-w-xl items-center justify-between px-5 pb-0 pt-[calc(1rem+env(safe-area-inset-top))]">
               <ShopBackButton returnToSeller={from === "seller"} />
               {shop.whatsapp && (
                 <a

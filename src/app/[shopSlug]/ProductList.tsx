@@ -607,19 +607,10 @@ export default function ProductList({
     const hasOptions = parseProductOptionsJson(product.optionsJson).length > 0;
 
     if (hasOptions) {
-      setModalProduct(product);
+      router.push(`/${encodeURIComponent(shopSlug)}/produit/${encodeURIComponent(product.id)}`);
     } else {
       handleAdd(product);
     }
-  };
-
-  const handleTap = (product: ProductCard) => {
-    trackAnalyticsEvent("view_item", {
-      currency: "XOF",
-      value: product.price,
-      items: [{ item_id: product.id, item_name: product.name, price: product.price }],
-    });
-    setModalProduct(product);
   };
 
   const normalizedQuery = normalizeSearchText(searchQuery.trim());
@@ -675,6 +666,11 @@ export default function ProductList({
     if (!target) return;
 
     hashHandledRef.current = true;
+    if (!window.matchMedia(DESKTOP_PRODUCT_LIST_QUERY).matches) {
+      router.replace(`/${encodeURIComponent(shopSlug)}/produit/${encodeURIComponent(target.id)}`);
+      return;
+    }
+
     const productIndex = products.findIndex((product) => product.id === productId);
     skipNextModalScrollRef.current = true;
     const responsivePageSize = window.matchMedia(DESKTOP_PRODUCT_LIST_QUERY).matches
@@ -683,7 +679,7 @@ export default function ProductList({
     setPage(Math.floor(productIndex / responsivePageSize) + 1);
     setModalProduct(target);
     window.scrollTo(0, 0);
-  }, [products]);
+  }, [products, router, shopSlug]);
 
   useEffect(() => {
     if (!modalProduct) return;
@@ -1004,7 +1000,7 @@ export default function ProductList({
               </div>
             </div>
 
-      {/* ─── MOBILE VIEW (Inchangé) ─── */}
+      {/* ─── MOBILE PRODUCT CARDS ─── */}
       <div className="md:hidden grid grid-cols-1 gap-3 min-[390px]:grid-cols-2">
         {visibleProducts.map((product, i) => {
           const wax = WAX_PATTERNS[i % WAX_PATTERNS.length];
@@ -1016,31 +1012,33 @@ export default function ProductList({
           const optionCount = variantOptions.length;
           const hasVariablePrice = variantOptions.some((option) => option.priceByValue !== undefined);
           const startingPrice = getProductStartingPrice(product.price, variantOptions);
+          const productHref = `/${encodeURIComponent(shopSlug)}/produit/${encodeURIComponent(product.id)}`;
 
           return (
             <div
               key={product.id}
               id={`product-${product.id}`}
-              className="group rounded-2xl border-[2.5px] border-ink bg-[#FFFBF2] shadow-[4px_4px_0_#0F1E3D] overflow-hidden cursor-pointer active:scale-95 transition-all md:border md:border-[#E2E8F0] md:bg-white md:shadow-sm md:hover:-translate-y-1 md:hover:shadow-lg"
-              onClick={() => handleTap(product)}
+              className="group overflow-hidden rounded-2xl border-[2.5px] border-ink bg-[#FFFBF2] shadow-[4px_4px_0_#0F1E3D] transition-all"
             >
-              {/* Wax pattern (mobile) / Galerie épurée (desktop) */}
-              <div className="relative isolate">
-                <ProductImageFrame imageUrl={product.imageUrl} alt={product.name} wax={wax} height={190} desktopClean cover />
-                {/* Dot favori */}
-                <span
-                  className="absolute top-3 right-3 z-20 w-3 h-3 rounded-full border-[2px] border-ink md:hidden"
-                  style={{ backgroundColor: "#C8265A" }}
-                />
-              </div>
+              <Link href={productHref} className="block active:scale-[0.99]">
+                {/* Wax pattern (mobile) / Galerie épurée (desktop) */}
+                <div className="relative isolate">
+                  <ProductImageFrame imageUrl={product.imageUrl} alt={product.name} wax={wax} height={190} desktopClean cover />
+                  {/* Dot favori */}
+                  <span
+                    className="absolute top-3 right-3 z-20 w-3 h-3 rounded-full border-[2px] border-ink md:hidden"
+                    style={{ backgroundColor: "#C8265A" }}
+                  />
+                </div>
+              </Link>
 
               {/* Infos */}
               <div className="px-2.5 pt-2 pb-3 flex items-end justify-between gap-1 md:px-4 md:py-3.5 md:gap-3">
-                <div className="min-w-0 flex-1">
+                <Link href={productHref} className="min-w-0 flex-1">
                   <p className="line-clamp-2 min-h-[2rem] text-xs font-semibold leading-tight text-ink md:min-h-[2.5rem] md:text-sm md:font-semibold">{product.name}</p>
                   {hasVariablePrice && <span className="block text-[10px] font-semibold text-muted">À partir de</span>}
                   <PriceDisplay amount={startingPrice} className="text-[clamp(1.125rem,6vw,1.5625rem)] leading-tight text-ink md:mt-1 md:text-lg" />
-                </div>
+                </Link>
                 {/* Plus button */}
                 <button
                   onClick={(e) => handleCardAdd(e, product)}

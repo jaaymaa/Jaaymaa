@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCurrentSellerId } from "@/lib/auth";
-import { getMediaBucket } from "@/db";
+import { and, eq } from "drizzle-orm";
+import { getCurrentSellerContext } from "@/lib/auth";
+import { getDb, getMediaBucket, shops } from "@/db";
 import { logSystemEvent } from "@/services/logger.service";
 import { ulid } from "ulid";
 
@@ -126,19 +127,47 @@ function resolveVideoType(file: File): { mimeType: string; extension: string } {
 
 export async function POST(request: NextRequest) {
   try {
-    const sellerId = await getCurrentSellerId();
-    if (!sellerId) {
+    const sellerContext = await getCurrentSellerContext();
+    if (!sellerContext) {
       return NextResponse.json({ error: "Non autorisé. Connectez-vous." }, { status: 401 });
     }
+    const sellerId = sellerContext.sellerId;
 
     const formData = await request.formData();
     const file = formData.get("file") as File | null;
     const rawFolder = (formData.get("folder") as string) || "misc";
     const folder = ALLOWED_FOLDERS.has(rawFolder) ? rawFolder : "misc";
+    const folderName = folder;
+    const requestedShopId = formData.get("shopId");
+    const shopId =
+      (typeof requestedShopId === "string" ? requestedShopId.trim() : "") ||
+      sellerContext.shop?.id ||
+      "";
     const fileType = (formData.get("fileType") as string) || "image"; // "image" | "video"
 
     if (!file) {
       return NextResponse.json({ error: "Aucun fichier fourni." }, { status: 400 });
+    }
+
+    let keyPrefix = "misc";
+    if (folderName === "misc") {
+      keyPrefix = "misc";
+    } else if (shopId) {
+      const db = await getDb();
+      const ownedShop = await db
+        .select({ id: shops.id })
+        .from(shops)
+        .where(and(eq(shops.id, shopId), eq(shops.ownerId, sellerId)))
+        .get();
+
+      if (!ownedShop) {
+        return NextResponse.json({ error: "Boutique introuvable ou accès refusé." }, { status: 403 });
+      }
+      keyPrefix = `shops/${ownedShop.id}/${folderName}`;
+    } else if (folderName === "logos" || folderName === "covers") {
+      keyPrefix = `pending/${sellerId}/${folderName}`;
+    } else {
+      return NextResponse.json({ error: "Sélectionne une boutique avant d’envoyer un média produit." }, { status: 400 });
     }
 
     if (fileType === "video") {
@@ -168,7 +197,7 @@ export async function POST(request: NextRequest) {
       }
 
       const mediaBucket = await getMediaBucket();
-      const key = `${folder}/${ulid()}.${videoMeta.extension}`;
+      const key = `${keyPrefix}/${ulid()}.${videoMeta.extension}`;
 
       await mediaBucket.put(key, arrayBuffer, {
         httpMetadata: {
@@ -177,6 +206,7 @@ export async function POST(request: NextRequest) {
         },
         customMetadata: {
           uploadedBy: sellerId,
+          ...(shopId ? { shopId } : {}),
           originalName: file.name || "video",
         },
       });
@@ -211,7 +241,7 @@ export async function POST(request: NextRequest) {
     }
 
     const mediaBucket = await getMediaBucket();
-    const key = `${folder}/${ulid()}.${imageMeta.extension}`;
+    const key = `${keyPrefix}/${ulid()}.${imageMeta.extension}`;
 
     await mediaBucket.put(key, arrayBuffer, {
       httpMetadata: {
@@ -220,6 +250,7 @@ export async function POST(request: NextRequest) {
       },
       customMetadata: {
         uploadedBy: sellerId,
+        ...(shopId ? { shopId } : {}),
         originalName: file.name || "image",
       },
     });

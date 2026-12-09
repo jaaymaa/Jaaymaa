@@ -1,7 +1,7 @@
-import { inArray } from "drizzle-orm";
-import { getMediaBucket, productImages, products, type AppDb } from "@/db";
+import { inArray, or } from "drizzle-orm";
+import { getMediaBucket, productImages, products, shops, type AppDb } from "@/db";
 
-const UPLOAD_KEY_PREFIXES = ["logos/", "covers/", "products/", "misc/"];
+const UPLOAD_KEY_PREFIXES = ["logos/", "covers/", "products/", "misc/", "shops/", "pending/"];
 
 export function isManagedR2Key(value: string | null | undefined): value is string {
   if (!value) return false;
@@ -12,17 +12,15 @@ export function isManagedR2Key(value: string | null | undefined): value is strin
   return UPLOAD_KEY_PREFIXES.some((prefix) => trimmed.startsWith(prefix));
 }
 
-/**
- * Exclut les clés R2 encore référencées par d'autres produits (ex. après duplication).
- */
-export async function filterUnreferencedProductMediaKeys(
+/** Exclut les clés R2 encore référencées par un produit, une vidéo, un logo ou une couverture. */
+export async function filterUnreferencedMediaKeys(
   db: AppDb,
   candidateKeys: Array<string | null | undefined>
 ): Promise<string[]> {
   const uniqueKeys = Array.from(new Set(candidateKeys.filter(isManagedR2Key)));
   if (uniqueKeys.length === 0) return [];
 
-  const [usedImages, usedVideos] = await Promise.all([
+  const [usedImages, usedVideos, usedShopMedia] = await Promise.all([
     db
       .select({ url: productImages.url })
       .from(productImages)
@@ -33,11 +31,17 @@ export async function filterUnreferencedProductMediaKeys(
       .from(products)
       .where(inArray(products.videoKey, uniqueKeys))
       .all(),
+    db
+      .select({ logoUrl: shops.logoUrl, coverUrl: shops.coverUrl })
+      .from(shops)
+      .where(or(inArray(shops.logoUrl, uniqueKeys), inArray(shops.coverUrl, uniqueKeys)))
+      .all(),
   ]);
 
   const stillReferenced = new Set<string>([
     ...usedImages.map((row) => row.url),
     ...usedVideos.map((row) => row.videoKey).filter((k): k is string => Boolean(k)),
+    ...usedShopMedia.flatMap((row) => [row.logoUrl, row.coverUrl].filter((key): key is string => Boolean(key))),
   ]);
 
   return uniqueKeys.filter((key) => !stillReferenced.has(key));

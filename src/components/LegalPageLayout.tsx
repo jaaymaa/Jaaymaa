@@ -96,7 +96,7 @@ export default function LegalPageLayout({
   return (
     <div className="flex min-h-screen flex-col bg-[#FFFBF2] text-[#0F1E3D]">
       {/* Fine bande wax signature Jaaymaa */}
-      <div className="wax-losange h-2.5 w-full border-b-2 border-[#0F1E3D]" aria-hidden="true" />
+      <div className="wax-losange h-[calc(0.625rem+env(safe-area-inset-top))] w-full border-b-2 border-[#0F1E3D]" aria-hidden="true" />
 
       <header className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
         <Link href="/" className="flex items-center gap-2.5" aria-label="Jaaymaa, accueil">

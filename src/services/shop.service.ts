@@ -1,11 +1,11 @@
 import { ulid } from "ulid";
 import { eq, and, desc, like, or, sql, gte, lt, isNull, inArray } from "drizzle-orm";
-import { getDb, getRoutingKV, shops, products, productImages, orders, type AppDb } from "@/db";
+import { getDb, getMediaBucket, getRoutingKV, shops, products, productImages, orders, type AppDb } from "@/db";
 import type { Shop, Product, ProductImage } from "@/types/schema";
 import { getImageUrl } from "@/lib/images";
 import { getEffectivePlan, getPhotoLimit, getVideoLimit } from "@/lib/plans";
 import { parseDeliveryZones } from "@/lib/delivery-zones";
-import { deleteR2KeysSafely, filterUnreferencedProductMediaKeys } from "@/lib/r2-cleanup";
+import { deleteR2KeysSafely, filterUnreferencedMediaKeys } from "@/lib/r2-cleanup";
 import { fetchProductImagesInChunks } from "@/lib/db-helpers";
 import { logSystemEvent } from "@/services/logger.service";
 
@@ -182,6 +182,46 @@ export async function getShopById(
   const db = customDb || (await getDb());
   const shopRecord = await db.select().from(shops).where(eq(shops.id, id)).get();
   return shopRecord ? normalizeShopRecord(shopRecord) : null;
+}
+
+export async function promotePendingShopAsset(
+  shopId: string,
+  sellerId: string,
+  assetType: "logos" | "covers",
+  key: string | null | undefined
+): Promise<string | null | undefined> {
+  if (!key) return key;
+
+  const shopPrefix = `shops/${shopId}/${assetType}/`;
+  if (key.startsWith("shops/")) {
+    if (!key.startsWith(shopPrefix)) {
+      throw new Error("Ce fichier appartient à une autre boutique.");
+    }
+    return key;
+  }
+  if (!key.startsWith("pending/")) return key;
+
+  const sellerPrefix = `pending/${sellerId}/${assetType}/`;
+  if (!key.startsWith(sellerPrefix)) {
+    throw new Error("Ce fichier temporaire n’appartient pas à cette boutique.");
+  }
+
+  const fileName = key.slice(sellerPrefix.length);
+  if (!fileName || fileName.includes("/")) {
+    throw new Error("La clé du fichier temporaire est invalide.");
+  }
+
+  const bucket = await getMediaBucket();
+  const source = await bucket.get(key);
+  if (!source) throw new Error("Le fichier temporaire est introuvable. Réimporte-le.");
+
+  const destinationKey = `shops/${shopId}/${assetType}/${fileName}`;
+  await bucket.put(destinationKey, source.body, {
+    httpMetadata: source.httpMetadata,
+    customMetadata: { ...(source.customMetadata ?? {}), shopId },
+  });
+
+  return destinationKey;
 }
 
 export async function getShopByOwner(
@@ -463,7 +503,8 @@ export async function updateShop(
     orphanShopMedia.push(existing.coverUrl);
   }
   if (orphanShopMedia.length > 0) {
-    await deleteR2KeysSafely(orphanShopMedia);
+    const safeToDelete = await filterUnreferencedMediaKeys(db, orphanShopMedia);
+    await deleteR2KeysSafely(safeToDelete);
   }
 
   return normalizeShopRecord(updated);
@@ -618,10 +659,7 @@ export async function hardDeleteShopAndAssets(
   await db.delete(shops).where(eq(shops.id, shopId));
 
   // 3. Nettoyer les fichiers R2 (logo, cover, photos et vidéos de produits)
-  const safeProductMediaKeys = productMediaKeys.length > 0
-    ? await filterUnreferencedProductMediaKeys(db, productMediaKeys)
-    : [];
-  const keysToDelete = [shop.logoUrl, shop.coverUrl, ...safeProductMediaKeys];
+  const keysToDelete = await filterUnreferencedMediaKeys(db, [shop.logoUrl, shop.coverUrl, ...productMediaKeys]);
   if (keysToDelete.some(Boolean)) {
     await deleteR2KeysSafely(keysToDelete);
   }

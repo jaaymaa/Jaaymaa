@@ -19,12 +19,14 @@ const initialState: { error?: string; success?: boolean } = {};
 
 export default function ProductForm({
   product,
+  shopId,
   imageKeys = [],
   photoLimit,
   videoLimit = 0,
   videoKey,
 }: {
   product?: Product;
+  shopId: string;
   imageKeys?: string[];
   photoLimit: number;
   videoLimit?: number;
@@ -74,10 +76,10 @@ export default function ProductForm({
 
       <form action={formAction} className="space-y-6 md:grid md:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] md:items-start md:gap-8 md:space-y-0">
         <div className="space-y-6 md:space-y-5 md:rounded-2xl md:border md:border-[#E2E8F0] md:bg-white md:p-6 md:shadow-sm">
-        <ProductImagesUploader currentKeys={imageKeys} maxImages={photoLimit} onUploadingChange={setIsUploadingImage} onImagesChange={setPreviewImageKeys} />
+        <ProductImagesUploader shopId={shopId} currentKeys={imageKeys} maxImages={photoLimit} onUploadingChange={setIsUploadingImage} onImagesChange={setPreviewImageKeys} />
         {videoLimit >= 1 && (
           <div className="mt-5 md:border-t md:border-[#F1F5F9] md:pt-5">
-            <ProductVideoUploader currentKey={videoKey} onUploadingChange={setIsUploadingVideo} />
+            <ProductVideoUploader shopId={shopId} currentKey={videoKey} onUploadingChange={setIsUploadingVideo} />
           </div>
         )}
         <section className="hidden overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-sm md:block" aria-label="Aperçu du produit">

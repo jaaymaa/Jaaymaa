@@ -142,7 +142,7 @@ export default function ConnexionForm({ sessionNotice = false }: { sessionNotice
   return (
     <div className="min-h-screen w-full relative overflow-hidden flex flex-col justify-between bg-[#C8265A] selection:bg-[#FFC83D] selection:text-[#0F1E3D]">
       {/* ─── CONTENU PRINCIPAL PLEIN ÉCRAN ─── */}
-      <div className="relative z-10 flex-1 flex flex-col w-full max-w-[1280px] mx-auto px-5 pt-6 pb-8 sm:px-10 md:px-14 lg:px-16">
+    <div className="relative z-10 flex-1 flex flex-col w-full max-w-[1280px] mx-auto px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-8 sm:px-10 md:px-14 lg:px-16">
         {/* Header Logo + Retour */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">

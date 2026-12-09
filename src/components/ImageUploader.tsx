@@ -12,6 +12,7 @@ interface ImageUploaderProps {
   currentKey?: string | null;
   inputName: string;
   folder: string;
+  shopId?: string;
   label?: string;
   aspectRatio?: "square" | "wide";
   variant?: "card" | "avatar";
@@ -25,6 +26,7 @@ export default function ImageUploader({
   currentKey,
   inputName,
   folder,
+  shopId,
   label = "Photo",
   aspectRatio = "square",
   variant = "card",
@@ -74,7 +76,7 @@ export default function ImageUploader({
     onUploadingChange?.(true);
 
     try {
-      const result = await uploadImageFile(file, folder);
+      const result = await uploadImageFile(file, folder, shopId);
 
       if (result.error || !result.key) {
         setError(result.error || "Erreur lors de l'upload.");
