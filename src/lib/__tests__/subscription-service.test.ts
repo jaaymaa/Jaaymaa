@@ -2,8 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import {
   getSubscriptionPrices,
   confirmSubscriptionPayment,
-  parseUnitechPayTransactionResponse,
-  parseUnitechPayWebhookEvent,
+  parsePay221WebhookEvent,
   rejectSubscriptionPayment,
 } from "@/services/subscription.service";
 
@@ -78,55 +77,35 @@ describe("Subscription Service — Payment Actions", () => {
   });
 });
 
-describe("Subscription Service — UnitechPay webhook formats", () => {
-  it("accepts the current dashboard payment_success example", () => {
-    const event = parseUnitechPayWebhookEvent({
-      event: "payment_success",
-      reference: "TXN_123456",
-      amount: 5000,
-      net_amount: 4925,
-      status: "completed",
-      timestamp: 1796625086,
+describe("Subscription Service — 221 Pay webhook formats", () => {
+  it("accepts a signed payment event payload", () => {
+    const event = parsePay221WebhookEvent({
+      id: "evt_6a1f0b52-8e3c-4d7a-9f21-0c4e5b7d8a13",
+      type: "payment.succeeded",
+      created_at: "2026-10-07T10:00:03Z",
+      livemode: false,
+      object_type: "payment",
+      object_id: "8d1f0c6e-3b7a-4c55-9a51-2f0e5c1d7a90",
     });
 
     expect(event).toMatchObject({
-      event: "payment_completed",
-      rawEvent: "payment_success",
-      reference: "TXN_123456",
-      amount: 5000,
-      status: "completed",
-      signedAt: 1796625086,
+      id: "evt_6a1f0b52-8e3c-4d7a-9f21-0c4e5b7d8a13",
+      type: "payment.succeeded",
+      livemode: false,
+      object_type: "payment",
+      object_id: "8d1f0c6e-3b7a-4c55-9a51-2f0e5c1d7a90",
     });
-    expect(event?.signature).toBeUndefined();
   });
 
-  it("continues to accept signed payment_completed events", () => {
-    const event = parseUnitechPayWebhookEvent({
-      event: "payment_completed",
-      reference: "wave_123456",
-      amount: "5000",
-      status: "paid",
-      signed_at: 1796625086,
-      signature: "a".repeat(64),
+  it("accepts the webhook dashboard test ping", () => {
+    const event = parsePay221WebhookEvent({
+      id: "evt_test_ping",
+      type: "test.ping",
+      created_at: "2026-10-07T10:00:00Z",
+      livemode: false,
+      data: {},
     });
 
-    expect(event?.event).toBe("payment_completed");
-    expect(event?.rawEvent).toBe("payment_completed");
-  });
-
-  it("reads a gross transaction amount without confusing it with net_amount", () => {
-    expect(parseUnitechPayTransactionResponse({
-      success: true,
-      data: {
-        reference: "TXN_123456",
-        amount: 5000,
-        net_amount: 4925,
-        status: "completed",
-      },
-    })).toEqual({
-      reference: "TXN_123456",
-      amount: 5000,
-      status: "paid",
-    });
+    expect(event?.type).toBe("test.ping");
   });
 });

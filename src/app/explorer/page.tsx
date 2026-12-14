@@ -1,54 +1,23 @@
-import { getPublicFeatures } from "@/services/admin.service";
-import { exploreProducts } from "@/services/product.service";
-import { exploreShops } from "@/services/shop.service";
-import { getCurrentSellerId } from "@/lib/auth";
-import { EXPLORE_PRODUCTS_PER_PAGE, EXPLORE_SHOPS_PER_PAGE } from "@/lib/explore-constants";
-import { redirect } from "next/navigation";
-import ExplorerFeed from "./ExplorerFeed";
+import { permanentRedirect } from "next/navigation";
 
-export const metadata = {
-  title: "Explorer les produits sénégalais | Jaaymaa",
-  description: "Découvrez des produits vendus par des commerçants et créateurs sénégalais.",
-};
+type LegacySearchParams = Record<string, string | string[] | undefined>;
 
-// Cache les résultats 30s côté Next.js
-export const revalidate = 30;
-
-export default async function ExplorerPage({
+export default async function LegacyExplorerPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; cat?: string; page?: string; view?: string }>;
+  searchParams: Promise<LegacySearchParams>;
 }) {
-  const explorerEnabled = await getPublicFeatures()
-    .then(({ explorerEnabled }) => explorerEnabled)
-    .catch(() => true);
-  if (!explorerEnabled) redirect("/");
-
   const params = await searchParams;
-  const query = params.q?.trim() || "";
-  const selectedCategory = params.cat && params.cat !== "Tous" ? params.cat : "";
-  const currentPage = Math.max(1, parseInt(params.page || "1", 10) || 1);
-  const initialView = params.view === "shops" ? "shops" : "products";
-  const [sellerId, productResults, shopResults] = await Promise.all([
-    getCurrentSellerId(),
-    initialView === "products"
-      ? exploreProducts({ q: query, category: selectedCategory, page: currentPage, limit: EXPLORE_PRODUCTS_PER_PAGE })
-      : Promise.resolve({ items: [], hasNextPage: false }),
-    initialView === "shops"
-      ? exploreShops({ q: query, category: selectedCategory, page: currentPage, limit: EXPLORE_SHOPS_PER_PAGE })
-      : Promise.resolve({ items: [], hasNextPage: false }),
-  ]);
+  const query = new URLSearchParams();
 
-  return (
-    <ExplorerFeed
-      initialProducts={productResults.items}
-      initialCategory={selectedCategory || "Tous"}
-      initialQuery={query}
-      initialPage={currentPage}
-      initialHasNextPage={initialView === "products" ? productResults.hasNextPage : shopResults.hasNextPage}
-      initialShops={shopResults.items}
-      initialView={initialView}
-      isSellerLoggedIn={Boolean(sellerId)}
-    />
-  );
+  for (const [key, value] of Object.entries(params)) {
+    if (Array.isArray(value)) {
+      value.forEach((item) => query.append(key, item));
+    } else if (typeof value === "string") {
+      query.set(key, value);
+    }
+  }
+
+  const suffix = query.size > 0 ? `?${query.toString()}` : "";
+  permanentRedirect(`/market${suffix}`);
 }

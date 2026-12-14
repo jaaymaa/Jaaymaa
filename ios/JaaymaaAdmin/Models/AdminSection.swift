@@ -42,7 +42,7 @@ enum AdminSection: String, CaseIterable, Identifiable, Hashable {
         case .shops: return "Boutiques"
         case .subscriptions: return "Abonnements"
         case .accounts: return "Comptes vendeurs"
-        case .products: return "Modération Explorer"
+        case .products: return "Modération Market"
         case .payments: return "Paiements d’abonnements"
         case .analytics: return "Analytics"
         case .notifications: return "Notifications"

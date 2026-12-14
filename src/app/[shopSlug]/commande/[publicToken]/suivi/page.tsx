@@ -5,6 +5,7 @@ import { OrderStatus, buildOrderTimeline } from "@/lib/orders";
 import { getRequestOrigin } from "@/lib/site-url";
 import { getImageUrl } from "@/lib/images";
 import { getSocialImageUrl } from "@/lib/social-metadata";
+import { getShopPublicUrl, getShopRouteBase } from "@/lib/shop-domain-server";
 import { getOrderByPublicToken } from "@/services/order.service";
 import { getShopBySlug } from "@/services/shop.service";
 import { getEffectivePlan, isPaidPlan } from "@/lib/plans";
@@ -28,10 +29,7 @@ export async function generateMetadata({
   }
 
   const origin = await getRequestOrigin();
-  const url = new URL(
-    `/${encodeURIComponent(shopSlug)}/commande/${encodeURIComponent(publicToken)}/suivi`,
-    origin
-  ).toString();
+  const url = getShopPublicUrl(shop, origin, `/commande/${encodeURIComponent(publicToken)}/suivi`);
   const title = `Suivi en direct #${order.reference || order.number || ""} chez ${shop.name} | Jaaymaa`;
   const description = `Consulte l’avancement en direct de ta commande chez ${shop.name} sur Jaaymaa.`;
   const image = getSocialImageUrl(
@@ -72,11 +70,12 @@ export default async function OrderTrackingLivePage({
   if (!shop || shop.slug.toLowerCase() !== shopSlug.toLowerCase()) notFound();
 
   const hasMarketingTools = isPaidPlan(getEffectivePlan(shop.plan, shop.planExpiresAt));
+  const shopRouteBase = await getShopRouteBase(shop.slug, shop.plan, shop.planExpiresAt);
   const orderReference = order.reference || order.number || "";
   const currentStatus = (order.status?.toLowerCase() || "new") as OrderStatus;
   const events = buildOrderTimeline(order);
   const origin = await getRequestOrigin();
-  const trackingLink = `${origin}/${shopSlug}/commande/${publicToken}/suivi`;
+  const trackingLink = getShopPublicUrl(shop, origin, `/commande/${encodeURIComponent(publicToken)}/suivi`);
   const items = order.items ?? [];
 
   return (
@@ -114,7 +113,8 @@ export default async function OrderTrackingLivePage({
             shopName={shop.name}
             customerAddress={order.customerAddress}
             customerArea={order.deliveryZone || shop.area}
-            backHref={`/${shopSlug}/commande/${publicToken}`}
+            backHref={`${shopRouteBase}/commande/${publicToken}`}
+            shopRouteBase={shopRouteBase}
           />
         </header>
 
@@ -124,6 +124,7 @@ export default async function OrderTrackingLivePage({
             order={order}
             shop={shop}
             shopSlug={shopSlug}
+            shopRouteBase={shopRouteBase}
             orderReference={orderReference}
             currentStatus={currentStatus}
             events={events}

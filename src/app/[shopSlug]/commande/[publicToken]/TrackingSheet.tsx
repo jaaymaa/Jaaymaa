@@ -5,25 +5,19 @@ import Link from "next/link";
 import { ChevronDown, ChevronUp, ArrowUpRight } from "lucide-react";
 import { formatFcfa } from "@/lib/money";
 import { waLink } from "@/lib/whatsapp";
-import type { OrderStatus, TimelineEvent } from "@/lib/orders";
+import { getOrderTrackingStepIndex, ORDER_TRACKING_STEPS, type OrderStatus, type TimelineEvent } from "@/lib/orders";
 import type { Order, Shop } from "@/types/schema";
 
 interface TrackingSheetProps {
   order: Order;
   shop: Shop;
   shopSlug: string;
+  shopRouteBase?: string;
   orderReference: string;
   currentStatus: OrderStatus;
   events?: TimelineEvent[];
   trackingLink: string;
 }
-
-const STEPPERS = [
-  { key: "new", label: "Reçue" },
-  { key: "preparing", label: "Préparée" },
-  { key: "out_for_delivery", label: "En route" },
-  { key: "delivered", label: "Livrée" },
-] as const;
 
 /* ─── Ticket en dents de scie pour le récapitulatif dépliable ─── */
 function ReceiptTicket({ children }: { children: React.ReactNode }) {
@@ -68,6 +62,7 @@ export default function TrackingSheet({
   order,
   shop,
   shopSlug,
+  shopRouteBase = `/${shopSlug}`,
   orderReference,
   currentStatus,
   trackingLink,
@@ -84,25 +79,7 @@ export default function TrackingSheet({
   const whatsappUrl = contactPhone ? waLink(contactPhone, whatsappMessage) : "";
   const phoneCallUrl = contactPhone ? `tel:${contactPhone.replace(/\s+/g, "")}` : "";
 
-  // Déterminer l'index actif du stepper (0: Reçue, 1: Préparée, 2: En route, 3: Livrée)
-  const getStepIndex = (status: OrderStatus): number => {
-    switch (status) {
-      case "new":
-        return 0;
-      case "preparing":
-        return 1;
-      case "out_for_delivery":
-        return 2;
-      case "delivered":
-        return 3;
-      case "cancelled":
-        return -1;
-      default:
-        return 0;
-    }
-  };
-
-  const activeIndex = getStepIndex(currentStatus);
+  const activeIndex = getOrderTrackingStepIndex(currentStatus);
 
   // Configuration exacte de l'Écran 07 (Arrivée estimée / Badge)
   let etaTitle = "Arrivée estimée";
@@ -192,7 +169,7 @@ export default function TrackingSheet({
       {/* ─── Stepper 4 étapes (x=24..304 y=512 w=64 h=8 rx=4) ─── */}
       <div className="mb-6">
         <div className="grid grid-cols-4 gap-2">
-          {STEPPERS.map((step, idx) => {
+          {ORDER_TRACKING_STEPS.map((step, idx) => {
             const isCompletedOrActive = activeIndex >= idx;
             return (
               <div key={step.key} className="flex flex-col items-center">
@@ -390,7 +367,7 @@ export default function TrackingSheet({
       {/* ─── Lien retour boutique ─── */}
       <div className="text-center mt-4">
         <Link
-          href={`/${shopSlug}`}
+          href={shopRouteBase || "/"}
           prefetch={true}
           className="text-xs font-semibold text-[#5B6785] hover:text-[#0F1E3D] transition-colors"
         >

@@ -405,7 +405,7 @@ CREATE TABLE shop_visits (
 | Route | Description |
 |---|---|
 | `/` | Page d'accueil |
-| `/explorer` | Catalogue produits/boutiques |
+| `/market` | Catalogue produits/boutiques |
 | `/[shopSlug]` | Vitrine boutique publique |
 | `/[shopSlug]/checkout` | Passage de commande (sans compte) |
 | `/[shopSlug]/commande/[publicToken]` | Suivi de commande acheteur |
@@ -452,7 +452,7 @@ CREATE TABLE shop_visits (
 - **Redirect authentifié** : `/connexion` et `/inscription` → redirige `/espace` si cookie présent
 - **Mode maintenance** : fetch backend `/admin/public-features` (cache 3s) → rewrite vers `/maintenance` (503)
 - **En-têtes sécurité** : `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `HSTS` (prod)
-- **Cache edge** : `/explorer` et `/{shopSlug}` → `Cloudflare-CDN-Cache-Control: public, max-age=15, stale-while-revalidate=30`
+- **Cache edge** : `/market` et `/{shopSlug}` → `Cloudflare-CDN-Cache-Control: public, max-age=15, stale-while-revalidate=30`
 
 > ⚠️ Le middleware NE VALIDE PAS le JWT — il vérifie uniquement la présence du cookie.
 > La validation réelle se fait côté serveur via `getCurrentSellerContext()` → `api.getMe()`.

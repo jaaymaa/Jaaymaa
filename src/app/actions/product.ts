@@ -87,7 +87,7 @@ export async function createProduct(
     updateTag("products");
     revalidatePath("/espace", "layout");
     revalidatePath("/espace/produits");
-    revalidatePath("/explorer");
+    revalidatePath("/market");
     revalidatePath(`/${shop.slug}`);
     return { success: true };
   } catch (error) {
@@ -173,7 +173,7 @@ export async function updateProduct(
     updateTag("products");
     revalidatePath("/espace", "layout");
     revalidatePath("/espace/produits");
-    revalidatePath("/explorer");
+    revalidatePath("/market");
     revalidatePath(`/${shop.slug}`);
     return { success: true };
   } catch (error) {
@@ -202,7 +202,7 @@ export async function deleteProduct(id: string) {
     updateTag("products");
     revalidatePath("/espace", "layout");
     revalidatePath("/espace/produits");
-    revalidatePath("/explorer");
+    revalidatePath("/market");
     if (shop?.slug) revalidatePath(`/${shop.slug}`);
     return { success: true };
   } catch (error) {
@@ -232,7 +232,7 @@ export async function setProductActiveState(
     updateTag("products");
     revalidatePath("/espace", "layout");
     revalidatePath("/espace/produits");
-    revalidatePath("/explorer");
+    revalidatePath("/market");
     revalidatePath(`/${shop.slug}`);
     return { success: true };
   } catch (error) {

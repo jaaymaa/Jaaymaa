@@ -32,11 +32,11 @@ export default function ExplorerVisibilityControl({ initialEnabled }: { initialE
           {enabled ? <Eye size={18} /> : <EyeOff size={18} />}
         </span>
         <div>
-          <h2 className="font-bricolage text-lg font-black">Explorer les boutiques</h2>
+          <h2 className="font-bricolage text-lg font-black">Market</h2>
           <p className="mt-1 max-w-2xl text-xs leading-5 text-muted">
             {enabled
-              ? "Explorer est visible sur l’accueil et accessible aux visiteurs."
-              : "Explorer est masqué sur l’accueil. Son adresse redirige les visiteurs vers l’accueil."}
+              ? "Le Market est visible sur l’accueil et accessible aux visiteurs."
+              : "Le Market est masqué sur l’accueil. Son adresse redirige les visiteurs vers l’accueil."}
           </p>
           {error && <p role="alert" className="mt-2 text-xs font-bold text-hibiscus">{error}</p>}
         </div>
@@ -50,7 +50,7 @@ export default function ExplorerVisibilityControl({ initialEnabled }: { initialE
           type="button"
           role="switch"
           aria-checked={enabled}
-          aria-label={enabled ? "Masquer Explorer" : "Activer Explorer"}
+          aria-label={enabled ? "Masquer le Market" : "Activer le Market"}
           onClick={toggleExplorer}
           disabled={isPending}
           className={`relative flex h-8 w-14 shrink-0 items-center rounded-full border-2 border-ink p-1 transition-colors disabled:cursor-wait disabled:opacity-70 ${enabled ? "bg-baobab" : "bg-[#B8C0CF]"}`}

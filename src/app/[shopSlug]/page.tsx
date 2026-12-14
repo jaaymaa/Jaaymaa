@@ -15,6 +15,7 @@ import { DEFAULT_SHOP_THEME, hexToRgba, isValidShopThemeColor } from "@/lib/shop
 import { getEffectivePlan, isPaidPlan } from "@/lib/plans";
 import { getRequestOrigin } from "@/lib/site-url";
 import { getSocialImageUrl } from "@/lib/social-metadata";
+import { getPlatformOrigin, getShopPublicUrl, getShopRouteBase, isCurrentShopSubdomain } from "@/lib/shop-domain-server";
 import ShopVerificationBadge from "@/components/ShopVerificationBadge";
 import { Clock, MapPin, MessageCircle, ShoppingBag, Truck } from "lucide-react";
 
@@ -32,7 +33,7 @@ export async function generateMetadata({ params }: { params: Promise<{ shopSlug:
   }
 
   const origin = await getRequestOrigin();
-  const url = new URL(`/${encodeURIComponent(shop.slug)}`, origin).toString();
+  const url = getShopPublicUrl(shop, origin);
   const title = `${shop.name} | Jaaymaa`;
   const description = (shop.tagline || shop.description || `Découvre la boutique ${shop.name} sur Jaaymaa.`)
     .replace(/\s+/g, " ")
@@ -80,6 +81,7 @@ export default async function ShopPage({ params, searchParams }: {
   const shop = await getShopBySlug(shopSlug);
   if (!shop || !shop.isPublished) notFound();
   const effectivePlan = getEffectivePlan(shop.plan, shop.planExpiresAt);
+  const shopRouteBase = await getShopRouteBase(shop.slug, effectivePlan, shop.planExpiresAt);
   const hasMarketingTools = isPaidPlan(effectivePlan);
   const themeColor = isValidShopThemeColor(shop.themeColor)
     ? shop.themeColor
@@ -103,7 +105,10 @@ export default async function ShopPage({ params, searchParams }: {
   const deliveryFeeBadgeText = lowestFee === 0 ? "Gratuite" : `Dès ${formatFcfa(lowestFee)}`;
 
   const origin = await getRequestOrigin();
-  const shopPublicUrl = new URL(`/${encodeURIComponent(shop.slug)}`, origin).toString();
+  const shopBackHref = await isCurrentShopSubdomain(shop.slug)
+    ? new URL("/market", getPlatformOrigin(origin)).toString()
+    : "/market";
+  const shopPublicUrl = getShopPublicUrl(shop, origin);
   const logoImageUrl = getImageUrl(shop.logoKey ?? shop.logoUrl);
   const storeJsonLd = {
     "@context": "https://schema.org",
@@ -172,7 +177,7 @@ export default async function ShopPage({ params, searchParams }: {
 
       {/* ─── BANNIÈRE COUVERTURE MODERNE (MOBILE & DESKTOP) ─── */}
       <div
-        className="relative h-[calc(156px+env(safe-area-inset-top))] w-full overflow-hidden md:h-[calc(208px+env(safe-area-inset-top))]"
+        className="relative h-[calc(156px+env(safe-area-inset-top))] w-full overflow-hidden md:h-[calc(260px+env(safe-area-inset-top))]"
         style={{
           background: `linear-gradient(135deg, rgba(15,30,61,0.88) 0%, ${hexToRgba(themeColor, 0.85)} 65%, ${hexToRgba(themeColor, 0.72)} 100%)`,
         }}
@@ -208,7 +213,7 @@ export default async function ShopPage({ params, searchParams }: {
         )}
 
         <div className="relative z-10 mx-auto flex max-w-xl items-center justify-between px-4 pt-[calc(0.85rem+env(safe-area-inset-top))] md:max-w-[1280px] md:px-12 md:pt-[calc(1.5rem+env(safe-area-inset-top))]">
-          <ShopBackButton returnToSeller={from === "seller"} />
+          <ShopBackButton returnToSeller={from === "seller"} fallbackHref={shopBackHref} />
           {whatsappHref && (
             <a
               href={whatsappHref}
@@ -343,6 +348,7 @@ export default async function ShopPage({ params, searchParams }: {
             products={productsWithImages}
             shopId={shop.id}
             shopSlug={shop.slug}
+            shopRouteBase={shopRouteBase}
             shopName={shop.name}
             shopInitials={shopInitials}
             shopLogoUrl={logoImageUrl ?? null}
@@ -356,7 +362,7 @@ export default async function ShopPage({ params, searchParams }: {
       </div>
 
       {/* ─── Barre panier flottante (mobile uniquement) ─── */}
-      <CartButton shopId={shop.id} shopSlug={shop.slug} themeColor={themeColor} />
+      <CartButton shopId={shop.id} shopRouteBase={shopRouteBase} themeColor={themeColor} />
     </div>
   );
 }

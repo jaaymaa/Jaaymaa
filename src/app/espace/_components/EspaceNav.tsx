@@ -172,25 +172,25 @@ export default function EspaceNav() {
         </div>
       </aside>
 
-      <header className="sticky top-0 z-40 w-full bg-[#F0EDE8] px-4 pb-1 pt-[calc(0.5rem+env(safe-area-inset-top))] text-ink md:hidden">
-        <div className="flex items-center justify-between py-1">
+      <header className="fixed inset-x-0 top-0 z-40 h-[calc(3.5rem+env(safe-area-inset-top))] w-full border-b border-white/10 bg-[#141F42] px-4 pb-1 pt-[calc(0.5rem+env(safe-area-inset-top))] text-white shadow-[0_4px_18px_rgba(4,12,33,0.16)] md:hidden">
+        <div className="flex h-11 w-full items-center justify-between">
           <Link
             href="/"
             prefetch={true}
             aria-label="Accueil du site Jaaymaa"
             className="flex min-w-0 items-center gap-2.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8265A]"
           >
-            <LogoMark size={29} plain />
+            <LogoMark size={36} plain />
             <span className="min-w-0">
-              <span className="block truncate font-bricolage text-sm font-black leading-tight">Jaaymaa</span>
-              <span className="block truncate text-[10px] font-semibold text-[#65708A]">Espace vendeur</span>
+              <span className="block truncate font-bricolage text-sm font-black leading-tight text-white">Jaaymaa</span>
+              <span className="block truncate text-[10px] font-semibold text-[#94A3B8]">Espace vendeur</span>
             </span>
           </Link>
           <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => setShowLogoutModal(true)}
-              className="rounded-full border border-[#0F1E3D]/10 bg-white px-2.5 py-1.5 text-[10px] font-black text-[#3F4B69] transition-colors hover:bg-[#F6C3D2]"
+              className="rounded-full border border-white/10 bg-white/[0.1] px-3 py-2 text-[11px] font-black text-white transition-colors hover:bg-[#C8265A]/30"
             >
               Quitter
             </button>
@@ -199,7 +199,7 @@ export default function EspaceNav() {
               prefetch={true}
               aria-label="Paramètres du compte"
               title="Paramètres"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#0F1E3D]/10 bg-white transition-colors hover:bg-[#FFD766] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8265A]"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.1] text-white transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8265A]"
             >
               <Settings size={17} strokeWidth={2.4} aria-hidden="true" />
             </Link>
@@ -260,9 +260,9 @@ export default function EspaceNav() {
       <nav
         aria-label="Navigation espace vendeur"
         className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 pt-2 md:hidden"
-        style={{ paddingBottom: "max(0.65rem, calc(env(safe-area-inset-bottom) - 1rem))" }}
+        style={{ paddingBottom: "max(0.5rem, calc(env(safe-area-inset-bottom) - 1rem))" }}
       >
-        <div className="pointer-events-auto relative mx-auto grid min-h-[72px] w-full max-w-md grid-cols-5 items-center gap-1 rounded-[30px] border border-white/55 bg-[#FFFBF2]/85 p-1.5 text-ink shadow-[0_10px_30px_rgba(7,19,46,0.24),inset_0_1px_0_rgba(255,255,255,0.8)] backdrop-blur-2xl">
+        <div className="pointer-events-auto relative mx-auto grid min-h-[64px] w-full max-w-md grid-cols-5 items-center gap-0.5 rounded-[28px] border border-white/65 bg-[#F0EDE8]/90 p-1 text-ink shadow-[0_8px_26px_rgba(7,19,46,0.24),inset_0_1px_0_rgba(255,255,255,0.85)] backdrop-blur-2xl">
           {NAV.map((item) => {
             const active = isItemActive(item.href);
             return (
@@ -272,16 +272,16 @@ export default function EspaceNav() {
                 prefetch={true}
                 aria-label={item.name}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-w-0 min-h-[58px] flex-col items-center justify-center gap-0.5 rounded-[22px] px-1 py-1.5 transition-[background-color,color,transform] duration-200 active:scale-[0.96] ${
+                className={`flex min-w-0 min-h-[54px] flex-col items-center justify-center gap-0.5 rounded-[22px] px-1 py-1 transition-[background-color,color,transform] duration-200 active:scale-[0.96] ${
                   active
                     ? "bg-sun text-ink shadow-[0_3px_8px_rgba(15,30,61,0.12)]"
                     : "text-[#65708A] hover:bg-white/70 hover:text-ink"
                 }`}
               >
-                <span className="flex h-[22px] w-[22px] items-center justify-center [&>svg]:!h-[22px] [&>svg]:!w-[22px]">
+                <span className="flex h-5 w-5 items-center justify-center [&>svg]:!h-5 [&>svg]:!w-5">
                   {item.icon}
                 </span>
-                <span className={`max-w-full truncate font-bricolage text-[9px] leading-none whitespace-nowrap ${active ? "font-black" : "font-semibold"}`}>
+                <span className={`max-w-full truncate font-bricolage text-[10px] leading-none whitespace-nowrap ${active ? "font-black" : "font-semibold"}`}>
                   {item.mobileName}
                 </span>
               </Link>

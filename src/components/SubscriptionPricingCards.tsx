@@ -151,9 +151,11 @@ function PlanCard({
 export function SubscriptionPricingCards({
   pricing,
   layout = "desktop",
+  shopSubdomainsEnabled = false,
 }: {
   pricing: SubscriptionPricing | null;
   layout?: "mobile" | "desktop";
+  shopSubdomainsEnabled?: boolean;
 }) {
   const currentPricing = pricing ?? fallbackPricing;
   const [selectedMonths, setSelectedMonths] = useState<SubscriptionDurationMonths>(1);
@@ -168,8 +170,9 @@ export function SubscriptionPricingCards({
         { label: "Jusqu’à 10 produits en ligne", included: true },
         { label: "1 photo par produit", included: true },
         { label: "Badge vérifié Jaaymaa", included: false },
-        { label: "Mise en avant Explorer", included: false },
+        { label: "Mise en avant dans le Market", included: false },
         { label: "Pixels Meta/TikTok et catalogue XML", included: false },
+        { label: "Lien public jaaymaa.com/nom-de-boutique", included: true },
       ],
     },
     {
@@ -182,8 +185,9 @@ export function SubscriptionPricingCards({
         { label: "Jusqu’à 75 produits en ligne", included: true },
         { label: "Jusqu’à 3 photos par produit", included: true },
         { label: "Badge vérifié Jaaymaa", included: true },
-        { label: "Mise en avant Explorer", included: false },
+        { label: "Mise en avant dans le Market", included: false },
         { label: "Pixels Meta/TikTok et catalogue XML", included: true },
+        { label: "Lien public jaaymaa.com/nom-de-boutique", included: true },
       ],
     },
     {
@@ -195,11 +199,14 @@ export function SubscriptionPricingCards({
         { label: "Jusqu’à 150 produits en ligne", included: true },
         { label: "Jusqu’à 5 photos par produit + 1 vidéo", included: true },
         { label: "Badge vérifié Jaaymaa Pro+", included: true },
-        { label: "Boutique et produits mis en avant dans Explorer", included: true },
+        { label: "Boutique et produits mis en avant dans le Market", included: true },
         { label: "Pixels Meta/TikTok et catalogue XML", included: true },
+        ...(shopSubdomainsEnabled
+          ? [{ label: "Sous-domaine personnalisé : nom-de-boutique.jaaymaa.com", included: true as const }]
+          : []),
       ],
     },
-  ], [currentPricing]);
+  ], [currentPricing, shopSubdomainsEnabled]);
 
   const durationOptions = useMemo(() => {
     const options: { months: SubscriptionDurationMonths; discount: number }[] = [
@@ -249,6 +256,11 @@ export function SubscriptionPricingCards({
       <p className="mt-2 text-center text-[10px] font-medium text-[#C3CCE6] sm:text-xs">
         Paiement en une fois · les offres dépendent du plan choisi
       </p>
+      {shopSubdomainsEnabled && (
+        <p className="mx-auto mt-3 max-w-3xl text-center text-[11px] font-medium leading-5 text-[#C3CCE6] sm:text-xs">
+          Les boutiques Pro+ disposent de leur sous-domaine personnalisé. Les boutiques Gratuit et Pro gardent leur lien public.
+        </p>
+      )}
 
       {layout === "mobile" ? (
         <div className="-mx-5 mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-3 scrollbar-none">

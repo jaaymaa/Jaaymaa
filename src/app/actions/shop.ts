@@ -150,7 +150,7 @@ export async function upsertShop(
     updateTag("shops");
     revalidatePath("/espace", "layout");
     revalidatePath("/espace/boutique");
-    revalidatePath("/explorer");
+    revalidatePath("/market");
     revalidatePath(`/${slug}`);
     return { success: true };
   } catch (error) {
@@ -170,7 +170,7 @@ export async function requestShopDeletion(): Promise<{ error?: string; success?:
     updateTag("shops");
     revalidatePath("/espace", "layout");
     revalidatePath("/espace/boutique");
-    revalidatePath("/explorer");
+    revalidatePath("/market");
     revalidatePath(`/${updated.slug}`);
     return { success: true };
   } catch (error) {
@@ -189,7 +189,7 @@ export async function cancelShopDeletion(): Promise<{ error?: string; success?: 
     updateTag("shops");
     revalidatePath("/espace", "layout");
     revalidatePath("/espace/boutique");
-    revalidatePath("/explorer");
+    revalidatePath("/market");
     revalidatePath(`/${updated.slug}`);
     return { success: true };
   } catch (error) {

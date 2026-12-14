@@ -11,13 +11,15 @@ import JaaymaAnimatedLogo from "@/components/JaaymaAnimatedLogo";
 import { getImageUrl } from "@/lib/images";
 import ProductImageFrame, { WAX_PATTERNS } from "@/components/ProductImageFrame";
 import PriceDisplay from "@/components/PriceDisplay";
+import ShopProductCard from "@/components/ShopProductCard";
 import ShopVerificationBadge from "@/components/ShopVerificationBadge";
 import type { Product, Shop } from "@/types/schema";
 import { getEffectivePlan } from "@/lib/plans";
 import { formatFcfa } from "@/lib/money";
 import { EXPLORE_PRODUCTS_PER_PAGE } from "@/lib/explore-constants";
+import { getShopDomainHref } from "@/lib/shop-domain";
 
-export interface ExploreItem {
+export interface MarketItem {
   product: Product;
   shop: Shop;
   imageUrl: string | null;
@@ -25,11 +27,11 @@ export interface ExploreItem {
 
 const CATEGORIES = ["Tous", "Mode", "Beauté", "Alimentation", "Maison", "High-Tech", "Artisanat"];
 
-function getExplorerProductHref(item: Pick<ExploreItem, "product" | "shop">) {
-  return `/${encodeURIComponent(item.shop.slug)}/produit/${encodeURIComponent(item.product.id)}`;
+function getMarketProductHref(item: Pick<MarketItem, "product" | "shop">, shopSubdomainsEnabled: boolean) {
+  return getShopDomainHref(item.shop, `/produit/${encodeURIComponent(item.product.id)}`, shopSubdomainsEnabled);
 }
 
-export default function ExplorerFeed({
+export default function MarketFeed({
   initialProducts,
   initialCategory,
   initialQuery,
@@ -38,8 +40,9 @@ export default function ExplorerFeed({
   initialShops,
   initialView,
   isSellerLoggedIn,
+  shopSubdomainsEnabled,
 }: {
-  initialProducts: ExploreItem[];
+  initialProducts: MarketItem[];
   initialCategory: string;
   initialQuery: string;
   initialPage: number;
@@ -47,12 +50,13 @@ export default function ExplorerFeed({
   initialShops: Shop[];
   initialView: "products" | "shops";
   isSellerLoggedIn: boolean;
+  shopSubdomainsEnabled: boolean;
 }) {
   const router = useRouter();
   const [selectedCat, setSelectedCat] = useState(initialCategory || "Tous");
   const [query, setQuery] = useState(initialQuery || "");
   const [view, setView] = useState<"products" | "shops">(initialView);
-  const [products, setProducts] = useState<ExploreItem[]>(initialProducts);
+  const [products, setProducts] = useState<MarketItem[]>(initialProducts);
   const [shops, setShops] = useState<Shop[]>(initialShops);
   const [page, setPage] = useState(initialPage);
   const [hasNextPage, setHasNextPage] = useState(initialHasNextPage);
@@ -74,7 +78,7 @@ export default function ExplorerFeed({
   const spotlightProduct = view === "products" ? products[0] : undefined;
   const accountHref = isSellerLoggedIn ? "/espace" : "/connexion";
 
-  const cacheRef = useRef<Map<string, { products: ExploreItem[]; shops: Shop[]; hasNextPage: boolean }>>(new Map());
+  const cacheRef = useRef<Map<string, { products: MarketItem[]; shops: Shop[]; hasNextPage: boolean }>>(new Map());
   const abortControllerRef = useRef<AbortController | null>(null);
   const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -118,7 +122,7 @@ export default function ExplorerFeed({
     if (next.page > 1) urlParams.set("page", String(next.page));
     if (next.view === "shops") urlParams.set("view", "shops");
     const serializedParams = urlParams.toString();
-    window.history.replaceState(null, "", `/explorer${serializedParams ? `?${serializedParams}` : ""}`);
+    window.history.replaceState(null, "", `/market${serializedParams ? `?${serializedParams}` : ""}`);
 
     abortControllerRef.current?.abort();
     abortControllerRef.current = null;
@@ -144,7 +148,7 @@ export default function ExplorerFeed({
       const res = await fetch(`${endpoint}?${fetchParams.toString()}`, { signal: controller.signal });
       if (!res.ok) throw new Error("La recherche n'a pas pu aboutir.");
       const data = (await res.json()) as { items?: any[]; hasNextPage?: boolean };
-      const nextProducts: ExploreItem[] = next.view === "products" ? data.items || [] : [];
+      const nextProducts: MarketItem[] = next.view === "products" ? data.items || [] : [];
       const nextShops: Shop[] = next.view === "shops" ? data.items || [] : [];
       const nextHasPage = Boolean(data.hasNextPage);
       cacheRef.current.set(cacheKey, { products: nextProducts, shops: nextShops, hasNextPage: nextHasPage });
@@ -174,21 +178,25 @@ export default function ExplorerFeed({
   const handlePageChange = (targetPage: number) =>
     loadResults({ view, category: selectedCat, query, page: targetPage });
 
-  const prefetchProduct = (item: ExploreItem) => {
-    void router.prefetch(getExplorerProductHref(item));
+  const prefetchLocalRoute = (href: string) => {
+    if (href.startsWith("/")) void router.prefetch(href);
+  };
+
+  const prefetchProduct = (item: MarketItem) => {
+    prefetchLocalRoute(getMarketProductHref(item, shopSubdomainsEnabled));
   };
 
   return (
     <div className="min-h-screen bg-[#FFC83D] pb-12 md:pb-16">
-      {/* ─── DESKTOP HEADER (Identique au design jaayma-desktop.svg - 02 Explorer) ─── */}
+      {/* ─── DESKTOP HEADER ─── */}
       <header className="hidden w-full bg-[#FFC83D] md:block">
         <nav className="mx-auto flex max-w-[1200px] items-center justify-between px-10 py-4">
           <Link href="/" className="flex items-center shrink-0">
-            <JaaymaAnimatedLogo variant="explorer" height={34} />
+            <JaaymaAnimatedLogo variant="market" height={34} />
           </Link>
 
           <div className="flex items-center gap-8 text-sm font-semibold text-[#46536F]">
-            <Link href="/explorer" className="font-bold text-[#0E7C66]">Explorer</Link>
+            <Link href="/market" className="font-bold text-[#0E7C66]">Market</Link>
             <Link href="/#comment-ca-marche" className="transition-colors hover:text-[#0F1E3D]">Comment ça marche</Link>
             <Link href="/#tarifs" className="transition-colors hover:text-[#0F1E3D]">Tarifs</Link>
           </div>
@@ -204,7 +212,7 @@ export default function ExplorerFeed({
         </nav>
       </header>
 
-      {/* ─── DESKTOP HERO (Identique à jaayma-desktop.svg - 02 Explorer) ─── */}
+      {/* ─── DESKTOP HERO ─── */}
       <section className="hidden bg-[#FFC83D] md:block">
         <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-10 px-10 py-11 lg:grid-cols-[1fr_0.82fr] lg:gap-16">
           <div>
@@ -240,7 +248,7 @@ export default function ExplorerFeed({
                   }, 400);
                 }}
                 placeholder="Robes, bijoux, baskets, boutiques..."
-                className="w-full bg-transparent py-2.5 text-sm sm:text-base font-semibold text-[#0F1E3D] outline-none placeholder:text-[#5B6785]"
+                className="w-full bg-transparent py-2.5 text-sm font-semibold text-[#0F1E3D] outline-none placeholder:text-[#5B6785] sm:text-base"
               />
               <button
                 type="submit"
@@ -282,7 +290,7 @@ export default function ExplorerFeed({
               </div>
               {spotlightProduct ? (
                 <Link
-                  href={getExplorerProductHref(spotlightProduct)}
+                  href={getMarketProductHref(spotlightProduct, shopSubdomainsEnabled)}
                   prefetch={false}
                   onPointerEnter={() => prefetchProduct(spotlightProduct)}
                   onFocus={() => prefetchProduct(spotlightProduct)}
@@ -294,7 +302,7 @@ export default function ExplorerFeed({
                   </div>
                   <div className="flex items-start justify-between gap-4 px-1 pb-1 pt-4">
                     <div className="min-w-0">
-                      <p className="line-clamp-2 font-bricolage text-lg font-black leading-snug text-[#0F1E3D] group-hover:text-[#C8265A] transition-colors">
+                      <p className="line-clamp-2 font-bricolage text-lg font-black leading-snug text-[#0F1E3D] transition-colors group-hover:text-[#C8265A]">
                         {spotlightProduct.product.name}
                       </p>
                       <p className="mt-1 truncate text-sm font-semibold text-[#5B6785]">
@@ -305,7 +313,7 @@ export default function ExplorerFeed({
                   </div>
                 </Link>
               ) : spotlightShop ? (
-                <Link href={`/${spotlightShop.slug}`} className="flex min-h-[270px] items-center gap-5 rounded-2xl border-[2px] border-[#0F1E3D] bg-white p-6 shadow-[3px_3px_0_#0F1E3D]">
+                <Link href={getShopDomainHref(spotlightShop, "", shopSubdomainsEnabled)} className="flex min-h-[270px] items-center gap-5 rounded-2xl border-[2px] border-[#0F1E3D] bg-white p-6 shadow-[3px_3px_0_#0F1E3D]">
                   <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-[#0F1E3D] bg-[#FFC83D] font-bricolage text-xl font-black text-[#0F1E3D]">
                     {spotlightShop.logoKey ? (
                       <Image src={getImageUrl(spotlightShop.logoKey)!} alt={`Logo ${spotlightShop.name}`} width={80} height={80} className="h-full w-full object-contain" unoptimized />
@@ -339,14 +347,14 @@ export default function ExplorerFeed({
               className="inline-flex items-center active:scale-95 transition-transform"
               aria-label="Accueil Jaaymaa"
             >
-              <JaaymaAnimatedLogo variant="explorer" height={30} />
+              <JaaymaAnimatedLogo variant="market" height={30} />
             </Link>
           </div>
 
           {/* Titre + sous-titre */}
           <div className="mb-3.5">
             <h1 className="font-bricolage text-[28px] font-black leading-none tracking-tight text-[#0F1E3D]">
-              Explorer
+              Market
             </h1>
             <p className="mt-1 text-xs font-semibold text-[#0F1E3D]/75">
               Produits et boutiques préférés au Sénégal
@@ -564,116 +572,50 @@ export default function ExplorerFeed({
         ) : view === "products" ? (
           <div className={`grid grid-cols-2 gap-3 transition-opacity duration-150 sm:grid-cols-2 md:grid-cols-2 md:gap-5 lg:grid-cols-3 xl:grid-cols-4 ${isLoading ? "opacity-60" : "opacity-100"}`}>
             {products.map(({ product, shop, imageUrl }, i) => {
-              const productHref = getExplorerProductHref({ product, shop });
-              return (
-                <Link
-                  key={product.id}
-                  href={productHref}
-                  prefetch={false}
-                  onPointerEnter={() => prefetchProduct({ product, shop, imageUrl })}
-                  onFocus={() => prefetchProduct({ product, shop, imageUrl })}
-                  className="group relative hidden cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] text-left shadow-[4px_4px_0_#0F1E3D] hover:shadow-[6px_6px_0_#0F1E3D] hover:-translate-y-1 transition-all md:flex"
-                >
-                  {/* Top Image Frame matching shop product cards */}
-                  <div className="relative isolate">
-                    <div className="transition-transform duration-300 group-hover:scale-[1.03]">
-                      <ProductImageFrame
-                        imageUrl={imageUrl}
-                        alt={product.name}
-                        wax={WAX_PATTERNS[i % WAX_PATTERNS.length]}
-                        height={270}
-                        loading={i < 3 ? "eager" : "lazy"}
-                        fetchPriority={i === 0 ? "high" : "auto"}
-                        desktopClean
-                        cover
-                        desktopContain
-                      />
+              const productHref = getMarketProductHref({ product, shop }, shopSubdomainsEnabled);
+              const prefetch = () => prefetchProduct({ product, shop, imageUrl });
+              const sellerFooter = (
+                <div className="mx-2.5 mb-2.5 flex min-w-0 items-center gap-2 border-t border-[#0F1E3D]/10 pt-2 md:mx-3.5 md:mb-3 md:gap-2.5 md:pt-2.5">
+                  <div
+                    className="relative h-7 w-7 shrink-0 overflow-visible rounded-full border border-[#0F1E3D]/30 font-bold text-[10px] text-[#0F1E3D] md:h-8 md:w-8"
+                    style={{ backgroundColor: i % 3 === 0 ? "#FFC83D" : i % 3 === 1 ? "#F8C9D8" : "#CFEFE6" }}
+                  >
+                    <div className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-full">
+                      {shop.logoKey ? (
+                        <Image src={getImageUrl(shop.logoKey)!} alt="" width={32} height={32} className="h-full w-full bg-white object-contain" unoptimized />
+                      ) : (
+                        shop.name.slice(0, 1).toUpperCase()
+                      )}
                     </div>
+                    <ShopVerificationBadge plan={getEffectivePlan(shop.plan, shop.planExpiresAt)} size={14} />
                   </div>
-
-                  {/* Card Content */}
-                  <div className="flex flex-1 flex-col justify-between p-4 pt-3">
-                    <div>
-                      <h3 className="line-clamp-2 min-h-[44px] font-bricolage text-base font-black leading-snug text-[#0F1E3D] transition-colors group-hover:text-[#C8265A]">
-                        {product.name}
-                      </h3>
-                      <PriceDisplay amount={product.price} className="mt-1.5 text-[22px] font-black leading-tight text-[#0F1E3D]" />
-                    </div>
-
-                    {/* Seller & CTA bar */}
-                    <div className="mt-3.5 flex items-center justify-between gap-3 border-t border-[#0F1E3D]/15 pt-3">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <div
-                          className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-visible rounded-full border-[1.5px] border-[#0F1E3D] font-bold text-[11px] text-[#0F1E3D]"
-                          style={{ backgroundColor: i % 3 === 0 ? "#FFC83D" : i % 3 === 1 ? "#F8C9D8" : "#CFEFE6" }}
-                        >
-                          <div className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-full">
-                            {shop.logoKey ? (
-                              <Image src={getImageUrl(shop.logoKey)!} alt="" width={32} height={32} className="h-full w-full bg-white object-contain" unoptimized />
-                            ) : (
-                              shop.name.slice(0, 1).toUpperCase()
-                            )}
-                          </div>
-                          <ShopVerificationBadge plan={getEffectivePlan(shop.plan, shop.planExpiresAt)} size={15} />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-[10px] font-bold uppercase tracking-wide text-[#5B6785]">Vendu par</p>
-                          <p className="mt-0.5 truncate text-xs font-bold leading-tight text-[#0F1E3D]">{shop.name}</p>
-                        </div>
-                      </div>
-
-                      <span className="inline-flex shrink-0 items-center gap-1 text-xs font-black text-[#0F1E3D] transition-colors group-hover:text-[#C8265A]">
-                        Voir <ArrowRight size={13} strokeWidth={2.6} />
-                      </span>
-                    </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[9px] font-bold uppercase leading-none tracking-wide text-[#5B6785] md:text-[10px]">Vendu par</p>
+                    <p className="mt-0.5 truncate text-xs font-bold leading-tight text-[#0F1E3D]">{shop.name}</p>
                   </div>
-                </Link>
+                  <Link
+                    href={productHref}
+                    prefetch={false}
+                    className="inline-flex shrink-0 items-center gap-1 text-[10px] font-black text-[#0F1E3D] transition-colors hover:text-[#C8265A] md:text-xs"
+                  >
+                    Voir <ArrowRight size={12} strokeWidth={2.6} />
+                  </Link>
+                </div>
               );
-            })}
-            {/* Mobile products rendering matching shop product cards */}
-            {products.map(({ product, shop, imageUrl }, i) => {
-              const productHref = getExplorerProductHref({ product, shop });
+
               return (
-                <Link
-                  key={`mobile-${product.id}`}
+                <ShopProductCard
+                  key={product.id}
+                  product={product}
                   href={productHref}
                   prefetch={false}
-                  onTouchStart={() => prefetchProduct({ product, shop, imageUrl })}
-                  className="md:hidden flex flex-col justify-between min-w-0 overflow-hidden rounded-2xl border-[2.5px] border-ink bg-[#FFFBF2] text-left shadow-[4px_4px_0_#0F1E3D] active:scale-[0.98] transition-all"
-                >
-                  <div className="relative isolate">
-                    <ProductImageFrame
-                      imageUrl={imageUrl}
-                      alt={product.name}
-                      wax={WAX_PATTERNS[i % WAX_PATTERNS.length]}
-                      height={190}
-                      loading={i === 0 ? "eager" : "lazy"}
-                      fetchPriority={i === 0 ? "high" : "auto"}
-                      desktopClean
-                      cover
-                    />
-                  </div>
-                  <div className="px-3 pt-2.5 pb-3">
-                    <p className="font-bold text-ink text-sm leading-snug line-clamp-2 min-h-10">{product.name}</p>
-                    <PriceDisplay amount={product.price} className="mt-1 text-[25px] leading-tight text-ink" />
-                    <div className="flex items-center gap-2 mt-2.5 pt-2 border-t border-ink/15 min-w-0">
-                      <div className="relative h-7 w-7 shrink-0 overflow-visible rounded-full" style={{ backgroundColor: i % 3 === 0 ? "#FFC83D" : i % 3 === 1 ? "#F6C3D2" : "#CFEFE6", color: "#0F1E3D" }}>
-                        <div className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-full border border-ink/30 font-bold text-[10px]">
-                          {shop.logoKey ? (
-                            <Image src={getImageUrl(shop.logoKey)!} alt="" width={28} height={28} className="h-full w-full bg-white object-contain" unoptimized />
-                          ) : shop.name.substring(0, 1).toUpperCase()}
-                        </div>
-                        <ShopVerificationBadge plan={getEffectivePlan(shop.plan, shop.planExpiresAt)} size={14} />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-[9px] uppercase tracking-wide leading-none" style={{ color: "#3F4B69" }}>Vendu par</p>
-                        <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
-                          <p className="min-w-0 truncate font-bold text-ink text-xs">{shop.name}</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </Link>
+                  onPrefetch={prefetch}
+                  wax={WAX_PATTERNS[i % WAX_PATTERNS.length]}
+                  imageUrl={imageUrl}
+                  loading={i < 3 ? "eager" : "lazy"}
+                  fetchPriority={i === 0 ? "high" : "auto"}
+                  footer={sellerFooter}
+                />
               );
             })}
           </div>
@@ -696,22 +638,22 @@ export default function ExplorerFeed({
         )}
 
         {view === "shops" && shops.length > 0 && (
-          <div className={`grid grid-cols-1 gap-4 transition-opacity duration-150 sm:grid-cols-2 md:grid-cols-2 md:gap-5 lg:grid-cols-3 ${isLoading ? "opacity-60" : "opacity-100"}`}>
+          <div className={`grid auto-rows-fr grid-cols-1 gap-4 transition-opacity duration-150 sm:grid-cols-2 md:grid-cols-2 md:gap-5 lg:grid-cols-3 ${isLoading ? "opacity-60" : "opacity-100"}`}>
             {/* Desktop shop cards */}
             {shops.map((shop, index) => {
               const effectivePlan = getEffectivePlan(shop.plan, shop.planExpiresAt);
               const deliveryFees = shop.deliveryZones?.map((zone) => zone.fee) ?? [];
               const deliveryFee = deliveryFees.length ? Math.min(...deliveryFees) : shop.deliveryFee;
               return (
-                <div key={shop.id} className="hidden md:block">
+                <div key={shop.id} className="hidden h-full md:block">
                   <Link
-                    href={`/${shop.slug}`}
+                    href={getShopDomainHref(shop, "", shopSubdomainsEnabled)}
                     prefetch={false}
-                    onPointerEnter={() => { void router.prefetch(`/${shop.slug}`); }}
-                    onFocus={() => { void router.prefetch(`/${shop.slug}`); }}
-                    onTouchStart={() => { void router.prefetch(`/${shop.slug}`); }}
+                    onPointerEnter={() => prefetchLocalRoute(getShopDomainHref(shop, "", shopSubdomainsEnabled))}
+                    onFocus={() => prefetchLocalRoute(getShopDomainHref(shop, "", shopSubdomainsEnabled))}
+                    onTouchStart={() => prefetchLocalRoute(getShopDomainHref(shop, "", shopSubdomainsEnabled))}
                     onClick={rememberExplorerReturnPath}
-                    className="group flex flex-col justify-between rounded-2xl border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-5 shadow-[4px_4px_0_#0F1E3D] hover:shadow-[6px_6px_0_#0F1E3D] hover:-translate-y-1 transition-all"
+                    className="group flex h-full flex-col justify-between rounded-2xl border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-5 shadow-[4px_4px_0_#0F1E3D] hover:shadow-[6px_6px_0_#0F1E3D] hover:-translate-y-1 transition-all"
                   >
                     <div>
                       {/* Top Shop Info */}
@@ -806,13 +748,13 @@ export default function ExplorerFeed({
             {shops.map((shop, index) => (
               <Link
                 key={`mobile-${shop.id}`}
-                href={`/${shop.slug}`}
+                href={getShopDomainHref(shop, "", shopSubdomainsEnabled)}
                 prefetch={false}
-                onPointerEnter={() => { void router.prefetch(`/${shop.slug}`); }}
-                onFocus={() => { void router.prefetch(`/${shop.slug}`); }}
-                onTouchStart={() => { void router.prefetch(`/${shop.slug}`); }}
+                onPointerEnter={() => prefetchLocalRoute(getShopDomainHref(shop, "", shopSubdomainsEnabled))}
+                onFocus={() => prefetchLocalRoute(getShopDomainHref(shop, "", shopSubdomainsEnabled))}
+                onTouchStart={() => prefetchLocalRoute(getShopDomainHref(shop, "", shopSubdomainsEnabled))}
                 onClick={rememberExplorerReturnPath}
-                className="md:hidden group min-w-0 rounded-2xl border-[2.5px] border-ink bg-[#FFFBF2] p-4 shadow-[4px_4px_0_#0F1E3D] active:scale-[0.99] transition-all"
+                className="md:hidden group h-full min-w-0 rounded-2xl border-[2.5px] border-ink bg-[#FFFBF2] p-4 shadow-[4px_4px_0_#0F1E3D] active:scale-[0.99] transition-all"
               >
                 <div className="flex items-start gap-3">
                   <div className="relative h-14 w-14 shrink-0 overflow-visible rounded-2xl border-2 border-ink bg-white font-bricolage font-black text-xl text-ink shadow-[2px_2px_0_#0F1E3D]">
@@ -855,7 +797,7 @@ export default function ExplorerFeed({
 
         {/* Pagination matching the boutique product catalogue */}
         {(page > 1 || hasNextPage) && (
-          <nav className="mt-8 flex flex-wrap items-center justify-center gap-2" aria-label="Pages Explorer">
+          <nav className="mt-8 flex flex-wrap items-center justify-center gap-2" aria-label="Pages Market">
             <button
               type="button"
               onClick={() => handlePageChange(Math.max(1, page - 1))}

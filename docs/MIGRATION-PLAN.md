@@ -16,8 +16,8 @@
 ### Boutiques (Shops)
 | Fonction existante | Service cible D1 | Fichiers impactés |
 |---|---|---|
-| `api.getShops(params)` | `shopService.listShops(filters)` | `src/app/explorer/page.tsx`, `src/app/api/explore/shops` |
-| `api.getExploreShops(params)` | `shopService.exploreShops(filters, pagination)` | `src/app/explorer/page.tsx`, API explore |
+| `api.getShops(params)` | `shopService.listShops(filters)` | `src/app/market/page.tsx`, `src/app/api/explore/shops` |
+| `api.getExploreShops(params)` | `shopService.exploreShops(filters, pagination)` | `src/app/market/page.tsx`, API explore |
 | `api.getShopBySlug(slug)` | `shopService.getBySlug(slug)` | `src/app/[shopSlug]/page.tsx`, layout, checkout |
 | `api.getShopById(id)` | `shopService.getById(id)` | Server Actions |
 | `api.getShopByOwner(ownerId, token)` | `shopService.getByOwnerId(ownerId)` | `src/app/espace/page.tsx`, `src/app/actions/shop.ts` |
@@ -27,7 +27,7 @@
 ### Produits (Products)
 | Fonction existante | Service cible D1 | Fichiers impactés |
 |---|---|---|
-| `api.getExploreProducts(params)` | `productService.explore(filters, pagination)` | `src/app/explorer/page.tsx`, API explore |
+| `api.getExploreProducts(params)` | `productService.explore(filters, pagination)` | `src/app/market/page.tsx`, API explore |
 | `api.getProductsByShop(shopId, token)` | `productService.listByShop(shopId)` | `src/app/espace/produits/page.tsx` |
 | `api.getProductById(id, token)` | `productService.getById(id)` | `src/app/espace/produits/[id]/page.tsx` |
 | `api.getPublicProductByShopSlug(...)` | `productService.getPublicBySlug(...)` | `src/app/[shopSlug]/produit/[productId]` |

@@ -2,11 +2,12 @@ import type { MetadataRoute } from "next";
 import { getRequestOrigin } from "@/lib/site-url";
 import { getPublicFeatures } from "@/services/admin.service";
 import { listPublicShopSlugs } from "@/services/shop.service";
+import { getPlatformOrigin, getShopPublicUrl } from "@/lib/shop-domain-server";
 
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = await getRequestOrigin();
+  const baseUrl = getPlatformOrigin(await getRequestOrigin());
 
   const explorerEnabled = await getPublicFeatures()
     .then(({ explorerEnabled }) => explorerEnabled)
@@ -33,7 +34,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
   if (explorerEnabled) {
     staticRoutes.push({
-      url: `${baseUrl}/explorer`,
+      url: `${baseUrl}/market`,
       lastModified: new Date(),
       changeFrequency: "hourly",
       priority: 0.9,
@@ -44,7 +45,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const publishedShops = await listPublicShopSlugs();
 
     const shopRoutes: MetadataRoute.Sitemap = publishedShops.map((shop) => ({
-      url: `${baseUrl}/${shop.slug}`,
+      url: getShopPublicUrl(shop, baseUrl),
       lastModified: shop.updatedAt ? new Date(shop.updatedAt) : new Date(),
       changeFrequency: "weekly",
       priority: 0.8,

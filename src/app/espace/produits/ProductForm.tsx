@@ -12,8 +12,10 @@ import DeleteProductButton from "./DeleteProductButton";
 import ProductDescriptionEditor from "./ProductDescriptionEditor";
 import ProductVideoUploader from "@/components/ProductVideoUploader";
 import { getImageUrl } from "@/lib/images";
-import { formatFcfa } from "@/lib/money";
-import { Package } from "lucide-react";
+import ShopProductCard from "@/components/ShopProductCard";
+import ProductImageFrame, { WAX_PATTERNS } from "@/components/ProductImageFrame";
+import { Plus } from "lucide-react";
+import { DEFAULT_SHOP_THEME, getShopThemeForeground, isValidShopThemeColor } from "@/lib/shop-theme";
 
 const initialState: { error?: string; success?: boolean } = {};
 
@@ -24,6 +26,7 @@ export default function ProductForm({
   photoLimit,
   videoLimit = 0,
   videoKey,
+  themeColor,
 }: {
   product?: Product;
   shopId: string;
@@ -31,6 +34,7 @@ export default function ProductForm({
   photoLimit: number;
   videoLimit?: number;
   videoKey?: string | null;
+  themeColor?: string | null;
 }) {
   const router = useRouter();
   const [isUploadingImage, setIsUploadingImage] = useState(false);
@@ -38,8 +42,17 @@ export default function ProductForm({
   const [previewImageKeys, setPreviewImageKeys] = useState(imageKeys);
   const [draftName, setDraftName] = useState(product?.name ?? "");
   const [draftPrice, setDraftPrice] = useState(String(product?.price ?? ""));
-  const [draftStock, setDraftStock] = useState(String(product?.stock ?? 10));
+  const [draftOptionsJson, setDraftOptionsJson] = useState(product?.optionsJson ?? "");
   const previewImageUrl = previewImageKeys[0] ? getImageUrl(previewImageKeys[0]) : null;
+  const previewThemeColor = isValidShopThemeColor(themeColor) ? themeColor : DEFAULT_SHOP_THEME;
+  const previewThemeForeground = getShopThemeForeground(previewThemeColor);
+  const previewProduct = {
+    id: product?.id ?? "product-preview",
+    name: draftName.trim() || "Nom de l’article",
+    price: Number(draftPrice) || 0,
+    optionsJson: draftOptionsJson || null,
+    imageUrl: previewImageUrl,
+  };
   const variantImages = previewImageKeys.flatMap((key) => {
     const url = getImageUrl(key);
     return url ? [{ key, url }] : [];
@@ -58,7 +71,7 @@ export default function ProductForm({
   }, [state, router]);
 
   return (
-    <div className="mx-auto min-h-screen max-w-xl p-5 pb-24 bg-[#0F1E3D] md:min-h-0 md:bg-transparent md:max-w-6xl md:px-8 md:py-7 xl:max-w-[1400px]">
+    <div className="mx-auto min-h-screen max-w-xl px-5 pb-0 pt-5 bg-[#0F1E3D] md:min-h-0 md:bg-transparent md:max-w-6xl md:px-8 md:py-7 xl:max-w-[1400px]">
       {/*  HEADER  */}
       <div className="flex items-center gap-3 mb-8 mt-2 md:mt-0 md:mb-6">
         <Link 
@@ -86,28 +99,25 @@ export default function ProductForm({
           <div className="flex items-center justify-between gap-3 border-b border-[#E2E8F0] px-4 py-3">
             <div>
               <p className="text-[10px] font-black uppercase tracking-[0.12em] text-[#C8265A]">Aperçu en boutique</p>
-              <p className="mt-0.5 text-xs font-medium text-[#64748B]">Le rendu de ta fiche produit</p>
+              <p className="mt-0.5 text-xs font-medium text-[#64748B]">La carte telle qu’elle apparaît en boutique</p>
             </div>
             <span className="rounded-full bg-[#E8F5EF] px-2.5 py-1 text-[10px] font-black text-[#0E7C66]">APERÇU</span>
           </div>
-          <div className="grid grid-cols-[1.05fr_0.95fr]">
-            <div className="relative aspect-square min-w-0 bg-white">
-              {previewImageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={previewImageUrl} alt={draftName || "Aperçu du produit"} className="h-full w-full object-contain" />
-              ) : (
-                <div className="flex h-full flex-col items-center justify-center gap-2 text-[#94A3B8]">
-                  <Package size={34} strokeWidth={1.6} />
-                  <span className="text-xs font-semibold">La photo principale apparaîtra ici</span>
-                </div>
+          <div className="p-4">
+            <ShopProductCard
+              product={previewProduct}
+              wax={WAX_PATTERNS[0]}
+              className="mx-auto w-full max-w-[320px]"
+              action={(
+                <span
+                  aria-hidden="true"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#0F1E3D]/20 shadow-sm"
+                  style={{ backgroundColor: previewThemeColor, color: previewThemeForeground }}
+                >
+                  <Plus size={15} strokeWidth={2.8} />
+                </span>
               )}
-            </div>
-            <div className="flex min-w-0 flex-col justify-center p-4">
-              <p className="line-clamp-3 font-bricolage text-base font-black leading-snug text-[#0F1E3D]">{draftName.trim() || "Nom de l’article"}</p>
-              <p className="mt-2 font-bricolage text-lg font-black text-[#C8265A]">{draftPrice.trim() ? formatFcfa(Number(draftPrice)) : "Prix à renseigner"}</p>
-              <p className="mt-1 text-xs font-semibold text-[#64748B]">{Number(draftStock) > 0 ? `${draftStock} en stock` : "Rupture de stock"}</p>
-              <span className="mt-4 inline-flex min-h-10 items-center justify-center rounded-xl bg-[#FFC83D] px-3 text-center text-xs font-black text-[#0F1E3D]">Ajouter au panier</span>
-            </div>
+            />
           </div>
         </section>
         </div>
@@ -155,7 +165,6 @@ export default function ProductForm({
                 min="0"
                 step="1"
                 defaultValue={product?.stock ?? 10}
-                onChange={(event) => setDraftStock(event.target.value)}
                 placeholder="10"
                 className="w-full px-4 py-3.5 rounded-2xl text-sm font-bold outline-none border-[2.5px] border-ink bg-[#FFFBF2] text-[#0F1E3D] focus:border-sun placeholder:text-[#8D98AF] placeholder:font-normal md:rounded-xl md:border md:border-[#CBD5E1] md:bg-white md:focus:border-[#0F1E3D]"
               />
@@ -166,7 +175,11 @@ export default function ProductForm({
         </div>
 
         {/*  OPTIONS & VARIANTES (Shopify style)  */}
-        <ProductOptionsEditor initialOptionsJson={product?.optionsJson} availableImages={variantImages} />
+        <ProductOptionsEditor
+          initialOptionsJson={product?.optionsJson}
+          availableImages={variantImages}
+          onOptionsJsonChange={setDraftOptionsJson}
+        />
 
         {/*  TOGGLE  */}
         <div className="pt-2">

@@ -5,6 +5,8 @@ import { getSubscriptionPrices, getSubscriptionPayment } from "@/services/subscr
 import { SubscriptionPaymentNotice } from "./SubscriptionPaymentNotice";
 import { SubscriptionPurchaseDialog } from "./SubscriptionPurchaseDialog";
 import type { SubscriptionPricing } from "@/lib/subscription-pricing";
+import { areShopSubdomainsEnabled } from "@/lib/shop-domain-server";
+import { getShopSubdomain } from "@/lib/shop-domain";
 
 export const metadata = {
   title: "Mon Abonnement - Espace Vendeur",
@@ -36,6 +38,7 @@ export default async function AbonnementPage({
   };
   const formattedProPrice = new Intl.NumberFormat("fr-FR").format(pricing.proPriceXof);
   const formattedProPlusPrice = new Intl.NumberFormat("fr-FR").format(pricing.proPlusPriceXof);
+  const shopSubdomainsEnabled = areShopSubdomainsEnabled();
 
   const effectivePlan = getEffectivePlan(shop.plan, shop.planExpiresAt);
   const isPro = effectivePlan === "pro";
@@ -119,6 +122,7 @@ export default async function AbonnementPage({
       <div>
         <h2 className="mb-1 font-bricolage text-2xl font-black text-ink md:text-lg">Gratuit</h2>
         <p className="text-sm font-bold text-ink/70 md:text-xs">Jusqu&apos;à 10 produits, 1 photo par produit.</p>
+        <p className="mt-1 text-xs font-semibold text-[#3F4B69]">Lien public : jaaymaa.com/nom-de-boutique</p>
         {isPaid && (
           <p className="mt-1 text-xs font-medium text-[#3F4B69]">
             Votre boutique repassera automatiquement sur ce plan si vous ne renouvelez pas.
@@ -181,6 +185,10 @@ export default async function AbonnementPage({
         <li className="flex items-start gap-2.5 font-bold text-[13px] text-ink sm:text-sm">
           <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#FFC83D] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
           Outils marketing : pixels Meta/TikTok et catalogue XML
+        </li>
+        <li className="flex items-start gap-2.5 font-bold text-[13px] text-ink sm:text-sm">
+          <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#FFC83D] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
+          Lien public : jaaymaa.com/nom-de-boutique
         </li>
       </ul>
 
@@ -329,12 +337,18 @@ export default async function AbonnementPage({
         </li>
         <li className="flex items-start gap-2.5 font-bold text-[13px] sm:text-sm">
           <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#FFC83D] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
-          Boutique et produits mis en avant dans les recherches Explorer
+          Boutique et produits mis en avant dans les recherches du Market
         </li>
         <li className="flex items-start gap-2.5 font-bold text-[13px] sm:text-sm">
           <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#FFC83D] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
           Outils marketing : pixels Meta/TikTok et catalogue XML
         </li>
+        {shopSubdomainsEnabled && (
+          <li className="flex items-start gap-2.5 font-bold text-[13px] sm:text-sm">
+            <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#FFC83D] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
+            Sous-domaine Pro+ : {getShopSubdomain(shop.slug)} (activé pour les boutiques Pro+)
+          </li>
+        )}
         <li className="flex items-start gap-2.5 font-bold text-[13px] sm:text-sm">
           <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-ink text-[#FFC83D] sm:h-[18px] sm:w-[18px]"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="sm:h-3 sm:w-3"><polyline points="20 6 9 17 4 12" /></svg></span>
           Paiement unique · durée selon l’offre choisie
@@ -423,7 +437,7 @@ export default async function AbonnementPage({
             pricing={pricing}
             variant="secondary"
             buttonLabel="Passer à Pro+"
-            description="Débloquez plus de produits, de photos et la mise en avant Explorer. Vos jours Pro restants sont conservés avant la durée Pro+ choisie."
+            description="Débloquez plus de produits, de photos et la mise en avant dans le Market. Vos jours Pro restants sont conservés avant la durée Pro+ choisie."
           />
         </div>
       ) : (
@@ -441,7 +455,7 @@ export default async function AbonnementPage({
   );
 
   return (
-    <div className="mx-auto min-h-screen max-w-xl p-5 pb-28 bg-[#0F1E3D] md:min-h-0 md:bg-transparent md:max-w-[1500px] md:px-8 md:py-7">
+    <div className="mx-auto min-h-screen max-w-xl px-5 pb-0 pt-5 bg-[#0F1E3D] md:min-h-0 md:bg-transparent md:max-w-[1500px] md:px-8 md:py-7">
       {/*  HEADER  */}
       <div className="mb-8 mt-4 md:mt-0 md:mb-6">
         <p className="text-sm font-medium mb-1 text-[#C3CCE6] md:text-[#64748B]">Ton plan</p>
@@ -468,6 +482,14 @@ export default async function AbonnementPage({
       )}
 
       <div className="space-y-5 md:space-y-6">
+        {shopSubdomainsEnabled && (
+          <div className="rounded-2xl border border-[#FFC83D]/40 bg-[#FFFBF2] p-4 text-sm text-ink shadow-sm md:px-5">
+            <p className="font-bricolage font-black">Adresse de boutique personnalisée</p>
+            <p className="mt-1 text-xs leading-5 text-[#5B647A]">
+              Les boutiques Pro+ disposent de leur sous-domaine personnalisé; les boutiques Gratuit et Pro gardent leur lien public.
+            </p>
+          </div>
+        )}
         <GratuitCard />
         <div className="grid items-stretch gap-5 md:grid-cols-2 md:gap-6">
           <ProCard />

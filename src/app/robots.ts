@@ -13,10 +13,10 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   return {
     rules: {
       userAgent: "*",
-      allow: explorerEnabled ? ["/", "/explorer", "/*"] : ["/", "/*"],
+      allow: explorerEnabled ? ["/", "/market", "/*"] : ["/", "/*"],
       disallow: explorerEnabled
         ? ["/espace/", "/admin/", "/api/", "/connexion", "/inscription", "/maintenance"]
-        : ["/explorer", "/espace/", "/admin/", "/api/", "/connexion", "/inscription", "/maintenance"],
+        : ["/market", "/espace/", "/admin/", "/api/", "/connexion", "/inscription", "/maintenance"],
     },
     sitemap: `${baseUrl}/sitemap.xml`,
   };

@@ -66,7 +66,7 @@ Le dépôt ne contient pas le code du backend. N’invente ni son schéma ni ses
 
 ## Parcours à préserver
 
-**Public :** accueil **/**, explorer **/explorer**, vitrine **/[shopSlug]**, checkout **/[shopSlug]/checkout**, confirmation/suivi **/[shopSlug]/commande/[publicToken]**, sitemap, robots, metadata sociales et catalogue XML.
+**Public :** accueil **/**, Market **/market**, vitrine **/[shopSlug]**, checkout **/[shopSlug]/checkout**, confirmation/suivi **/[shopSlug]/commande/[publicToken]**, sitemap, robots, metadata sociales et catalogue XML.
 
 **Vendeur :** **/inscription**, **/connexion**, espace **/espace**, configuration boutique, produits/options/images, commandes et statuts, abonnements Free/Pro/Pro+, QR code et partage, notifications/analytics si déjà utilisés.
 
@@ -282,7 +282,7 @@ CI GitHub Actions si absente : npm ci, lint, types, tests, build Next/OpenNext. 
 - [ ] Remplacer lectures/écritures boutiques et produits par D1.
 - [ ] Migrer upload Neon vers R2 avec contrôle ownership et quotas.
 - [ ] Préserver thèmes, slugs, partage, QR, metadata et XML.
-- [ ] Captures explorer et boutique comparées au design aux largeurs requises.
+- [ ] Captures Market et boutique comparées au design aux largeurs requises.
 
 ## Phase 4 — Checkout
 

@@ -18,6 +18,8 @@ interface ImageUploaderProps {
   variant?: "card" | "avatar";
   tone?: "light" | "dark";
   onUploadingChange?: (isUploading: boolean) => void;
+  onValueChange?: () => void;
+  showAvatarActions?: boolean;
 }
 
 const FILE_ACCEPT = "image/*";
@@ -32,6 +34,8 @@ export default function ImageUploader({
   variant = "card",
   tone = "light",
   onUploadingChange,
+  onValueChange,
+  showAvatarActions = false,
 }: ImageUploaderProps) {
   const isWide = aspectRatio === "wide";
   const [previewUrl, setPreviewUrl] = useState<string | null>(getImageUrl(currentKey));
@@ -41,6 +45,7 @@ export default function ImageUploader({
   const [error, setError] = useState<string | null>(null);
   const [cropSource, setCropSource] = useState<{ file: File; url: string } | null>(null);
   const previewObjectUrl = useRef<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setPreviewUrl(getImageUrl(currentKey));
@@ -90,6 +95,7 @@ export default function ImageUploader({
       }
 
       setNewKey(result.key);
+      onValueChange?.();
       return true;
     } catch (uploadError) {
       setError(uploadError instanceof Error ? uploadError.message : "Erreur lors de l'upload.");
@@ -129,6 +135,7 @@ export default function ImageUploader({
     }
     setPreviewUrl(null);
     setNewKey("");
+    onValueChange?.();
   }
 
   async function handleRecrop() {
@@ -161,6 +168,7 @@ export default function ImageUploader({
 
   const fileInput = (
     <input
+      ref={fileInputRef}
       type="file"
       accept={FILE_ACCEPT}
       className="absolute inset-0 z-[1] h-full w-full cursor-pointer opacity-0"
@@ -171,40 +179,66 @@ export default function ImageUploader({
 
   if (variant === "avatar") {
     return (
-      <div className="relative w-20 h-20 shrink-0">
-        <label className="relative block w-20 h-20 rounded-full overflow-hidden cursor-pointer border-[3px] border-ink shadow-[3px_3px_0_#0F1E3D] bg-gradient-to-br from-[#FFF8E7] to-[#FFEEC2] group md:border-2 md:border-[#CBD5E1] md:shadow-sm">
-          {previewUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={previewUrl} alt="Logo" className="w-full h-full object-cover bg-white" />
-          ) : (
-            <span className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#FFFBF2] to-[#FFE8A3]">
-              <Store className="w-8 h-8 text-[#0F1E3D] stroke-[2.2] group-hover:scale-110 transition-transform" />
-            </span>
+      <div className={showAvatarActions ? "relative h-20 w-20 shrink-0 md:flex md:h-auto md:w-auto md:items-center md:gap-5" : "relative h-20 w-20 shrink-0"}>
+        <div className="relative h-20 w-20 shrink-0">
+          <label className="group relative block h-20 w-20 cursor-pointer overflow-hidden rounded-full border-[3px] border-ink bg-gradient-to-br from-[#FFF8E7] to-[#FFEEC2] shadow-[3px_3px_0_#0F1E3D] md:border-2 md:border-[#CBD5E1] md:shadow-sm">
+            {previewUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={previewUrl} alt="Logo" className="h-full w-full bg-white object-cover" />
+            ) : (
+              <span className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#FFFBF2] to-[#FFE8A3]">
+                <Store className="h-8 w-8 text-[#0F1E3D] stroke-[2.2] transition-transform group-hover:scale-110" />
+              </span>
+            )}
+            {isUploading && (
+              <span className="absolute inset-0 flex items-center justify-center rounded-full bg-[#0F1E3D]/70">
+                <JaaymaLoader size={40} />
+              </span>
+            )}
+            {fileInput}
+          </label>
+          <span className="pointer-events-none absolute -bottom-1 -right-1 z-[2] flex h-7 w-7 items-center justify-center rounded-full border-[2px] border-ink bg-[#FFC83D] shadow-[1px_1px_0_#0F1E3D]">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0F1E3D" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+          </span>
+          {previewUrl && !isUploading && (
+            <button
+              type="button"
+              onClick={handleRemove}
+              className={`absolute -left-1 -top-1 z-[3] flex h-6 w-6 items-center justify-center rounded-full border-[2px] border-ink bg-[#FFFBF2] text-hibiscus shadow-sm transition-colors hover:bg-[#F6C3D2] ${showAvatarActions ? "md:hidden" : ""}`}
+              aria-label="Supprimer le logo"
+            >
+              <X className="h-3.5 w-3.5" strokeWidth={2.5} />
+            </button>
           )}
-          {isUploading && (
-            <span className="absolute inset-0 bg-[#0F1E3D]/70 flex items-center justify-center rounded-full">
-              <JaaymaLoader size={40} />
-            </span>
-          )}
-          {fileInput}
-        </label>
-        <span className="pointer-events-none absolute -bottom-1 -right-1 z-[2] w-7 h-7 rounded-full border-[2px] border-ink bg-[#FFC83D] flex items-center justify-center shadow-[1px_1px_0_#0F1E3D]">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0F1E3D" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-            <circle cx="12" cy="13" r="4" />
-          </svg>
-        </span>
-        {previewUrl && !isUploading && (
-          <button
-            type="button"
-            onClick={handleRemove}
-            className="absolute -top-1 -left-1 z-[3] w-6 h-6 rounded-full bg-[#FFFBF2] text-hibiscus flex items-center justify-center border-[2px] border-ink shadow-sm hover:bg-[#F6C3D2] transition-colors"
-            aria-label="Supprimer le logo"
-          >
-            <X className="w-3.5 h-3.5" strokeWidth={2.5} />
-          </button>
+        </div>
+        {showAvatarActions && (
+          <div className="hidden min-w-0 md:block">
+            <p className="font-bricolage text-lg font-black leading-tight text-ink">Logo de la boutique</p>
+            <p className="mt-1 text-xs text-[#64748B]">Visible sur votre vitrine et vos produits.</p>
+            <div className="mt-3 flex items-center gap-3">
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  fileInputRef.current?.click();
+                }}
+                className="rounded-full border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-bold text-ink transition-colors hover:bg-[#F8FAFC]"
+              >
+                Changer
+              </button>
+              {previewUrl && !isUploading && (
+                <button type="button" onClick={handleRemove} className="px-1 py-2 text-xs font-bold text-[#C8265A] hover:text-[#8C1C41]">
+                  Supprimer
+                </button>
+              )}
+            </div>
+          </div>
         )}
-        {error && <p className="absolute left-24 top-0 w-48 text-xs text-hibiscus font-semibold">{error}</p>}
+        {error && <p className={`absolute left-24 top-0 w-48 text-xs font-semibold text-hibiscus ${showAvatarActions ? "md:static md:w-auto" : ""}`}>{error}</p>}
         {hiddenKey}
       </div>
     );

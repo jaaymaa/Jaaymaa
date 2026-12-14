@@ -183,6 +183,7 @@ export async function validateSession(
         status: shopRecord.status as "DRAFT" | "ACTIVE" | "SUSPENDED",
         isPublished: shopRecord.status === "ACTIVE",
         isSuspended: shopRecord.status === "SUSPENDED",
+        deletedAt: shopRecord.deletedAt ?? null,
         createdAt: shopRecord.createdAt,
         updatedAt: shopRecord.updatedAt,
       }
@@ -392,6 +393,7 @@ export async function loginUser(
         status: shopRecord.status as "DRAFT" | "ACTIVE" | "SUSPENDED",
         isPublished: shopRecord.status === "ACTIVE",
         isSuspended: shopRecord.status === "SUSPENDED",
+        deletedAt: shopRecord.deletedAt ?? null,
         createdAt: shopRecord.createdAt,
         updatedAt: shopRecord.updatedAt,
       }

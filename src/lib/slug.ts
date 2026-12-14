@@ -10,6 +10,7 @@ export const RESERVED_SLUGS = new Set([
   "connexion",
   "inscription",
   "explorer",
+  "market",
   "commande",
   "img",
   "_next",

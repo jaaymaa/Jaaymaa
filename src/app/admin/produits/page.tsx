@@ -9,7 +9,7 @@ import { AdminError, AdminPageTitle, AdminPagination, adminPanelClass } from "..
 import AdminFilterForm from "../AdminFilterForm";
 import AdminProductRowActions from "./AdminProductRowActions";
 
-export const metadata = { title: "Modération Explorer · Administration Jaaymaa" };
+export const metadata = { title: "Modération Market · Administration Jaaymaa" };
 type SearchParams = Promise<{ q?: string; status?: string; page?: string }>;
 
 export default async function AdminProductsPage({ searchParams }: { searchParams: SearchParams }) {
@@ -35,8 +35,8 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
       <>
         <AdminPageTitle
           eyebrow="Sécurité du marché public"
-          title="Modération Explorer"
-          description="Masquez d’Explorer et des boutiques publiques tout produit signalé ou non conforme. L’administration ne gère pas les catalogues marchands."
+          title="Modération Market"
+          description="Masquez du Market et des boutiques publiques tout produit signalé ou non conforme. L’administration ne gère pas les catalogues marchands."
           action={
             <span className="rounded-xl border border-ink/10 bg-ink/5 px-3 py-2 text-xs font-bold text-muted">
               <Package size={14} className="mr-1.5 inline text-[#9A6500]" />

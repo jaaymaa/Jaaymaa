@@ -64,7 +64,7 @@ npm run dev
 ```
 L'application démarre sur `http://localhost:3000`.
 - Vitrine de démo : `http://localhost:3000/awa-couture`
-- Explorer : `http://localhost:3000/explorer`
+- Market : `http://localhost:3000/market`
 - Espace Vendeur : `http://localhost:3000/espace`
 - Administration : `http://localhost:3000/admin` (accessible avec l'un des numéros listés dans `ADMIN_PHONES`)
 

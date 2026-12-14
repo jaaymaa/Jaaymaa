@@ -26,6 +26,8 @@ import { getImageUrl } from "@/lib/images";
 import { listOrdersByShop } from "@/services/order.service";
 import { listProductsByShop } from "@/services/product.service";
 import { getEffectivePlan, getProDaysRemaining, getProductLimit, getProUrgency } from "@/lib/plans";
+import { areShopSubdomainsEnabled, getShopPublicUrl } from "@/lib/shop-domain-server";
+import { getShopSubdomain } from "@/lib/shop-domain";
 import type { Order } from "@/types/schema";
 import ShareShopButton from "./ShareShopButton";
 import ShopQrCode from "./ShopQrCode";
@@ -37,6 +39,33 @@ export const metadata = {
 
 const CARD_CLASS =
   "rounded-[22px] border-[2.5px] border-ink bg-[#FFFBF2] text-ink shadow-[4px_4px_0_#0F1E3D] md:rounded-2xl md:border md:border-[#E2E8F0] md:bg-white md:shadow-sm";
+
+function ShopDomainNotice({
+  slug,
+  isProPlus,
+  enabled,
+}: {
+  slug: string;
+  isProPlus: boolean;
+  enabled: boolean;
+}) {
+  if (!enabled) return null;
+
+  return (
+    <aside className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#0F1E3D]/10 bg-[#FFF9E6] px-4 py-3 text-[#0F1E3D]">
+      <div className="min-w-0">
+        <p className="text-[11px] font-black uppercase tracking-[0.1em] text-[#8A5A00]">Adresse de boutique Pro+</p>
+        <p className="mt-1 break-all text-sm font-black">{getShopSubdomain(slug)}</p>
+        <p className="mt-1 text-xs leading-5 text-[#5B647A]">
+          {isProPlus
+            ? "Votre sous-domaine personnalisé est actif."
+            : "Cette adresse est réservée aux boutiques avec un abonnement Pro+ actif."}
+        </p>
+      </div>
+      {!isProPlus && <Link href="/espace/abonnement" className="shrink-0 text-xs font-black text-[#0E7C66] underline underline-offset-2">Voir Pro+</Link>}
+    </aside>
+  );
+}
 
 function StatCard({
   label,
@@ -55,7 +84,7 @@ function StatCard({
     <article className={`${CARD_CLASS} flex flex-col justify-between p-4 sm:p-5 md:p-6`}>
       {/* Top row: label + icon */}
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[10px] font-black uppercase tracking-[0.12em] text-[#3F4B69] leading-tight md:text-[11px] md:font-bold md:text-[#64748B]">
+        <p className="text-[10px] font-black normal-case tracking-[0.02em] text-[#3F4B69] leading-tight md:text-[11px] md:font-bold md:uppercase md:tracking-[0.12em] md:text-[#64748B]">
           {label}
         </p>
         <span
@@ -232,8 +261,10 @@ export default async function DashboardPage() {
   ).length;
 
   const recentOrders = pendingOrders.slice(0, 4);
-  const shopUrl = `${new URL(siteOrigin).host}/${shop.slug}`;
-  const fullUrl = `${siteOrigin}/${shop.slug}`;
+  const fullUrl = getShopPublicUrl(shop, siteOrigin);
+  const publicShopUrl = new URL(fullUrl);
+  const shopUrl = `${publicShopUrl.host}${publicShopUrl.pathname}`;
+  const shopSubdomainsEnabled = areShopSubdomainsEnabled();
   const formattedDate = new Intl.DateTimeFormat("fr-FR", {
     weekday: "long",
     day: "numeric",
@@ -282,6 +313,7 @@ export default async function DashboardPage() {
     <>
       {/* Vue ordinateur : mêmes indicateurs, priorités et actions que sur mobile. */}
       <div className="hidden md:block mx-auto w-full max-w-[1600px] space-y-6 px-5 py-6 text-[#0F1E3D] lg:px-8">
+        <ShopDomainNotice slug={shop.slug} isProPlus={effectivePlan === "pro_plus"} enabled={shopSubdomainsEnabled} />
         {deletionDaysLeft !== null && deletionDeadlineFormatted && (
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-[#C8265A] bg-[#FFF1F2] p-4 shadow-sm">
             <div className="flex items-start gap-3">
@@ -409,7 +441,8 @@ export default async function DashboardPage() {
       {/* ═════════════════════════════════════════════════════════════════ */}
       {/* ─── MOBILE VIEW (100% Intact / Inchangé) ─── */}
       {/* ═════════════════════════════════════════════════════════════════ */}
-      <div className="md:hidden mx-auto w-full max-w-6xl space-y-6 px-4 py-5 sm:px-6 sm:py-7">
+      <div className="md:hidden mx-auto w-full max-w-6xl space-y-3 px-4 py-3 pb-0 sm:px-6 sm:py-5">
+        <ShopDomainNotice slug={shop.slug} isProPlus={effectivePlan === "pro_plus"} enabled={shopSubdomainsEnabled} />
         {deletionDaysLeft !== null && deletionDeadlineFormatted && (
           <div className="rounded-[22px] border-[2.5px] border-[#C8265A] bg-[#FFF1F2] p-4 text-[#0F1E3D] shadow-[4px_4px_0_#0F1E3D]">
             <div className="flex items-start gap-2.5">
@@ -486,7 +519,7 @@ export default async function DashboardPage() {
               href={`${fullUrl}?from=seller`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border-[2.5px] border-ink bg-[#0F1E3D] px-4 py-2.5 text-sm font-black text-[#FFFBF2] shadow-[3px_3px_0_#0F1E3D] transition-all hover:-translate-y-0.5 md:rounded-xl md:border-0 md:px-5 md:py-2.5 md:shadow-sm md:hover:bg-[#192F5C]"
+              className="flex w-full items-center justify-center gap-2 rounded-full border-[2.5px] border-ink bg-[#0F1E3D] px-4 py-3 text-sm font-black text-[#FFFBF2] shadow-[3px_3px_0_#0F1E3D] transition-all hover:-translate-y-0.5 md:rounded-xl md:border-0 md:px-5 md:py-2.5 md:shadow-sm md:hover:bg-[#192F5C]"
             >
               Voir ma boutique <ExternalLink size={15} />
             </a>
@@ -653,7 +686,7 @@ export default async function DashboardPage() {
         </div>
       )}
 
-      <section aria-label="Indicateurs de la boutique" className="grid grid-cols-2 items-stretch gap-4 xl:grid-cols-4">
+      <section aria-label="Indicateurs de la boutique" className="grid grid-cols-2 items-stretch gap-3 xl:grid-cols-4">
         <StatCard
           label="Ventes encaissées"
           value={formatFcfa(todayRevenue)}
@@ -687,16 +720,16 @@ export default async function DashboardPage() {
       <section className={`${CARD_CLASS} p-5 sm:p-6`} aria-labelledby="last-30-days-title">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <p className="text-xs font-black uppercase tracking-[0.12em] text-[#C8265A]">Suivi de l’activité</p>
-            <h2 id="last-30-days-title" className="mt-1 font-bricolage text-xl font-black">30 derniers jours</h2>
+            <h2 id="last-30-days-title" className="font-bricolage text-base font-black">Suivi de l’activité</h2>
+            <p className="mt-0.5 text-xs font-medium text-[#65708A]">30 derniers jours</p>
           </div>
-          <Link href="/espace/commandes" className="text-xs font-black text-[#0F1E3D] underline decoration-[#FFC83D] decoration-2 underline-offset-4">
-            Voir toutes les commandes
+          <Link href="/espace/commandes" className="text-xs font-black text-[#C8265A]">
+            Tout voir ›
           </Link>
         </div>
         <div className="mt-4 grid grid-cols-3 gap-3">
           {[
-            { label: "Commandes reçues", value: last30DaysOrders.length, tone: "bg-[#DCE5FF]" },
+            { label: "Reçues", value: last30DaysOrders.length, tone: "bg-[#DCE5FF]" },
             { label: "Livrées", value: deliveredLast30Days, tone: "bg-[#CFEFE6]" },
             { label: "Annulées", value: cancelledLast30Days, tone: "bg-[#F6C3D2]" },
           ].map((metric) => (
@@ -714,7 +747,7 @@ export default async function DashboardPage() {
         <article className={`${CARD_CLASS} p-5 sm:p-6`}>
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.12em] text-[#C8265A]">Priorité</p>
+              <p className="hidden text-xs font-black uppercase tracking-[0.12em] text-[#C8265A] md:block">Priorité</p>
               <h2 className="mt-1 font-bricolage text-xl font-black sm:text-2xl">Commandes à traiter</h2>
             </div>
             <span className="flex h-10 min-w-10 items-center justify-center rounded-full border-2 border-ink bg-[#FFC83D] px-2 text-sm font-black">
@@ -775,40 +808,31 @@ export default async function DashboardPage() {
         </article>
       </section>
 
-      <section className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
-        <article className={`${CARD_CLASS} grid gap-4 p-4 sm:grid-cols-[164px_minmax(0,1fr)] sm:p-5 md:p-6`}>
+      <section className="grid gap-3 lg:grid-cols-[1.1fr_0.9fr]">
+        <article className={`${CARD_CLASS} p-4`}>
           <ShopQrCode
             shopName={shop.name}
             shopUrl={fullUrl}
             themeColor={shop.themeColor}
             shopLogoUrl={getImageUrl(shop.logoKey ?? shop.logoUrl)}
+            appearance="seller-mobile"
           />
-          <div className="flex min-w-0 flex-col justify-center py-1 sm:py-2">
-            <div className="min-w-0">
-              <p className="text-xs font-black uppercase tracking-[0.12em] text-[#C8265A]">À partager</p>
-              <h2 className="mt-1 font-bricolage text-xl font-black">Le lien de ta boutique</h2>
-              <p className="mt-2 break-all rounded-xl border border-ink/15 bg-white/70 px-3 py-2 text-sm font-bold text-[#3F4B69] md:bg-[#F8FAFC] md:border-[#E2E8F0]">
-                {shopUrl}
-              </p>
-            </div>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <ShareShopButton shopName={shop.name} shopUrl={fullUrl} />
-              <a
-                href={`${fullUrl}?from=seller`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center justify-center gap-2 rounded-full border-[2.5px] border-ink bg-white px-4 py-3 text-sm font-black shadow-[3px_3px_0_#0F1E3D] transition-all hover:-translate-y-0.5 md:rounded-xl md:border md:border-[#CBD5E1] md:py-2.5 md:shadow-none md:hover:bg-[#F8FAFC]"
-              >
-                Voir ma boutique <ExternalLink size={15} />
-              </a>
-            </div>
+        </article>
+
+        <article className={`${CARD_CLASS} p-4`}>
+          <p className="text-xs font-black uppercase tracking-[0.12em] text-[#C8265A]">À partager</p>
+          <h2 className="mt-1 font-bricolage text-xl font-black">Le lien de ta boutique</h2>
+          <p className="mt-2 break-all rounded-xl border border-ink/10 bg-[#F0EDE8] px-3 py-2 text-xs font-bold text-[#3F4B69]">
+            {shopUrl}
+          </p>
+          <div className="mt-3">
+            <ShareShopButton shopName={shop.name} shopUrl={fullUrl} />
           </div>
         </article>
 
         <article className="rounded-[22px] border-[2.5px] border-ink bg-[#0F1E3D] p-5 text-white shadow-[4px_4px_0_#FFC83D] sm:p-6 md:rounded-2xl md:border-[#E2E8F0] md:bg-white md:text-ink md:shadow-sm">
-          <p className="text-xs font-black uppercase tracking-[0.12em] text-[#FFC83D] md:text-[#C8265A]">Raccourcis</p>
-          <h2 className="hidden md:block mt-1 font-bricolage text-xl font-black text-ink">Actions rapides</h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <h2 className="font-bricolage text-xl font-black text-white md:text-ink">Raccourcis</h2>
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
             <Link
               href="/espace/produits/nouveau"
               className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border-2 border-white/15 bg-white/[0.06] px-4 py-3 text-sm font-bold transition-colors hover:border-[#FFC83D]/60 hover:bg-white/10 md:rounded-xl md:border md:border-[#E2E8F0] md:bg-[#F8FAFC] md:text-ink md:hover:border-[#0F1E3D]/30 md:hover:bg-[#F1F5F9]"

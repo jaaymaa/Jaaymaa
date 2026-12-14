@@ -1,7 +1,7 @@
 /**
  * Micro-cache en mémoire pour les réglages de la plateforme Jaayma.
  * Évite les requêtes SQL D1 redondantes sur les routes à fort trafic
- * (Landing page, Explorer, Robots, Sitemap, APIs publiques).
+ * (Landing page, Market, Robots, Sitemap, APIs publiques).
  */
 
 export interface CachedPublicFeatures {

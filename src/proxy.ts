@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { isAvailableSlug } from "@/lib/slug";
+import { SHOP_ROOT_DOMAIN } from "@/lib/shop-domain";
 
 const SESSION_COOKIE = "jaay_session";
 
@@ -37,17 +39,52 @@ async function isMaintenanceEnabled(request: NextRequest) {
   }
 }
 
-export async function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+export async function proxy(request: NextRequest) {
+  const url = request.nextUrl.clone();
+  let { pathname } = url;
+
+  // A Pro+ shop subdomain is internally served by the existing shop routes.
+  // Keep app/API/assets routes at the platform level and preserve the browser URL.
+  const hostname = request.nextUrl.hostname.toLowerCase();
+  const suffix = `.${SHOP_ROOT_DOMAIN}`;
+  const shopSlug = process.env.SHOP_SUBDOMAINS_ENABLED === "true" && hostname.endsWith(suffix)
+    ? hostname.slice(0, -suffix.length)
+    : "";
+  const platformPaths = new Set([
+    "api", "_next", "espace", "admin", "connexion", "inscription", "market", "explorer",
+    "mentions-legales", "confidentialite", "maintenance", "robots.txt", "sitemap.xml",
+    "manifest.webmanifest", "sw.js", "favicon.ico",
+  ]);
+  const hostFirstSegment = pathname.split("/").filter(Boolean)[0]?.toLowerCase() ?? "";
+  const isAssetPath = /\.[a-z0-9]{1,8}$/i.test(pathname);
+  const canRewriteShopDomain = Boolean(
+    shopSlug &&
+    isAvailableSlug(shopSlug) &&
+    !platformPaths.has(hostFirstSegment) &&
+    !isAssetPath
+  );
+
+  if (canRewriteShopDomain) {
+    const shopPathPrefix = `/${shopSlug}`;
+    const suffixPath = pathname === "/"
+      ? ""
+      : pathname === shopPathPrefix
+        ? ""
+        : pathname.startsWith(`${shopPathPrefix}/`)
+          ? pathname.slice(shopPathPrefix.length)
+          : pathname;
+    url.pathname = `${shopPathPrefix}${suffixPath}`;
+    pathname = url.pathname;
+  }
 
   // Protect the /espace and /admin routes and all sub-routes
   if (pathname.startsWith("/espace") || pathname.startsWith("/admin")) {
     const sessionToken = request.cookies.get(SESSION_COOKIE)?.value;
 
     if (!sessionToken) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/connexion";
-      return NextResponse.redirect(url);
+      const redirectUrl = request.nextUrl.clone();
+      redirectUrl.pathname = "/connexion";
+      return NextResponse.redirect(redirectUrl);
     }
   }
 
@@ -57,9 +94,9 @@ export async function middleware(request: NextRequest) {
     const sessionToken = request.cookies.get(SESSION_COOKIE)?.value;
 
     if (sessionToken) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/espace";
-      return NextResponse.redirect(url);
+      const redirectUrl = request.nextUrl.clone();
+      redirectUrl.pathname = "/espace";
+      return NextResponse.redirect(redirectUrl);
     }
   }
 
@@ -90,10 +127,10 @@ export async function middleware(request: NextRequest) {
       );
     }
 
-    const url = request.nextUrl.clone();
-    url.pathname = "/maintenance";
-    url.search = "";
-    return NextResponse.rewrite(url, {
+    const maintenanceUrl = request.nextUrl.clone();
+    maintenanceUrl.pathname = "/maintenance";
+    maintenanceUrl.search = "";
+    return NextResponse.rewrite(maintenanceUrl, {
       status: 503,
       headers: {
         "Cache-Control": "no-store, max-age=0",
@@ -103,7 +140,9 @@ export async function middleware(request: NextRequest) {
     });
   }
 
-  const response = NextResponse.next();
+  const response = canRewriteShopDomain
+    ? NextResponse.rewrite(url)
+    : NextResponse.next();
 
   // En-têtes de sécurité renforcés pour toutes les réponses frontend
   response.headers.set("X-Content-Type-Options", "nosniff");
@@ -132,6 +171,7 @@ export async function middleware(request: NextRequest) {
       "admin",
       "connexion",
       "inscription",
+      "market",
       "explorer",
       "mentions-legales",
       "confidentialite",
@@ -142,7 +182,7 @@ export async function middleware(request: NextRequest) {
 
   // Product catalog and shop pages are public. A short edge TTL absorbs repeat
   // visits without caching authenticated seller pages or delaying edits for long.
-  if (request.method === "GET" && (pathname === "/explorer" || isPublicShopPage)) {
+  if (request.method === "GET" && (pathname === "/market" || isPublicShopPage)) {
     response.headers.set("Cache-Control", "public, max-age=0, must-revalidate");
     response.headers.set(
       "Cloudflare-CDN-Cache-Control",

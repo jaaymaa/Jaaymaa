@@ -33,7 +33,7 @@ Le schéma unifié Drizzle SQLite comprend actuellement :
 6. `orders` : Commandes, références `JYM-XXXXXX`, jeton public imprévisible `publicToken`, statut.
 7. `order_items` : Lignes d'articles et snapshot du prix au moment de l'achat.
 8. `subscriptionPayments` : Traçabilité des paiements d'abonnement commerçant (Wave, OM).
-9. `platformSettings` : Réglages globaux (maintenance, explorer, prix des plans).
+9. `platformSettings` : Réglages globaux (maintenance, visibilité du Market, prix des plans).
 10. `shopVisits` : Horodatage des visites pour analytics boutique.
 11. `pushSubscriptions` : Points de terminaison WebPush VAPID.
 12. `adminBroadcasts` : Historique des annonces de plateforme.
@@ -481,11 +481,11 @@ export default function () {
   sleep(Math.random() * 2 + 1);
 
   group('2. Consultation Détail Produit', () => {
-    const res = http.get(`${BASE_URL}/explorer`, {
+    const res = http.get(`${BASE_URL}/market`, {
       tags: { type: 'storefront' },
     });
     check(res, {
-      'Explorer statut 200': (r) => r.status === 200,
+      'Market statut 200': (r) => r.status === 200,
     });
   });
 

@@ -3,6 +3,7 @@
 import { useCartStore } from "@/lib/cart-store";
 import ProductImageFrame, { WAX_PATTERNS } from "@/components/ProductImageFrame";
 import PriceDisplay from "@/components/PriceDisplay";
+import ShopProductCard from "@/components/ShopProductCard";
 import type { Product, ProductOption } from "@/types/schema";
 import { formatFcfa } from "@/lib/money";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -12,7 +13,7 @@ import { trackAnalyticsEvent } from "@/lib/analytics";
 import { getImageUrl } from "@/lib/images";
 import { acquireBodyScrollLock } from "@/lib/body-scroll-lock";
 import { getShopThemeForeground } from "@/lib/shop-theme";
-import { DEFAULT_PRODUCT_IMAGE_KEY, getInitialProductOptionSelections, getProductImageIndex, getProductStartingPrice, getProductVariantPrice, getSelectedProductImageKey, parseProductOptionsJson } from "@/lib/product-variants";
+import { DEFAULT_PRODUCT_IMAGE_KEY, getInitialProductOptionSelections, getProductImageIndex, getProductVariantPrice, getSelectedProductImageKey, parseProductOptionsJson } from "@/lib/product-variants";
 import { Video, Play, ShoppingBag, MessageCircle, Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -553,6 +554,7 @@ export default function ProductList({
   products,
   shopId,
   shopSlug,
+  shopRouteBase,
   shopName = "",
   shopInitials = "JM",
   shopLogoUrl = null,
@@ -565,6 +567,7 @@ export default function ProductList({
   products: ProductCard[];
   shopId: string;
   shopSlug: string;
+  shopRouteBase: string;
   shopName?: string;
   shopInitials?: string;
   shopLogoUrl?: string | null;
@@ -624,7 +627,7 @@ export default function ProductList({
     const hasOptions = parseProductOptionsJson(product.optionsJson).length > 0;
 
     if (hasOptions) {
-      router.push(`/${encodeURIComponent(shopSlug)}/produit/${encodeURIComponent(product.id)}`);
+      router.push(`${shopRouteBase}/produit/${encodeURIComponent(product.id)}`);
     } else {
       handleAdd(product);
     }
@@ -684,7 +687,7 @@ export default function ProductList({
 
     hashHandledRef.current = true;
     if (!window.matchMedia(DESKTOP_PRODUCT_LIST_QUERY).matches) {
-      router.replace(`/${encodeURIComponent(shopSlug)}/produit/${encodeURIComponent(target.id)}`);
+      router.replace(`${shopRouteBase}/produit/${encodeURIComponent(target.id)}`);
       return;
     }
 
@@ -696,7 +699,7 @@ export default function ProductList({
     setPage(Math.floor(productIndex / responsivePageSize) + 1);
     setModalProduct(target);
     window.scrollTo(0, 0);
-  }, [products, router, shopSlug]);
+  }, [products, router, shopRouteBase, shopSlug]);
 
   useEffect(() => {
     const sentinel = stickySentinelRef.current;
@@ -755,53 +758,17 @@ export default function ProductList({
       .filter((it) => it.product.id === product.id)
       .reduce((sum, it) => sum + it.quantity, 0);
 
-    const variantOptions = parseProductOptionsJson(product.optionsJson);
-    const optionCount = variantOptions.length;
-    const hasVariablePrice = variantOptions.some((option) => option.priceByValue !== undefined);
-    const startingPrice = getProductStartingPrice(product.price, variantOptions);
-    const productHref = `/${encodeURIComponent(shopSlug)}/produit/${encodeURIComponent(product.id)}`;
+    const optionCount = parseProductOptionsJson(product.optionsJson).length;
+    const productHref = `${shopRouteBase}/produit/${encodeURIComponent(product.id)}`;
 
     return (
-      <div
+      <ShopProductCard
         key={`${idPrefix}-${product.id}`}
         id={`${idPrefix}-${product.id}`}
-        className={`group flex flex-col justify-between overflow-hidden rounded-2xl border border-[#0F1E3D]/15 bg-[#FFFBF2] shadow-[0_2px_8px_rgba(15,30,61,0.05)] transition-all ${
-          isMobile ? "" : "hover:-translate-y-0.5 hover:border-[#0F1E3D]/35 hover:shadow-[0_6px_18px_rgba(15,30,61,0.08)]"
-        }`}
-      >
-        <Link href={productHref} className={`relative isolate block ${isMobile ? "active:scale-[0.99]" : "cursor-pointer"}`}>
-          <ProductImageFrame
-            imageUrl={product.imageUrl}
-            alt={product.name}
-            wax={wax}
-            height={isMobile ? 190 : 270}
-            desktopClean
-            cover
-            desktopContain={!isMobile}
-            thinFrame
-          />
-          <span
-            className="absolute right-2.5 top-2.5 z-20 h-2.5 w-2.5 rounded-full border border-[#0F1E3D]/40"
-            style={{ backgroundColor: "#C8265A" }}
-          />
-        </Link>
-
-        <div className={isMobile ? "flex items-end justify-between gap-1.5 px-2.5 pb-3 pt-2" : "flex items-end justify-between gap-2 px-3.5 pb-3.5 pt-2.5"}>
-          <Link href={productHref} className="min-w-0 flex-1 cursor-pointer">
-            <p className={isMobile ? "line-clamp-2 min-h-[2rem] text-xs font-semibold leading-tight text-ink" : "line-clamp-2 min-h-[2.5rem] text-sm font-bold leading-tight text-ink group-hover:underline"}>
-              {product.name}
-            </p>
-            {hasVariablePrice && (
-              <span className={`${isMobile ? "block" : "mt-1 block"} text-[10px] font-semibold text-muted`}>
-                À partir de
-              </span>
-            )}
-            <PriceDisplay
-              amount={startingPrice}
-              className={isMobile ? "text-[clamp(1.125rem,6vw,1.5625rem)] leading-tight text-ink" : "mt-1 text-xl font-black leading-tight text-ink"}
-            />
-          </Link>
-
+        product={product}
+        href={productHref}
+        wax={wax}
+        action={(
           <button
             type="button"
             onClick={(e) => handleCardAdd(e, product)}
@@ -822,8 +789,8 @@ export default function ProductList({
               </svg>
             )}
           </button>
-        </div>
-      </div>
+        )}
+      />
     );
   };
 
@@ -1109,7 +1076,7 @@ export default function ProductList({
                       </div>
 
                       <Link
-                        href={`/${shopSlug}/checkout`}
+                        href={`${shopRouteBase}/checkout`}
                         className="flex items-center justify-center w-full py-3.5 rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFC83D] text-[#0F1E3D] font-bricolage font-black text-base shadow-[3.5px_3.5px_0_#0F1E3D] hover:-translate-y-0.5 active:translate-y-0 transition-all text-center"
                       >
                         Commander {formatFcfa(items.reduce((sum, it) => sum + it.product.price * it.quantity, 0))}

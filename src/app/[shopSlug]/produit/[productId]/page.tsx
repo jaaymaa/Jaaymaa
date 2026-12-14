@@ -9,10 +9,10 @@ import { DEFAULT_SHOP_THEME, isValidShopThemeColor } from "@/lib/shop-theme";
 import { getEffectivePlan, isPaidPlan } from "@/lib/plans";
 import { getRequestOrigin } from "@/lib/site-url";
 import { getSocialImageUrl } from "@/lib/social-metadata";
+import { getShopPublicUrl, getShopRouteBase } from "@/lib/shop-domain-server";
 import { getProductStartingPrice, parseProductOptionsJson } from "@/lib/product-variants";
 import TrackVisit from "@/components/TrackVisit";
 import MarketingPixel from "@/components/MarketingPixel";
-import CartButton from "../../CartButton";
 import ProductDetailClient from "./ProductDetailClient";
 
 export const revalidate = 60;
@@ -34,10 +34,11 @@ export async function generateMetadata({ params }: { params: Params }) {
   }
 
   const origin = await getRequestOrigin();
-  const url = new URL(
-    `/${encodeURIComponent(shop.slug)}/produit/${encodeURIComponent(product.id)}`,
-    origin
-  ).toString();
+  const url = getShopPublicUrl(
+    shop,
+    origin,
+    `/produit/${encodeURIComponent(product.id)}`
+  );
   const title = `${product.name} · ${shop.name} | Jaaymaa`;
   const productOptions = parseProductOptionsJson(product.optionsJson);
   const startingPrice = getProductStartingPrice(product.price, productOptions);
@@ -86,6 +87,7 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
   }
 
   const effectivePlan = getEffectivePlan(shop.plan, shop.planExpiresAt);
+  const shopRouteBase = await getShopRouteBase(shop.slug, effectivePlan, shop.planExpiresAt);
   const isVerified = isPaidPlan(effectivePlan);
   const themeColor = isValidShopThemeColor(shop.themeColor)
     ? shop.themeColor
@@ -159,9 +161,9 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
         }}
         product={normalizedProduct}
         relatedProducts={relatedProducts}
+        shopRouteBase={shopRouteBase}
       />
 
-      <CartButton shopId={shop.id} shopSlug={shop.slug} themeColor={themeColor} />
     </>
   );
 }

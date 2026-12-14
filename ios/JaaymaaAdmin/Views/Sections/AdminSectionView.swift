@@ -376,7 +376,7 @@ struct AdminSectionView: View {
         case .accounts:
             return ("COMMUNAUTÉ", "Les vendeurs", "Comptes et activité des vendeurs sur la plateforme.")
         case .products:
-            return ("CATALOGUE", "Produits", "Modère les produits visibles dans Explorer.")
+            return ("CATALOGUE", "Produits", "Modère les produits visibles dans le Market.")
         case .payments:
             return ("FINANCES", "Paiements", "Contrôle et validation des abonnements Pro.")
         case .notifications:

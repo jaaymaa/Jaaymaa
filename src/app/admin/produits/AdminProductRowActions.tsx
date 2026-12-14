@@ -65,8 +65,8 @@ export default function AdminProductRowActions({
         title={isArchived ? "Réactiver ce produit ?" : "Masquer ce produit ?"}
         description={
           isArchived
-            ? `"${productName}" sera de nouveau visible dans la boutique et dans Explorer.`
-            : `"${productName}" sera retiré d’Explorer et masqué de la boutique publique.`
+            ? `"${productName}" sera de nouveau visible dans la boutique et dans le Market.`
+            : `"${productName}" sera retiré du Market et masqué de la boutique publique.`
         }
         confirmLabel={isArchived ? "Oui, réactiver" : "Oui, masquer"}
         cancelLabel="Annuler"

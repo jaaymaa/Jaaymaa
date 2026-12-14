@@ -1,7 +1,7 @@
 "use client";
 
 interface JaaymaAnimatedLogoProps {
-  variant?: "home" | "explorer" | "light";
+  variant?: "home" | "market" | "light";
   height?: number;
   className?: string;
 }
@@ -18,8 +18,8 @@ export default function JaaymaAnimatedLogo({
   const width = Math.round((560 / 104) * height);
 
   // Couleurs adaptées au fond du header tout en gardant exactement l'animation du SVG
-  const tileBg = variant === "explorer" ? "#0F1E3D" : "#FFC83D";
-  const tileJ = variant === "explorer" ? "#FFC83D" : "#0F1E3D";
+  const tileBg = variant === "market" ? "#0F1E3D" : "#FFC83D";
+  const tileJ = variant === "market" ? "#FFC83D" : "#0F1E3D";
   const wordmarkStroke = variant === "home" ? "#FFFFFF" : "#0F1E3D";
   const dotColor = "#C8265A";
 

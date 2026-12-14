@@ -8,10 +8,10 @@ import { useEffect, useState } from "react";
 
 export default function CartButton({
   shopId,
-  shopSlug,
+  shopRouteBase,
 }: {
   shopId: string;
-  shopSlug: string;
+  shopRouteBase: string;
   themeColor?: string;
 }) {
   const [mounted, setMounted] = useState(false);
@@ -29,7 +29,7 @@ export default function CartButton({
   return (
     <div className="fixed bottom-5 right-4 z-40 pb-[env(safe-area-inset-bottom)] md:hidden">
       <Link
-        href={`/${shopSlug}/checkout`}
+        href={`${shopRouteBase}/checkout`}
         prefetch={true}
         onClick={() => setIsNavigating(true)}
         aria-label={`Voir le panier (${count} article${count > 1 ? "s" : ""})`}

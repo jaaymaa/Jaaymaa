@@ -42,6 +42,7 @@ import PriceDisplay from "@/components/PriceDisplay";
 import FormattedDescription from "@/components/FormattedDescription";
 import ConfirmModal from "@/components/ConfirmModal";
 import ProductImageFrame, { WAX_PATTERNS } from "@/components/ProductImageFrame";
+import ShopProductCard from "@/components/ShopProductCard";
 import ShopVerificationBadge from "@/components/ShopVerificationBadge";
 import ProductShareButton from "./ProductShareButton";
 import ProductVariantSelector from "./ProductVariantSelector";
@@ -141,14 +142,17 @@ interface ProductDetailClientProps {
   };
   product: ProductWithMedia;
   relatedProducts: ProductWithMedia[];
+  shopRouteBase: string;
 }
 
 export default function ProductDetailClient({
   shop,
   product,
   relatedProducts,
+  shopRouteBase,
 }: ProductDetailClientProps) {
   const router = useRouter();
+  const shopHomeHref = shopRouteBase || "/";
   const { addItem, items, shopId: cartShopId, clearCart } = useCartStore();
   const [mounted, setMounted] = useState(false);
 
@@ -280,7 +284,7 @@ export default function ProductDetailClient({
     });
 
     if (goToCheckout) {
-      router.push(`/${shop.slug}/checkout`);
+      router.push(`${shopRouteBase}/checkout`);
       return;
     }
 
@@ -307,7 +311,7 @@ export default function ProductDetailClient({
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] sm:px-8 lg:max-w-none lg:px-8 lg:py-4">
           <div className="flex min-w-0 items-center gap-3">
             <Link
-              href={`/${shop.slug}`}
+              href={shopHomeHref}
               replace
               className="inline-flex shrink-0 items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-white/20 sm:text-sm lg:border-[#0F1E3D]/15 lg:bg-white lg:text-[#0F1E3D] lg:hover:bg-[#F0EDE8]"
             >
@@ -316,7 +320,7 @@ export default function ProductDetailClient({
             </Link>
 
             <Link
-              href={`/${shop.slug}`}
+              href={shopHomeHref}
               className="hidden min-w-0 items-center gap-3 sm:flex hover:opacity-90"
             >
               <div className="relative h-9 w-9 shrink-0 overflow-visible rounded-full border-2 border-[#FFC83D] bg-[#FFFBF2]">
@@ -359,7 +363,7 @@ export default function ProductDetailClient({
             )}
 
             <Link
-              href={`/${shop.slug}/checkout`}
+              href={`${shopRouteBase}/checkout`}
               aria-label={`Panier (${shopCartCount})${shopCartTotal > 0 ? `, ${formatFcfa(shopCartTotal)}` : ""}`}
               className="relative inline-flex shrink-0 items-center gap-2 rounded-full border-[2px] border-[#0F1E3D] bg-[#FFC83D] px-4 py-1.5 text-xs font-black text-[#0F1E3D] shadow-[2px_2px_0_#000] transition-transform hover:-translate-y-0.5 sm:text-sm lg:h-9 lg:w-9 lg:justify-center lg:gap-0 lg:border-0 lg:p-0 lg:shadow-none"
             >
@@ -384,7 +388,7 @@ export default function ProductDetailClient({
           aria-label="Fil d'Ariane"
           className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#5B6785] sm:px-8"
         >
-          <Link href={`/${shop.slug}`} className="hover:text-[#0F1E3D] hover:underline">
+          <Link href={shopHomeHref} className="hover:text-[#0F1E3D] hover:underline">
             {shop.name}
           </Link>
           {shop.category && (
@@ -556,8 +560,8 @@ export default function ProductDetailClient({
                 productName={product.name}
                 price={getProductStartingPrice(product.price, productOptions)}
                 shopName={shop.name}
-                shopSlug={shop.slug}
                 productId={product.id}
+                shopRouteBase={shopRouteBase}
               />
             </div>
 
@@ -593,7 +597,7 @@ export default function ProductDetailClient({
                 </div>
               </div>
               <Link
-                href={`/${shop.slug}`}
+                href={shopHomeHref}
                 className="shrink-0 rounded-full border border-[#0F1E3D]/15 bg-white px-3 py-1.5 text-[11px] font-bold text-[#0F1E3D] transition-colors hover:border-[#0F1E3D]/40"
               >
                 Voir la boutique
@@ -691,7 +695,7 @@ export default function ProductDetailClient({
 
               {addedFeedback && shopCartCount > 0 && (
                 <Link
-                  href={`/${shop.slug}/checkout`}
+                  href={`${shopRouteBase}/checkout`}
                   className="flex w-fit max-w-full items-center justify-between gap-4 rounded-full border-2 border-[#0F1E3D] bg-[#0E7C66]/10 px-3.5 py-2 text-xs font-bold text-[#0E7C66] shadow-[2px_2px_0_#0F1E3D] hover:bg-[#0E7C66]/15"
                 >
                   <span>
@@ -765,7 +769,7 @@ export default function ProductDetailClient({
 
               {addedFeedback && shopCartCount > 0 && (
                 <Link
-                  href={`/${shop.slug}/checkout`}
+                  href={`${shopRouteBase}/checkout`}
                   className="flex items-center justify-between gap-3 rounded-full border-[2px] border-[#0E7C66]/30 bg-[#0E7C66]/10 px-4 py-2.5 text-xs font-bold text-[#0E7C66] shadow-[2px_2px_0_#0F1E3D] hover:bg-[#0E7C66]/15"
                 >
                   <span>
@@ -900,7 +904,7 @@ export default function ProductDetailClient({
                   </div>
                 </div>
                 <Link
-                  href={`/${shop.slug}`}
+                  href={shopHomeHref}
                   className="shrink-0 rounded-full border border-[#0F1E3D]/20 bg-[#FFFBF2] px-3 py-1.5 text-xs font-bold text-[#0F1E3D] hover:border-[#0F1E3D]"
                 >
                   Boutique →
@@ -945,7 +949,7 @@ export default function ProductDetailClient({
                 </h2>
               </div>
               <Link
-                href={`/${shop.slug}`}
+                href={shopHomeHref}
                 className="rounded-full bg-[#0F1E3D] px-4 py-2 text-xs font-black text-[#FFC83D] transition-opacity hover:opacity-90 sm:text-sm"
               >
                 Voir tout le catalogue →
@@ -955,40 +959,14 @@ export default function ProductDetailClient({
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 lg:gap-5">
               {relatedProducts.map((rel, i) => {
                 const wax = WAX_PATTERNS[i % WAX_PATTERNS.length];
-                const relOptions = parseProductOptionsJson(rel.optionsJson);
-                const relStartPrice = getProductStartingPrice(rel.price, relOptions);
-                const hasVariable = relOptions.some((o) => o.priceByValue !== undefined);
 
                 return (
-                  <Link
+                  <ShopProductCard
                     key={rel.id}
-                    href={`/${shop.slug}/produit/${rel.id}`}
-                    className="group flex flex-col justify-between overflow-hidden rounded-2xl border-2 border-[#0F1E3D] bg-white shadow-[3px_3px_0_#0F1E3D] transition-all hover:-translate-y-1 hover:shadow-[5px_5px_0_#0F1E3D]"
-                  >
-                    <ProductImageFrame
-                      imageUrl={rel.imageUrl}
-                      alt={rel.name}
-                      wax={wax}
-                      height={220}
-                      desktopClean
-                      cover
-                      desktopContain
-                    />
-                    <div className="border-t border-[#0F1E3D]/10 bg-[#FFFBF2] p-3.5">
-                      <p className="line-clamp-2 min-h-[2.5rem] text-sm font-bold leading-snug text-[#0F1E3D] group-hover:underline">
-                        {rel.name}
-                      </p>
-                      {hasVariable && (
-                        <span className="mt-1 block text-[10px] font-bold text-[#0E7C66]">
-                          À partir de
-                        </span>
-                      )}
-                      <PriceDisplay
-                        amount={relStartPrice}
-                        className="mt-1 text-lg font-black text-[#0F1E3D]"
-                      />
-                    </div>
-                  </Link>
+                    product={rel}
+                    href={`${shopRouteBase}/produit/${rel.id}`}
+                    wax={wax}
+                  />
                 );
               })}
             </div>
@@ -1039,7 +1017,7 @@ export default function ProductDetailClient({
           addItem(next.product, next.selectedOptions, next.qty);
           setPendingShopSwitch(null);
           if (next.goToCheckout) {
-            router.push(`/${shop.slug}/checkout`);
+            router.push(`${shopRouteBase}/checkout`);
           } else {
             setAddedFeedback(true);
             setTimeout(() => setAddedFeedback(false), 3000);

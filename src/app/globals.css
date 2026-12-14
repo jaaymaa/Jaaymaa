@@ -38,6 +38,24 @@
     min-height: 100svh;
   }
 
+  /* iOS Home Screen PWA only: a visually empty opaque color candidate lets
+     WebKit paint the status-bar edge without its scroll-pocket blur. */
+  .ios-pwa-status-edge {
+    display: none;
+  }
+
+  html.ios-installed-pwa .ios-pwa-status-edge {
+    display: block;
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 2147483647;
+    height: 11px;
+    pointer-events: none;
+    background-color: var(--ink);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+
   /* Keep mobile browsers from zooming when a small form control receives focus. */
   @media (max-width: 767px) {
     input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]),

@@ -329,7 +329,7 @@ export function ProductsMobile({
   const planLabel = plan === "pro_plus" ? "Pro+" : plan === "pro" ? "Pro" : "gratuit";
 
   return (
-    <section className="relative -mt-2 min-h-[calc(100dvh-4rem)] bg-[#0F1E3D] px-4 pb-32 pt-5 text-white md:hidden">
+    <section className="relative -mt-2 min-h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] bg-[#0F1E3D] px-4 pb-0 pt-5 text-white md:hidden">
       <div className="mx-auto w-full max-w-[430px]">
         <header className="mb-3">
           <h1 className="font-bricolage text-[25px] font-black leading-tight tracking-[-0.02em]">
@@ -436,7 +436,8 @@ export function ProductsMobile({
         href="/espace/produits/nouveau"
         prefetch={true}
         aria-label="Ajouter un produit"
-        className="fixed bottom-[calc(5.4rem+env(safe-area-inset-bottom))] right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#0F1E3D] bg-[#FFC83D] text-[#0F1E3D] shadow-[0_5px_14px_rgba(15,30,61,0.20)] transition-transform active:scale-95 md:hidden"
+        className="fixed right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#0F1E3D] bg-[#FFC83D] text-[#0F1E3D] shadow-[0_5px_14px_rgba(15,30,61,0.20)] transition-transform active:scale-95 md:hidden"
+        style={{ bottom: "calc(4rem + 0.75rem + max(0.5rem, calc(env(safe-area-inset-bottom) - 1rem)))" }}
       >
         <Plus size={27} strokeWidth={3} />
       </Link>

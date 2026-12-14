@@ -3,6 +3,7 @@ import { getShopBySlug } from "@/services/shop.service";
 import { getImageUrl } from "@/lib/images";
 import { getRequestOrigin } from "@/lib/site-url";
 import { getEffectivePlan, isPaidPlan } from "@/lib/plans";
+import { getShopPublicUrl } from "@/lib/shop-domain-server";
 
 export const dynamic = "force-dynamic";
 
@@ -37,8 +38,8 @@ export async function GET(
     }
 
     const publicOrigin = await getRequestOrigin();
-    const siteUrl = publicOrigin.replace(/\/$/, "");
-    const shopUrl = `${siteUrl}/${shop.slug}`;
+    const siteUrl = new URL(publicOrigin).origin;
+    const shopUrl = getShopPublicUrl(shop, publicOrigin);
 
     const products = shop.products || [];
 
@@ -51,7 +52,7 @@ export async function GET(
           imgUrl = `${siteUrl}${imgUrl}`;
         }
 
-        const productLink = `${shopUrl}?product=${encodeURIComponent(p.id)}`;
+        const productLink = getShopPublicUrl(shop, publicOrigin, `?product=${encodeURIComponent(p.id)}`);
         const description = p.description || p.name;
         const availability = p.stock > 0 ? "in_stock" : "out_of_stock";
 

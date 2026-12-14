@@ -45,7 +45,7 @@ export function consumeExplorerReturnPath(): string | null {
   if (!rawMarker) return null;
 
   let createdAt = 0;
-  let href = "/explorer";
+  let href = "/market";
 
   try {
     const marker: unknown = JSON.parse(rawMarker);
@@ -66,8 +66,11 @@ export function consumeExplorerReturnPath(): string | null {
     return null;
   }
 
-  // Only allow a same-origin Explorer route as the stored destination.
-  if (!/^\/explorer(?:[/?#]|$)/.test(href)) return null;
+  // Preserve old Explorer links from open tabs, but always return to Market.
+  if (/^\/explorer(?:[/?#]|$)/.test(href)) {
+    href = `/market${href.slice("/explorer".length)}`;
+  }
+  if (!/^\/market(?:[/?#]|$)/.test(href)) return null;
 
   return href;
 }

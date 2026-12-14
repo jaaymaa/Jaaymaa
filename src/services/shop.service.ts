@@ -7,6 +7,7 @@ import { getEffectivePlan, getPhotoLimit, getVideoLimit } from "@/lib/plans";
 import { parseDeliveryZones } from "@/lib/delivery-zones";
 import { deleteR2KeysSafely, filterUnreferencedMediaKeys } from "@/lib/r2-cleanup";
 import { fetchProductImagesInChunks } from "@/lib/db-helpers";
+import { invalidateExplorerProductCache } from "@/lib/explorer-cache";
 import { logSystemEvent } from "@/services/logger.service";
 
 export const SHOP_DELETION_GRACE_DAYS = 30;
@@ -282,11 +283,13 @@ export async function listPublicShops(
 
 export async function listPublicShopSlugs(
   customDb?: AppDb
-): Promise<Array<{ slug: string; updatedAt: Date | null }>> {
+): Promise<Array<{ slug: string; plan: string | null; planExpiresAt: Date | null; updatedAt: Date | null }>> {
   const db = customDb || (await getDb());
   return db
     .select({
       slug: shops.slug,
+      plan: shops.plan,
+      planExpiresAt: shops.planExpiresAt,
       updatedAt: shops.updatedAt,
     })
     .from(shops)
@@ -551,6 +554,7 @@ export async function scheduleShopDeletion(
 
   if (!customDb) {
     await invalidateShopKvCache(existing.slug);
+    await invalidateExplorerProductCache();
     await logSystemEvent({
       level: "warn",
       category: "system",
@@ -609,6 +613,7 @@ export async function reactivateDeletedShop(
 
   if (!customDb) {
     await invalidateShopKvCache(existing.slug);
+    await invalidateExplorerProductCache();
     await logSystemEvent({
       level: "info",
       category: "system",
@@ -666,6 +671,7 @@ export async function hardDeleteShopAndAssets(
 
   if (!customDb) {
     await invalidateShopKvCache(shop.slug);
+    await invalidateExplorerProductCache();
   }
 
   return { slug: shop.slug, name: shop.name };

@@ -119,7 +119,7 @@ export default function ShopDeletionCard({
         onClose={() => setConfirmOpen(false)}
         onConfirm={handleConfirmDelete}
         title="Supprimer votre boutique ?"
-        description={`"${shopName}" sera immédiatement retirée du web et d'Explorer. Vous aurez 30 jours pour la réactiver depuis votre espace vendeur avant suppression définitive de toutes vos photos, produits et données.`}
+        description={`"${shopName}" sera immédiatement retirée du web et du Market. Vous aurez 30 jours pour la réactiver depuis votre espace vendeur avant suppression définitive de toutes vos photos, produits et données.`}
         confirmLabel="Oui, programmer la suppression"
         cancelLabel="Annuler"
         variant="danger"

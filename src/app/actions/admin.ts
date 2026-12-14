@@ -189,7 +189,7 @@ export async function setShopSuspension(shopId: string, isSuspended: boolean) {
     revalidatePath("/admin/logs");
     revalidatePath("/espace", "layout");
     revalidatePath("/espace/boutique");
-    revalidatePath("/explorer");
+    revalidatePath("/market");
     if (result?.slug) {
       revalidatePath(`/${result.slug}`);
     }
@@ -207,17 +207,17 @@ export async function setExplorerEnabled(enabled: boolean) {
     await logSystemEvent({
       level: "info",
       category: "admin",
-      message: enabled ? "Explorer activé" : "Explorer masqué",
+      message: enabled ? "Market activé" : "Market masqué",
       phone: admin.phone,
     });
     revalidatePath("/admin/reglages");
     revalidatePath("/admin/logs");
     revalidatePath("/");
-    revalidatePath("/explorer");
+    revalidatePath("/market");
     revalidatePath("/sitemap.xml");
     return { success: true };
   } catch (error) {
-    return { error: error instanceof Error ? error.message : "Impossible de modifier la visibilité d’Explorer." };
+    return { error: error instanceof Error ? error.message : "Impossible de modifier la visibilité du Market." };
   }
 }
 
@@ -335,7 +335,7 @@ export async function setProductStatusAction(productId: string, status: "ACTIVE"
     });
     revalidatePath("/admin/produits");
     revalidatePath("/admin/logs");
-    revalidatePath("/explorer");
+    revalidatePath("/market");
     revalidatePath(`/${res.shopSlug}`);
     return { success: true };
   } catch (error) {
@@ -360,7 +360,7 @@ export async function deleteShopAction(shopId: string) {
     revalidatePath("/admin/abonnements");
     revalidatePath("/admin/comptes");
     revalidatePath("/admin/logs");
-    revalidatePath("/explorer");
+    revalidatePath("/market");
     return { success: true };
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Impossible de supprimer la boutique." };

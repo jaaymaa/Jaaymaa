@@ -12,7 +12,7 @@ struct ProductModerationContent: View {
 
     var body: some View {
         SectionCard(
-            title: "Modération Explorer",
+            title: "Modération Market",
             subtitle: "\(page.total) produits · retire ou réactive une fiche publique",
             symbol: "shippingbox.fill",
             accent: JaaymaStyle.hibiscus
@@ -93,7 +93,7 @@ struct ProductModerationContent: View {
             titleVisibility: .visible
         ) {
             if let product = pendingProduct, product.status == "ARCHIVED" {
-                Button("Réactiver dans la boutique et Explorer") {
+                Button("Réactiver dans la boutique et le Market") {
                     Task { await update(product, to: "ACTIVE") }
                 }
             } else if let product = pendingProduct {
@@ -105,8 +105,8 @@ struct ProductModerationContent: View {
         } message: {
             if let product = pendingProduct {
                 Text(product.status == "ARCHIVED"
-                     ? "\(product.name) redeviendra visible dans la boutique et Explorer."
-                     : "\(product.name) sera retiré d’Explorer et masqué de la boutique publique.")
+                     ? "\(product.name) redeviendra visible dans la boutique et le Market."
+                     : "\(product.name) sera retiré du Market et masqué de la boutique publique.")
             }
         }
         .sensoryFeedback(.success, trigger: completedUpdates)

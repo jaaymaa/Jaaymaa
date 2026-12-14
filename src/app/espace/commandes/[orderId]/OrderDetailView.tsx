@@ -54,7 +54,7 @@ export default function OrderDetailView({ order }: { order: Order }) {
   }
 
   return (
-    <div className="mx-auto min-h-screen max-w-xl p-5 bg-[#0F1E3D] md:min-h-0 md:bg-transparent md:max-w-6xl md:px-8 md:py-7 xl:max-w-[1320px]">
+    <div className="mx-auto min-h-screen max-w-xl px-5 pb-0 pt-5 bg-[#0F1E3D] md:min-h-0 md:bg-transparent md:max-w-6xl md:px-8 md:py-7 xl:max-w-[1320px]">
       {/* ─── HEADER ─── */}
       <div className="flex items-center gap-3 mb-6 md:mb-3">
         <Link

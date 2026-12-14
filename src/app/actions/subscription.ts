@@ -4,6 +4,7 @@ import { getCurrentSellerContext, getCurrentSellerId } from "@/lib/auth";
 import {
   createSubscriptionPaymentIntent,
   reconcileSubscriptionPayment as reconcileSubscriptionPaymentService,
+  SubscriptionPaymentPendingError,
 } from "@/services/subscription.service";
 import { redirect } from "next/navigation";
 
@@ -30,7 +31,10 @@ export async function startProSubscriptionPayment(formData: FormData): Promise<n
       sellerContext.sellerId,
       durationMonths
     );
-  } catch {
+  } catch (error) {
+    if (error instanceof SubscriptionPaymentPendingError) {
+      redirect(`/espace/abonnement?paiement=${encodeURIComponent(error.paymentId)}&retour=incertain`);
+    }
     redirect("/espace/abonnement?erreur=paiement");
   }
 

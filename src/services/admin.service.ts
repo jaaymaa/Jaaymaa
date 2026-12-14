@@ -3,7 +3,12 @@ import { eq, and, desc, count, sum, sql, like, or, gte, lt, isNull, inArray, exi
 import { getDb, getRoutingKV, shops, products, productImages, orders, users, sessions, platformSettings, adminBroadcasts, orderItems, pushSubscriptions, subscriptionPayments, type AppDb } from "@/db";
 import { normalizePhone } from "@/lib/phone";
 import { hashPassword } from "@/services/auth.service";
-import { invalidateShopKvCache } from "@/services/shop.service";
+import {
+  hardDeleteShopAndAssets,
+  invalidateShopKvCache,
+  SHOP_DELETION_GRACE_DAYS,
+} from "@/services/shop.service";
+import { invalidateExplorerProductCache } from "@/lib/explorer-cache";
 import { getGoogleAnalyticsDashboard, getGoogleAnalyticsRealtime } from "@/services/google-analytics.service";
 import { isPushConfigured } from "@/services/notification.service";
 import { platformSettingsCache } from "@/lib/settings-cache";
@@ -754,16 +759,30 @@ export async function adminUpdateShopStatus(
 
   if (!currentShop) throw new Error("Boutique introuvable.");
 
+  if (status === "ACTIVE" && currentShop.deletedAt) {
+    const gracePeriodMs = SHOP_DELETION_GRACE_DAYS * 24 * 60 * 60 * 1000;
+    if (Date.now() - currentShop.deletedAt.getTime() >= gracePeriodMs) {
+      await hardDeleteShopAndAssets(currentShop.id, db);
+      if (!customDb) {
+        await invalidateShopKvCache(currentShop.slug);
+        await invalidateExplorerProductCache();
+      }
+      throw new Error("Le délai de réactivation de 30 jours est dépassé : cette boutique a été supprimée définitivement.");
+    }
+  }
+
   await db
     .update(shops)
     .set({
       status,
+      deletedAt: status === "ACTIVE" ? null : currentShop.deletedAt,
       updatedAt: new Date(),
     })
     .where(eq(shops.id, shopId));
 
   if (!customDb) {
     await invalidateShopKvCache(currentShop.slug);
+    await invalidateExplorerProductCache();
   }
 
   return { success: true, slug: currentShop.slug };

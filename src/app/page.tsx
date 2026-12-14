@@ -12,6 +12,8 @@ import { exploreProducts } from "@/services/product.service";
 import { getSubscriptionPrices } from "@/services/subscription.service";
 import { getImageUrl } from "@/lib/images";
 import JaaymaAnimatedLogo from "@/components/JaaymaAnimatedLogo";
+import { areShopSubdomainsEnabled, getShopPublicUrl } from "@/lib/shop-domain-server";
+import { getRequestOrigin } from "@/lib/site-url";
 
 export const metadata = {
   title: "Jaaymaa — Ta boutique en ligne, en un lien",
@@ -64,11 +66,13 @@ function Wordmark({ color = "#0F1E3D", size = 1 }: { color?: string; size?: numb
 }
 
 async function LandingContent() {
-  const [sellerId, explorerEnabled, productResults, subscriptionPrices] = await Promise.all([
+  const [sellerId, explorerEnabled, productResults, subscriptionPrices, shopSubdomainsEnabled, requestOrigin] = await Promise.all([
     getCurrentSellerId(),
     getPublicFeatures().then(({ explorerEnabled }) => explorerEnabled).catch(() => true),
     exploreProducts({ page: 1, limit: 6 }).catch(() => ({ items: [], hasNextPage: false })),
     getSubscriptionPrices().catch(() => null),
+    Promise.resolve(areShopSubdomainsEnabled()),
+    getRequestOrigin(),
   ]);
   const showcaseProducts = productResults.items.slice(0, 3);
   const showcaseShop = showcaseProducts[0]?.shop;
@@ -82,7 +86,13 @@ async function LandingContent() {
     <>
       {/* ─── MOBILE LANDING (inchangé) ─── */}
       <div className="min-h-screen overflow-x-hidden md:hidden" style={{ backgroundColor: "#0E7C66" }}>
-        <header className="flex min-h-screen flex-col" style={{ backgroundColor: "#0E7C66", minHeight: "100dvh" }}>
+        <header
+          className="flex min-h-screen flex-col"
+          style={{
+            backgroundColor: "#0E7C66",
+            minHeight: "calc(100dvh + env(safe-area-inset-bottom))",
+          }}
+        >
           {/*  NAVBAR  */}
           <nav
             className="w-full px-5 pb-2 flex items-center justify-between max-w-2xl mx-auto"
@@ -236,7 +246,7 @@ async function LandingContent() {
           </section>
         </header>
 
-        {/*  EXPLORER section  */}
+        {/*  MARKET section  */}
         {explorerEnabled && (
           <section className="bg-white py-14 px-5">
             <div className="max-w-2xl mx-auto">
@@ -250,12 +260,12 @@ async function LandingContent() {
                 Découvre des boutiques sénégalaises  mode, beauté, maison  et commande en quelques secondes.
               </p>
               <Link
-                href="/explorer"
+                href="/market"
                 prefetch={true}
                 className="inline-flex items-center gap-2 font-bold text-sm px-6 py-3 rounded-full border-[2.5px] border-ink transition-transform active:scale-95"
                 style={{ backgroundColor: "#0F1E3D", color: "#FFC83D", boxShadow: "4px 4px 0 #FFC83D" }}
               >
-                Explorer les boutiques
+                Découvrir le Market
               </Link>
             </div>
           </section>
@@ -342,7 +352,7 @@ async function LandingContent() {
             <p className="mt-2 text-sm font-medium leading-6 text-[#C3CCE6]">
               Commence gratuitement, passe à Pro quand ta boutique grandit.
             </p>
-            <SubscriptionPricingCards pricing={subscriptionPrices} layout="mobile" />
+            <SubscriptionPricingCards pricing={subscriptionPrices} layout="mobile" shopSubdomainsEnabled={shopSubdomainsEnabled} />
           </div>
         </section>
 
@@ -394,7 +404,7 @@ async function LandingContent() {
                   <Link href="/inscription" className="hover:text-white transition-colors">Inscription</Link>
                 </>
               )}
-              {explorerEnabled && <Link href="/explorer" prefetch={true} className="hover:text-white transition-colors">Explorer</Link>}
+              {explorerEnabled && <Link href="/market" prefetch={true} className="hover:text-white transition-colors">Market</Link>}
               <Link href="/mentions-legales" className="hover:text-white transition-colors">Mentions légales</Link>
               <Link href="/confidentialite" className="hover:text-white transition-colors">Confidentialité</Link>
             </div>
@@ -416,8 +426,8 @@ async function LandingContent() {
 
             <div className="flex items-center gap-9 text-[17px] font-semibold text-white">
               {explorerEnabled && (
-                <Link href="/explorer" prefetch={true} className="hover:text-[#FFC83D] transition-colors">
-                  Explorer
+                <Link href="/market" prefetch={true} className="hover:text-[#FFC83D] transition-colors">
+                  Market
                 </Link>
               )}
               <a href="#comment-ca-marche" className="hover:text-[#FFC83D] transition-colors">
@@ -527,7 +537,7 @@ async function LandingContent() {
                       {showcaseProducts.map(({ product, shop, imageUrl }, index) => (
                         <Link
                           key={product.id}
-                          href={`/${shop.slug}?product=${encodeURIComponent(product.id)}`}
+                          href={getShopPublicUrl(shop, requestOrigin, `?product=${encodeURIComponent(product.id)}`)}
                           className="group min-w-0"
                         >
                           <div className="overflow-hidden rounded-[18px] border-[1.5px] border-[#0F1E3D]/15 bg-white transition-transform group-hover:-translate-y-1">
@@ -562,7 +572,7 @@ async function LandingContent() {
               <div className="w-full max-w-[380px] mt-4 self-end rotate-2 transition-transform hover:rotate-0 duration-300">
                 <div className="w-full rounded-[20px] border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] shadow-[5px_5px_0_#0F1E3D]">
                   {showcaseShop ? (
-                    <Link href={`/${showcaseShop.slug}`} className="flex items-center justify-between gap-4 p-4">
+                    <Link href={getShopPublicUrl(showcaseShop, requestOrigin)} className="flex items-center justify-between gap-4 p-4">
                       <div className="flex min-w-0 items-center gap-3">
                         <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border-[2px] border-[#0F1E3D]/15 bg-[#FFC83D] font-bricolage text-base font-black text-[#0F1E3D]">
                           {showcaseShop.logoKey ? (
@@ -589,7 +599,7 @@ async function LandingContent() {
           </div>
         </section>
 
-        {/* ─── EXPLORER SECTION DESKTOP (présente sur mobile, ajoutée sur desktop) ─── */}
+        {/* ─── MARKET SECTION DESKTOP ─── */}
         {explorerEnabled && (
           <section className="relative z-10 border-t-[3px] border-b-[3px] border-[#0F1E3D] bg-[#FFFBF2] px-6 py-14 sm:px-10 lg:px-12 lg:py-16 xl:py-20">
             <div className="mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12 xl:gap-20">
@@ -605,11 +615,11 @@ async function LandingContent() {
                 </p>
                 <div className="mt-7">
                   <Link
-                    href="/explorer"
+                    href="/market"
                     prefetch={true}
                     className="group inline-flex items-center gap-3 rounded-full border-[2.5px] border-[#0F1E3D] bg-[#0F1E3D] px-7 py-3.5 font-bricolage text-base font-black text-[#FFC83D] shadow-[4px_4px_0_#FFC83D] transition-transform hover:-translate-y-0.5"
                   >
-                    Explorer les boutiques <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
+                    Découvrir le Market <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
                   </Link>
                 </div>
                 <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-bold text-[#5B6785]">
@@ -653,7 +663,7 @@ async function LandingContent() {
                         {marketPreview.map(({ product, shop, imageUrl }, index) => (
                           <Link
                             key={product.id}
-                            href={`/${shop.slug}?product=${encodeURIComponent(product.id)}`}
+                            href={getShopPublicUrl(shop, requestOrigin, `?product=${encodeURIComponent(product.id)}`)}
                             className="group min-w-0"
                           >
                             <div className="overflow-hidden rounded-2xl border border-[#0F1E3D]/15 bg-white transition-transform group-hover:-translate-y-0.5">
@@ -810,7 +820,7 @@ async function LandingContent() {
                 Commence gratuitement, passe à Pro quand ta boutique grandit.
               </p>
             </div>
-            <SubscriptionPricingCards pricing={subscriptionPrices} layout="desktop" />
+            <SubscriptionPricingCards pricing={subscriptionPrices} layout="desktop" shopSubdomainsEnabled={shopSubdomainsEnabled} />
           </div>
         </section>
 
@@ -854,7 +864,7 @@ async function LandingContent() {
               © 2026 Jaaymaa. Tous droits réservés. Fait avec passion au Sénégal.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm font-semibold text-[#9AA6C6]">
-              {explorerEnabled && <Link href="/explorer" className="hover:text-white transition-colors">Explorer</Link>}
+              {explorerEnabled && <Link href="/market" className="hover:text-white transition-colors">Market</Link>}
               <Link href="/connexion" className="hover:text-white transition-colors">Connexion</Link>
               <Link href="/inscription" className="hover:text-white transition-colors">Inscription</Link>
               <Link href="/mentions-legales" className="hover:text-white transition-colors">Mentions légales</Link>

@@ -76,12 +76,15 @@ function DeliveryZonePicker({
 
 export default function CheckoutPage({
   shopSlug,
+  shopRouteBase,
   shop,
 }: {
   shopSlug: string;
+  shopRouteBase: string;
   shop: { id: string; name: string; deliveryFee: number; deliveryZones: DeliveryZone[] };
 }) {
   const router = useRouter();
+  const shopHomeHref = shopRouteBase || "/";
   const [mounted, setMounted] = useState(false);
   const { items, shopId, getCartTotal, removeItem, clearCart } = useCartStore();
 
@@ -99,6 +102,13 @@ export default function CheckoutPage({
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (!mounted || items.length > 0 || isSubmitting || isRedirecting) return;
+
+    setIsRedirecting(true);
+    router.replace(shopHomeHref);
+  }, [isRedirecting, isSubmitting, items.length, mounted, router, shopSlug]);
 
   useEffect(() => {
     if (!mounted || !items.length || checkoutTracked) return;
@@ -130,14 +140,12 @@ export default function CheckoutPage({
     );
   }
 
-  // Ne pas afficher l'écran vide si on est en train de rediriger vers la confirmation
-  if (items.length === 0 && !isSubmitting && !isRedirecting) {
+  // Revenir à la boutique au lieu d'afficher une page "Panier vide".
+  if (items.length === 0 && !isSubmitting) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center" style={{ backgroundColor: "#0A1530" }}>
-        <p className="font-bricolage font-black text-white text-2xl mb-3">Panier vide</p>
-        <Link href={`/${shopSlug}`} className="px-6 py-3 rounded-full font-bold text-sm border-[2px] border-sun" style={{ backgroundColor: "#FFC83D", color: "#0F1E3D" }}>
-          Retour à la boutique
-        </Link>
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center" style={{ backgroundColor: "#0A1530" }} aria-busy="true">
+        <JaaymaLoader variant="main" size={96} label="Retour à la boutique" />
+        <p className="font-bricolage text-sm font-black text-white">Retour à la boutique…</p>
       </div>
     );
   }
@@ -207,7 +215,7 @@ export default function CheckoutPage({
       });
       // Naviguer d'abord, puis vider le panier pour éviter le flash "Panier vide"
       setIsRedirecting(true);
-      router.push(`/${shopSlug}/commande/${res.publicToken}`);
+      router.push(`${shopRouteBase}/commande/${res.publicToken}`);
       clearCart();
     }
   }
@@ -217,7 +225,7 @@ export default function CheckoutPage({
       {/* ─── HEADER ─── */}
       <div className="relative z-10 mx-auto max-w-xl px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] md:max-w-6xl md:px-8 md:pt-10">
         {/* Retour */}
-        <Link href={`/${shopSlug}`} className="mb-4 inline-flex items-center gap-2 text-xs sm:text-sm font-bold uppercase tracking-wider text-[#9AA6C6] transition-colors hover:text-white">
+        <Link href={shopHomeHref} className="mb-4 inline-flex items-center gap-2 text-xs sm:text-sm font-bold uppercase tracking-wider text-[#9AA6C6] transition-colors hover:text-white">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
             <path d="M15 5l-7 7 7 7" />
           </svg>
@@ -700,8 +708,10 @@ export default function CheckoutPage({
         isOpen={showClearCartModal}
         onClose={() => setShowClearCartModal(false)}
         onConfirm={() => {
-          clearCart();
+          setIsRedirecting(true);
           setShowClearCartModal(false);
+          clearCart();
+          router.replace(shopHomeHref);
         }}
         title="Vider votre panier ?"
         description="Tous les articles actuellement sélectionnés seront retirés de votre commande."

@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://jaayma-sn.jaayma.workers.dev"><strong>Découvrir Jaaymaa</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://jaayma-sn.jaayma.workers.dev/explorer">Explorer les boutiques</a>
+  <a href="https://jaayma-sn.jaayma.workers.dev/market">Découvrir le Market</a>
   &nbsp;·&nbsp;
   <a href="docs/assets/jaaymaa-logo.svg">Logo officiel en SVG</a>
 </p>
@@ -30,7 +30,7 @@
 | --- | --- |
 | **Boutiques en ligne** | Présenter une marque, ses produits et les informations utiles aux clients. |
 | **Espace vendeur** | Gérer la boutique, le catalogue, les commandes, les abonnements et les notifications. |
-| **Explorer** | Découvrir des boutiques et parcourir leurs produits; les boutiques Pro+ bénéficient d’une mise en avant. |
+| **Market** | Découvrir des boutiques et parcourir leurs produits; les boutiques Pro+ bénéficient d’une mise en avant. |
 | **Administration web** | Suivre les comptes, boutiques, commandes, abonnements et réglages de la plateforme. |
 | **Jaaymaa Admin pour iOS** | Application native SwiftUI d’administration, compilée en IPA pour installation personnelle avec Sideloadly. |
 
@@ -40,7 +40,7 @@
 - **Partage facile** : chaque vendeur dispose d’une vitrine à partager, notamment sur WhatsApp.
 - **Paiements familiers** : paiement à la livraison, Wave et Orange Money selon les moyens activés par la boutique.
 - **Gestion sur mobile** : les outils vendeurs sont conçus pour rester pratiques sur téléphone.
-- **Découverte des boutiques** : l’Explorer aide les clients à trouver de nouveaux vendeurs.
+- **Découverte des boutiques** : le Market aide les clients à trouver de nouveaux vendeurs.
 
 ## Technologies
 

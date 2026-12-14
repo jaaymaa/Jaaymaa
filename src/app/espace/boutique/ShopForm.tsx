@@ -1,11 +1,15 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Copy, Plus, Trash2 } from "lucide-react";
+import type { FormEvent } from "react";
+import { Check, ChevronDown, Copy, ExternalLink, Plus, Trash2 } from "lucide-react";
 import { JaaymaLoader } from "@/components/JaaymaLoader";
 import { upsertShop } from "../../actions/shop";
 import { formatPhone } from "@/lib/phone";
 import { suggestSlug } from "@/lib/slug";
+import { getShopSubdomain } from "@/lib/shop-domain";
+import { getImageUrl } from "@/lib/images";
+import { getEffectivePlan } from "@/lib/plans";
 import { DEFAULT_SHOP_THEME, getShopThemeForeground, hexToRgba, SHOP_THEMES } from "@/lib/shop-theme";
 import type { DeliveryZone, Shop } from "@/types/schema";
 import ImageUploader from "@/components/ImageUploader";
@@ -25,7 +29,17 @@ const SHOP_CATEGORIES = [
   "Autre",
 ];
 
-export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: { shop: Shop | null; publicOrigin: string; canUseMarketingTools: boolean }) {
+const SHOP_SETTINGS_TABS = [
+  { id: "profile", label: "Profil" },
+  { id: "appearance", label: "Apparence" },
+  { id: "delivery", label: "Livraison" },
+  { id: "payment", label: "Paiement" },
+  { id: "marketing", label: "Marketing" },
+] as const;
+
+type ShopSettingsTab = (typeof SHOP_SETTINGS_TABS)[number]["id"];
+
+export default function ShopForm({ shop, publicOrigin, canUseMarketingTools, shopSubdomainsEnabled }: { shop: Shop | null; publicOrigin: string; canUseMarketingTools: boolean; shopSubdomainsEnabled: boolean }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction, isPending] = useActionState(upsertShop, initialState);
@@ -37,6 +51,7 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
   const [selectedCategory, setSelectedCategory] = useState(shop?.category || "");
   const [selectedTheme, setSelectedTheme] = useState(shop?.themeColor || DEFAULT_SHOP_THEME);
   const [deliveryZones, setDeliveryZones] = useState<DeliveryZone[]>(shop?.deliveryZones ?? []);
+  const [whatsapp, setWhatsapp] = useState(shop?.whatsapp ? formatPhone(shop.whatsapp) : "");
   const [waveNumber, setWaveNumber] = useState(
     shop?.waveNumber ? formatPhone(shop.waveNumber) : ""
   );
@@ -44,10 +59,25 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
   const [orangeMoneyNumber, setOrangeMoneyNumber] = useState(
     shop?.orangeMoneyNumber ? formatPhone(shop.orangeMoneyNumber) : ""
   );
+  const [isDesktop, setIsDesktop] = useState(false);
+  const [activeTab, setActiveTab] = useState<ShopSettingsTab>("profile");
+  const [isPublished, setIsPublished] = useState(shop?.isPublished ?? false);
+  const [acceptsCash, setAcceptsCash] = useState(shop?.acceptsCash ?? true);
+  const [isDirty, setIsDirty] = useState(false);
+  const [imageUploadResetKey, setImageUploadResetKey] = useState(0);
+  const [clientValidationError, setClientValidationError] = useState<string | null>(null);
   const [slugTouched, setSlugTouched] = useState(Boolean(shop?.slug));
   const [copiedFeed, setCopiedFeed] = useState(false);
+  const [copiedShopUrl, setCopiedShopUrl] = useState(false);
   const isSuspended = Boolean(shop?.isSuspended || shop?.status === "SUSPENDED");
   const publicHost = new URL(publicOrigin).host;
+  const isProPlus = shop ? getEffectivePlan(shop.plan, shop.planExpiresAt) === "pro_plus" : false;
+  const usesCustomDomain = Boolean(shopSubdomainsEnabled && isProPlus);
+  const shopAddress = shop
+    ? usesCustomDomain
+      ? getShopSubdomain(slug || shop.slug)
+      : `${publicHost}/${slug || shop.slug}`
+    : "";
   const paymentAndDeliveryReady = Boolean(
     shop &&
       (shop.acceptsCash || shop.wavePaymentLink || shop.waveNumber || shop.orangeMoneyNumber) &&
@@ -55,6 +85,7 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
   );
   const selectedThemePreset = SHOP_THEMES.find(({ value }) => value === selectedTheme);
   const isCustomTheme = !selectedThemePreset;
+  const logoPreviewUrl = getImageUrl(shop?.logoKey ?? shop?.logoUrl);
 
   useEffect(() => {
     if (shop) {
@@ -63,14 +94,19 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
       setSelectedCategory(shop.category || "");
       setSelectedTheme(shop.themeColor || DEFAULT_SHOP_THEME);
       setDeliveryZones(shop.deliveryZones ?? []);
+      setWhatsapp(shop.whatsapp ? formatPhone(shop.whatsapp) : "");
       setWaveNumber(shop.waveNumber ? formatPhone(shop.waveNumber) : "");
       setWavePaymentLink(shop.wavePaymentLink || "");
       setOrangeMoneyNumber(shop.orangeMoneyNumber ? formatPhone(shop.orangeMoneyNumber) : "");
+      setIsPublished(shop.isPublished ?? false);
+      setAcceptsCash(shop.acceptsCash ?? true);
+      setIsDirty(false);
     }
   }, [shop]);
 
   useEffect(() => {
     if (state?.success) {
+      setIsDirty(false);
       router.refresh();
     }
   }, [state, router]);
@@ -78,8 +114,10 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
   useEffect(() => {
     const viewport = window.matchMedia("(min-width: 768px)");
     const syncDesktopSections = () => {
-      formRef.current?.querySelectorAll<HTMLDetailsElement>("#storefront-settings, #payment-settings").forEach((section) => {
-        section.open = viewport.matches;
+      const desktop = viewport.matches;
+      setIsDesktop(desktop);
+      formRef.current?.querySelectorAll<HTMLDetailsElement>("#storefront-settings, #payment-settings, #marketing-settings").forEach((section) => {
+        section.open = desktop;
       });
     };
     syncDesktopSections();
@@ -87,8 +125,52 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
     return () => viewport.removeEventListener("change", syncDesktopSections);
   }, []);
 
+  const shopUrl = usesCustomDomain
+    ? `https://${getShopSubdomain(slug || shop?.slug || "")}`
+    : `${publicOrigin.replace(/\/$/, "")}/${slug || shop?.slug || ""}`;
+
+  function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
+    setClientValidationError(null);
+    if (!name.trim() || !slug.trim()) {
+      event.preventDefault();
+      setActiveTab("profile");
+      setClientValidationError("Renseigne le nom et le lien de ta boutique avant l’enregistrement.");
+    }
+  }
+
+  function resetForm() {
+    formRef.current?.reset();
+    setName(shop?.name || "");
+    setSlug(shop?.slug || "");
+    setSlugTouched(Boolean(shop?.slug));
+    setSelectedCategory(shop?.category || "");
+    setSelectedTheme(shop?.themeColor || DEFAULT_SHOP_THEME);
+    setDeliveryZones(shop?.deliveryZones ?? []);
+    setWhatsapp(shop?.whatsapp ? formatPhone(shop.whatsapp) : "");
+    setWaveNumber(shop?.waveNumber ? formatPhone(shop.waveNumber) : "");
+    setWavePaymentLink(shop?.wavePaymentLink || "");
+    setOrangeMoneyNumber(shop?.orangeMoneyNumber ? formatPhone(shop.orangeMoneyNumber) : "");
+    setIsPublished(shop?.isPublished ?? false);
+    setAcceptsCash(shop?.acceptsCash ?? true);
+    setClientValidationError(null);
+    setIsDirty(false);
+    setActiveTab("profile");
+    setImageUploadResetKey((current) => current + 1);
+    router.refresh();
+  }
+
+  async function copyShopUrl() {
+    try {
+      await navigator.clipboard.writeText(shopUrl);
+      setCopiedShopUrl(true);
+      window.setTimeout(() => setCopiedShopUrl(false), 1800);
+    } catch {
+      setCopiedShopUrl(false);
+    }
+  }
+
   return (
-    <div className="mx-auto min-h-screen max-w-xl p-5 pb-24 bg-[#0F1E3D] md:min-h-0 md:bg-transparent md:max-w-6xl md:px-8 md:py-7 xl:max-w-[1400px]">
+    <div className="mx-auto min-h-screen max-w-xl bg-[#0F1E3D] p-5 pb-24 md:min-h-0 md:max-w-6xl md:bg-transparent md:px-8 md:pt-7 md:pb-32 xl:max-w-[1400px]">
       {shop?.deletedAt && (
         <ShopDeletionCard shopName={shop.name} deletedAt={shop.deletedAt} />
       )}
@@ -103,11 +185,105 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
           </div>
         </div>
       )}
-      <form ref={formRef} action={formAction} className="space-y-6 md:grid md:grid-cols-2 md:items-start md:gap-6 md:space-y-0">
-      <div className="space-y-6 md:space-y-5 md:rounded-2xl md:border md:border-[#E2E8F0] md:bg-white md:p-6 md:shadow-sm">
+      <header className="mb-5 hidden items-center justify-between gap-6 md:flex">
+        <div className="min-w-0">
+          <h1 className="font-bricolage text-4xl font-black leading-none tracking-tight text-ink">
+            {shop ? "Ma boutique" : "Créer ma boutique"}
+          </h1>
+          {shop && (
+            <div className="mt-2 flex min-w-0 items-center gap-2 text-sm font-semibold text-[#0E7C66]">
+              <span className="truncate">{shopAddress}</span>
+              <button
+                type="button"
+                onClick={copyShopUrl}
+                aria-label="Copier le lien de la boutique"
+                title={copiedShopUrl ? "Lien copié" : "Copier le lien"}
+                className="shrink-0 rounded-md p-1 text-[#64748B] transition-colors hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8265A]"
+              >
+                {copiedShopUrl ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="flex shrink-0 items-center gap-3">
+          {shop && !isSuspended && (
+            <>
+              <a
+                href={shopUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#CBD5E1] bg-white px-4 text-sm font-bold text-ink transition-colors hover:bg-[#F8FAFC]"
+              >
+                <ExternalLink size={15} aria-hidden="true" /> Voir ma boutique
+              </a>
+              <div className="flex min-h-11 items-center gap-3 rounded-full bg-[#E4F3EF] px-4 text-sm font-bold text-[#0E7C66]">
+                <span className="flex items-center gap-2">
+                  <span className={`h-2.5 w-2.5 rounded-full ${isPublished ? "bg-[#0E7C66]" : "bg-[#94A3B8]"}`} />
+                  {isPublished ? "En ligne" : "Hors ligne"}
+                </span>
+                <label className="relative inline-flex h-7 w-11 cursor-pointer items-center" aria-label="Publier la boutique">
+                  <input
+                    type="checkbox"
+                    checked={isPublished}
+                    onChange={(event) => {
+                      setIsPublished(event.target.checked);
+                      setIsDirty(true);
+                    }}
+                    className="peer sr-only"
+                  />
+                  <span className="absolute inset-0 rounded-full bg-[#CBD5E1] transition-colors peer-checked:bg-[#0E7C66]" />
+                  <span className="absolute left-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4" />
+                </label>
+              </div>
+            </>
+          )}
+          {isSuspended && (
+            <span className="inline-flex min-h-11 items-center rounded-full bg-[#FBE7ED] px-4 text-sm font-bold text-[#C8265A]">
+              Boutique suspendue
+            </span>
+          )}
+        </div>
+      </header>
+
+      <nav className="mb-6 hidden border-b border-[#E2E8F0] md:flex md:items-center md:gap-8" aria-label="Paramètres de la boutique" role="tablist">
+        {SHOP_SETTINGS_TABS.map((tab) => {
+          const selected = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              aria-controls="shop-settings-form"
+              onClick={() => setActiveTab(tab.id)}
+              className={`relative -mb-px min-h-11 border-b-[3px] px-1 text-sm font-bold transition-colors ${selected ? "border-[#FFC83D] text-ink" : "border-transparent text-[#65708A] hover:text-ink"}`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </nav>
+
+      <form
+        id="shop-settings-form"
+        ref={formRef}
+        action={formAction}
+        onChange={() => {
+          setIsDirty(true);
+          setClientValidationError(null);
+        }}
+        onSubmit={handleFormSubmit}
+        className="space-y-6 md:grid md:grid-cols-[minmax(0,1.55fr)_minmax(0,0.9fr)] md:items-start md:gap-6 md:space-y-0"
+      >
+      <input type="hidden" name="isPublished" value={isPublished ? "on" : ""} />
+      <input type="hidden" name="acceptsCash" value={acceptsCash ? "on" : ""} />
+      <input type="hidden" name="whatsapp" value={whatsapp} />
+      <div className={`space-y-6 md:space-y-5 md:rounded-2xl md:border md:border-[#E2E8F0] md:bg-white md:p-6 md:shadow-sm ${activeTab === "profile" || activeTab === "appearance" ? "" : "md:hidden"} ${activeTab === "appearance" ? "md:col-span-2" : "md:col-span-1"}`}>
       {/*  HEADER  */}
-      <div className="flex items-center gap-4 mb-10 mt-4 md:mb-4 md:mt-0 md:border-b md:border-[#F1F5F9] md:pb-5">
+      <div className={`flex items-center gap-4 mb-10 mt-4 md:mb-4 md:mt-0 md:border-b md:border-[#F1F5F9] md:pb-5 ${activeTab === "profile" ? "" : "md:hidden"}`}>
         <ImageUploader
+          key={`logo-${imageUploadResetKey}`}
           currentKey={shop?.logoKey ?? null}
           shopId={shop?.id}
           inputName="logoKey"
@@ -115,29 +291,33 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
           variant="avatar"
           tone="dark"
           label=""
+          showAvatarActions
           onUploadingChange={setIsUploadingLogo}
+          onValueChange={() => setIsDirty(true)}
         />
         <div className="min-w-0 flex-1">
-          <h1 className="mb-1 font-bricolage text-2xl font-black leading-none text-white md:text-[#0F1E3D]">{shop ? (name || shop.name) : "Créer ta boutique"}</h1>
-          <p className="text-xs font-bold leading-snug sm:text-sm text-[#FFC83D] md:text-[#0E7C66]" style={{ overflowWrap: "anywhere" }}>
-            {shop ? (
-              <>
-                <span className="block">{publicHost}</span>
-                <span className="block">/{slug || shop.slug}</span>
-              </>
-            ) : "Commence avec l’essentiel, tu pourras compléter ta vitrine après."}
-          </p>
+          <div className="md:hidden">
+            <h1 className="mb-1 font-bricolage text-2xl font-black leading-none text-white">{shop ? (name || shop.name) : "Créer ta boutique"}</h1>
+            <p className="text-xs font-bold leading-snug text-[#FFC83D] sm:text-sm" style={{ overflowWrap: "anywhere" }}>
+              {shop ? (
+                <>
+                  <span className="block">{publicHost}</span>
+                  <span className="block">/{slug || shop.slug}</span>
+                </>
+              ) : "Commence avec l’essentiel, tu pourras compléter ta vitrine après."}
+            </p>
+          </div>
         </div>
       </div>
 
         {/*  NOM ET SLUG DE LA BOUTIQUE  */}
-        <div id="profile-settings" className="space-y-4">
+        <div id="profile-settings" className={`space-y-4 ${activeTab === "profile" ? "" : "md:hidden"}`}>
           <div>
             <label className="block text-xs font-bold mb-1.5 text-[#C3CCE6] md:text-[#334155]">Nom de la boutique</label>
             <input
               name="name"
               type="text"
-              required
+              required={!isDesktop || activeTab === "profile"}
               value={name}
               onChange={(e) => {
                 const next = e.target.value;
@@ -151,11 +331,14 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
           <div>
             <label className="block text-xs font-bold mb-1.5 text-[#C3CCE6] md:text-[#334155]">Lien de la boutique</label>
             <div className="flex min-w-0 flex-col overflow-hidden rounded-2xl border-[2.5px] border-ink bg-[#FFFBF2] sm:flex-row sm:items-center md:rounded-xl md:border md:border-[#CBD5E1] md:bg-[#F8FAFC] md:focus-within:border-[#0F1E3D]">
-              <span className="px-4 pt-3 text-xs font-medium sm:shrink-0 sm:py-3.5 text-[#3F4B69] md:border-r md:border-[#E2E8F0] md:bg-[#F1F5F9]" style={{ overflowWrap: "anywhere" }}>{publicHost}/</span>
+              <span className="px-4 pt-3 text-xs font-medium sm:shrink-0 sm:py-3.5 text-[#3F4B69] md:border-r md:border-[#E2E8F0] md:bg-[#F1F5F9]" style={{ overflowWrap: "anywhere" }}>
+                <span className="md:hidden">{publicHost}/</span>
+                <span className="hidden md:inline">{usesCustomDomain ? "https://" : `${publicHost}/`}</span>
+              </span>
               <input
                 name="slug"
                 type="text"
-                required
+                required={!isDesktop || activeTab === "profile"}
                 value={slug}
                 onChange={(e) => {
                   setSlugTouched(true);
@@ -164,7 +347,15 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
                 className="w-full min-w-0 px-4 pb-3 pt-1 text-sm font-bold outline-none bg-transparent sm:flex-1 sm:px-3 sm:py-3.5 md:bg-white"
                 style={{ color: "#0F1E3D" }}
               />
+              {usesCustomDomain && <span className="hidden px-4 pb-3 text-xs font-medium text-[#3F4B69] sm:shrink-0 sm:py-3.5 md:inline md:border-l md:border-[#E2E8F0] md:bg-[#F1F5F9]">.jaaymaa.com</span>}
             </div>
+            {shopSubdomainsEnabled && (
+              <p className="mt-2 rounded-xl bg-[#FFC83D]/15 px-3 py-2 text-[11px] leading-5 text-[#3F4B69]">
+                {isProPlus
+                  ? "Votre sous-domaine Pro+ est actif et sera utilisé pour partager la boutique."
+                  : `Avec Pro+, votre boutique pourra utiliser ${getShopSubdomain(slug || shop?.slug || "ma-boutique")} dès que l’abonnement sera actif.`}
+              </p>
+            )}
           </div>
 
           {/*  CATÉGORIE (Pills)  */}
@@ -180,7 +371,10 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
                   <button
                     key={cat}
                     type="button"
-                    onClick={() => setSelectedCategory(isSelected ? "" : cat)}
+                    onClick={() => {
+                      setSelectedCategory(isSelected ? "" : cat);
+                      setIsDirty(true);
+                    }}
                     className={`px-3.5 py-1.5 rounded-full text-xs font-bold border-[2px] transition-all active:scale-95 md:rounded-lg md:border ${
                       isSelected
                         ? "bg-[#FFC83D] text-[#0F1E3D] border-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] md:shadow-none"
@@ -194,8 +388,19 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
             </div>
           </div>
 
+          <div className="hidden md:block">
+            <label className="mb-1.5 block text-xs font-bold text-[#334155]">WhatsApp</label>
+            <input
+              type="tel"
+              value={whatsapp}
+              onChange={(event) => setWhatsapp(event.target.value)}
+              placeholder="77 123 45 67"
+              className="w-full rounded-xl border border-[#CBD5E1] bg-white px-4 py-3.5 text-sm font-bold text-ink outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/10"
+            />
+          </div>
+
         {/* Thème de la boutique (toujours visible sur mobile et desktop) */}
-        <div className="rounded-2xl border border-white/10 bg-[#16264D]/45 p-4 md:border-[#E2E8F0] md:bg-[#F8FAFC]">
+        <div className={`rounded-2xl border border-white/10 bg-[#16264D]/45 p-4 md:border-[#E2E8F0] md:bg-[#F8FAFC] ${activeTab === "appearance" ? "" : "md:hidden"}`}>
           <input type="hidden" name="themeColor" value={selectedTheme} />
           <div className="mb-3 flex items-end justify-between gap-3">
             <div>
@@ -221,7 +426,10 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
                 <button
                   key={theme.value}
                   type="button"
-                  onClick={() => setSelectedTheme(theme.value)}
+                  onClick={() => {
+                    setSelectedTheme(theme.value);
+                    setIsDirty(true);
+                  }}
                   aria-label={`Choisir le thème ${theme.name}`}
                   aria-pressed={isSelected}
                   title={theme.name}
@@ -239,7 +447,10 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
               <input
                 type="color"
                 value={selectedTheme}
-                onChange={(event) => setSelectedTheme(event.target.value.toUpperCase())}
+                onChange={(event) => {
+                  setSelectedTheme(event.target.value.toUpperCase());
+                  setIsDirty(true);
+                }}
                 aria-label="Choisir une couleur personnalisée"
                 className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
               />
@@ -286,8 +497,8 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
 
         </div>
 
-        <details id="storefront-settings" className="group rounded-2xl border border-white/10 bg-[#16264D]/45 md:border-[#E2E8F0] md:bg-[#F8FAFC]">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 text-sm font-bold text-white md:text-[#0F1E3D]">
+        <details id="storefront-settings" open={isDesktop || undefined} className={`group rounded-2xl border border-white/10 bg-[#16264D]/45 md:border-[#E2E8F0] md:bg-[#F8FAFC] ${activeTab === "appearance" ? "" : "md:hidden"}`}>
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 text-sm font-bold text-white md:hidden">
             <span>Personnaliser la vitrine</span>
             <span className="flex items-center gap-2 text-[11px] font-semibold text-[#C3CCE6] md:text-[#64748B]">
               Facultatif <ChevronDown size={16} className="transition-transform group-open:rotate-180" />
@@ -338,6 +549,7 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
           </div>
 
         <ImageUploader
+          key={`cover-${imageUploadResetKey}`}
           currentKey={shop?.coverKey ?? null}
           shopId={shop?.id}
           inputName="coverKey"
@@ -346,38 +558,80 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
           aspectRatio="wide"
           tone="dark"
           onUploadingChange={setIsUploadingCover}
+          onValueChange={() => setIsDirty(true)}
         />
           </div>
         </details>
       </div>
 
         {/*  CONTACTS  */}
-        <div className="space-y-6 md:col-start-2 md:row-start-1 md:space-y-5 md:rounded-2xl md:border md:border-[#E2E8F0] md:bg-white md:p-6 md:shadow-sm">
-        <div className="space-y-4 pt-4 md:pt-0">
+        <div className={`space-y-6 md:space-y-5 md:rounded-2xl md:border md:border-[#E2E8F0] md:bg-white md:p-6 md:shadow-sm ${activeTab === "profile" || activeTab === "delivery" || activeTab === "payment" ? "" : "md:hidden"} ${activeTab === "delivery" || activeTab === "payment" ? "md:col-span-2 md:col-start-1 md:row-start-1" : "md:col-span-1 md:col-start-2 md:row-start-1"} ${activeTab === "profile" ? "md:border-0 md:bg-transparent md:p-0 md:shadow-none" : ""}`}>
+        <div className="space-y-4 pt-4 md:hidden">
           <div>
             <label className="block text-xs font-bold mb-1.5 text-[#C3CCE6] md:text-[#334155]">WhatsApp</label>
             <input
-              name="whatsapp"
               type="tel"
-              defaultValue={shop?.whatsapp ? formatPhone(shop.whatsapp) : ""}
+              value={whatsapp}
+              onChange={(event) => setWhatsapp(event.target.value)}
               placeholder="77 123 45 67"
               className="w-full px-4 py-3.5 rounded-2xl text-sm font-bold outline-none border-[2.5px] border-ink bg-[#FFFBF2] text-[#0F1E3D] focus:border-sun placeholder:text-[#8D98AF] placeholder:font-normal md:rounded-xl md:border md:border-[#CBD5E1] md:bg-white md:focus:border-[#0F1E3D]"
             />
           </div>
+        </div>
+
+        <div className={activeTab === "profile" ? "hidden md:block" : "hidden"}>
+          <p className="mb-3 text-[10px] font-black uppercase tracking-[0.14em] text-[#65708A]">Aperçu</p>
+          <div className="overflow-hidden rounded-[24px] border border-[#E7E5E4] bg-white">
+            <div
+              className="relative h-24"
+              style={{ background: `linear-gradient(135deg, rgba(15,30,61,0.9), ${hexToRgba(selectedTheme, 0.88)})` }}
+            >
+              <span className="absolute -left-3 -top-4 h-16 w-16 rounded-full bg-white/10" />
+              <span className="absolute right-4 top-2 h-12 w-12 rounded-full bg-white/10" />
+            </div>
+            <div className="px-5 pb-5">
+              <div className="relative z-10 -mt-8 mb-3 flex h-16 w-16 items-center justify-center rounded-full border-4 border-white bg-[#0F1E3D] font-bricolage text-lg font-black text-[#FFC83D] shadow-sm">
+                {logoPreviewUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={logoPreviewUrl}
+                    alt="Logo de la boutique"
+                    className="h-full w-full rounded-full object-cover"
+                  />
+                ) : (
+                  (name.trim().slice(0, 2) || "MB").toUpperCase()
+                )}
+              </div>
+              <div className="flex items-start justify-between gap-3">
+                <p className="min-w-0 truncate font-bricolage text-lg font-black text-ink">{name || "Ma boutique"}</p>
+                {selectedCategory && (
+                  <span className="shrink-0 rounded-full bg-[#FFF1C2] px-3 py-1 text-[11px] font-bold text-ink">
+                    {selectedCategory}
+                  </span>
+                )}
+              </div>
+              {(shop?.area || shop?.quartier) && (
+                <p className="mt-3 truncate text-xs text-[#65708A]">{shop?.area || shop?.quartier}</p>
+              )}
+            </div>
+          </div>
+          <p className="mt-3 text-xs leading-relaxed text-[#65708A]">Voici comment les clients voient votre boutique.</p>
+        </div>
 
         <details
             id="payment-settings"
-            className="group rounded-2xl border border-white/10 bg-[#16264D]/45 md:border-[#E2E8F0] md:bg-[#F8FAFC]"
+            open={isDesktop || undefined}
+            className={`group rounded-2xl border border-white/10 bg-[#16264D]/45 md:col-span-2 md:border-[#E2E8F0] md:bg-[#F8FAFC] ${activeTab === "delivery" || activeTab === "payment" ? "" : "md:hidden"}`}
           >
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 text-sm font-bold text-white md:text-[#0F1E3D]">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 text-sm font-bold text-white md:hidden">
               <span>Paiements et livraison</span>
               <span className="flex items-center gap-2 text-[11px] font-semibold text-[#C3CCE6] md:text-[#64748B]">
                 {paymentAndDeliveryReady ? "Configuré" : "À compléter"}
                 <ChevronDown size={16} className="transition-transform group-open:rotate-180" />
               </span>
             </summary>
-            <div className="space-y-4 border-t border-white/10 p-4 md:border-[#E2E8F0] md:bg-white md:rounded-b-2xl">
-          <div className="space-y-3">
+            <div className="space-y-4 border-t border-white/10 p-4 md:grid md:grid-cols-[minmax(0,1.3fr)_minmax(0,0.9fr)] md:gap-6 md:space-y-0 md:border-0 md:bg-white md:p-6 md:rounded-2xl">
+          <div className={`space-y-3 ${activeTab === "delivery" ? "" : "md:hidden"}`}>
             <div>
               <p className="text-xs font-bold text-[#C3CCE6] md:text-[#334155]">Zones de livraison</p>
               <p className="mt-1 text-[11px] leading-relaxed text-[#8D98AF] md:text-[#64748B]">
@@ -393,7 +647,10 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
                     type="text"
                     value={zone.name}
                     maxLength={80}
-                    onChange={(event) => setDeliveryZones((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, name: event.target.value } : item))}
+                    onChange={(event) => {
+                      setDeliveryZones((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, name: event.target.value } : item));
+                      setIsDirty(true);
+                    }}
                     placeholder="Ex. Parcelles Assainies"
                     className="mt-1 w-full rounded-lg border border-ink bg-[#FFFBF2] px-3 py-2.5 text-sm font-bold text-[#0F1E3D] outline-none focus:border-sun md:border-[#CBD5E1] md:bg-white md:focus:border-[#0F1E3D]"
                   />
@@ -406,13 +663,19 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
                     max={1000000}
                     step={1}
                     value={zone.fee}
-                    onChange={(event) => setDeliveryZones((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, fee: Number(event.target.value) } : item))}
+                    onChange={(event) => {
+                      setDeliveryZones((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, fee: Number(event.target.value) } : item));
+                      setIsDirty(true);
+                    }}
                     className="mt-1 w-full rounded-lg border border-ink bg-[#FFFBF2] px-3 py-2.5 text-sm font-bold text-[#0F1E3D] outline-none focus:border-sun md:border-[#CBD5E1] md:bg-white md:focus:border-[#0F1E3D]"
                   />
                 </label>
                 <button
                   type="button"
-                  onClick={() => setDeliveryZones((current) => current.filter((item) => item.id !== zone.id))}
+                  onClick={() => {
+                    setDeliveryZones((current) => current.filter((item) => item.id !== zone.id));
+                    setIsDirty(true);
+                  }}
                   aria-label={`Supprimer la zone ${zone.name || index + 1}`}
                   className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#C8265A]/40 text-[#FF9EB8] md:text-[#C8265A] md:bg-white md:hover:bg-[#FFF1F2]"
                 >
@@ -423,7 +686,10 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
             {deliveryZones.length < 30 && (
               <button
                 type="button"
-                onClick={() => setDeliveryZones((current) => [...current, { id: crypto.randomUUID(), name: "", fee: 0 }])}
+                onClick={() => {
+                  setDeliveryZones((current) => [...current, { id: crypto.randomUUID(), name: "", fee: 0 }]);
+                  setIsDirty(true);
+                }}
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-white/30 px-4 text-xs font-bold text-white transition-colors hover:border-sun hover:text-sun md:border-[#CBD5E1] md:text-[#0F1E3D] md:hover:border-[#0F1E3D] md:hover:bg-[#F8FAFC]"
               >
                 <Plus size={16} aria-hidden="true" /> Ajouter une zone
@@ -431,6 +697,7 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
             )}
           </div>
 
+          <div className={`space-y-4 md:col-start-2 ${activeTab === "delivery" ? "" : "md:hidden"}`}>
           <div>
             <label className="block text-xs font-bold mb-1.5 text-[#C3CCE6] md:text-[#334155]">Tarif par défaut si aucune zone n’est définie (FCFA)</label>
             <input
@@ -450,6 +717,18 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
               placeholder="Ex: Livré sous 24h à Dakar, expédition partout au Sénégal"
               className="w-full px-4 py-3.5 rounded-2xl text-sm font-bold outline-none border-[2.5px] border-ink bg-[#FFFBF2] text-[#0F1E3D] focus:border-sun placeholder:text-[#8D98AF] placeholder:font-normal md:rounded-xl md:border md:border-[#CBD5E1] md:bg-white md:focus:border-[#0F1E3D]"
             />
+          </div>
+
+          </div>
+
+          <div className={`space-y-4 md:col-span-2 ${activeTab === "payment" ? "" : "md:hidden"}`}>
+          <div className="hidden items-center justify-between rounded-xl border border-white/10 bg-[#0F1E3D]/60 p-4 md:flex md:border-[#E2E8F0] md:bg-[#F8FAFC]">
+            <span className="text-sm font-bold text-white md:text-ink">Espèces à la livraison</span>
+            <label className="relative inline-block h-6 w-11 cursor-pointer" aria-label="Accepter les espèces à la livraison">
+              <input type="checkbox" checked={acceptsCash} onChange={(event) => { setAcceptsCash(event.target.checked); setIsDirty(true); }} className="peer sr-only" />
+              <span className="absolute inset-0 rounded-full bg-[#3A4A75] transition-colors peer-checked:bg-[#0E7C66] md:bg-[#CBD5E1]" />
+              <span className="absolute left-1 top-1 h-4 w-4 rounded-full bg-white transition-all peer-checked:translate-x-5" />
+            </label>
           </div>
 
           <div>
@@ -489,13 +768,14 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
               className="w-full px-4 py-3.5 rounded-2xl text-sm font-bold outline-none border-[2.5px] border-ink bg-[#FFFBF2] text-[#0F1E3D] focus:border-sun placeholder:text-[#8D98AF] placeholder:font-normal md:rounded-xl md:border md:border-[#CBD5E1] md:bg-white md:focus:border-[#0F1E3D]"
             />
           </div>
+          </div>
             </div>
           </details>
         </div>
 
         {/*  MARKETING & PIXELS (Meta, TikTok, Catalogue)  */}
-        <details className="group rounded-2xl border border-white/10 bg-[#16264D]/45 md:border-[#E2E8F0] md:bg-[#F8FAFC]">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 text-sm font-bold text-white md:text-[#0F1E3D]">
+        <details id="marketing-settings" open={isDesktop || undefined} className={`group rounded-2xl border border-white/10 bg-[#16264D]/45 md:col-span-2 md:border-[#E2E8F0] md:bg-[#F8FAFC] ${activeTab === "marketing" ? "" : "md:hidden"}`}>
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 text-sm font-bold text-white md:hidden">
             <span>Outils marketing</span>
             <span className="flex items-center gap-2 text-[11px] font-semibold text-[#C3CCE6] md:text-[#64748B]">
               {canUseMarketingTools ? "Inclus avec Pro et Pro+" : "Pro et Pro+"} <ChevronDown size={16} className="transition-transform group-open:rotate-180" />
@@ -591,17 +871,16 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
           )}
           </div>
         </details>
-        </div>
 
         {/*  TOGGLES  */}
-        <div id="publication-settings" className="pt-6 space-y-5 md:col-span-2 md:pt-0 md:rounded-2xl md:border md:border-[#E2E8F0] md:bg-white md:p-6 md:shadow-sm md:grid md:grid-cols-2 md:gap-6 md:space-y-0">
+        <div id="publication-settings" className="pt-6 space-y-5 md:hidden">
           <div className="flex items-center justify-between md:rounded-xl md:border md:border-[#E2E8F0] md:bg-[#F8FAFC] md:p-4">
             <span className="text-[15px] font-bold text-white md:text-[#0F1E3D]">Espèces à la livraison</span>
             <label className="relative inline-block w-11 h-6">
               <input
                 type="checkbox"
-                name="acceptsCash"
-                defaultChecked={shop?.acceptsCash ?? true}
+                checked={acceptsCash}
+                onChange={(event) => { setAcceptsCash(event.target.checked); setIsDirty(true); }}
                 className="peer sr-only"
               />
               <div className="w-11 h-6 rounded-full peer-checked:bg-[#0E7C66] bg-[#3A4A75] md:bg-[#CBD5E1] transition-colors"></div>
@@ -626,8 +905,8 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
               <label className="relative inline-block w-11 h-6 shrink-0">
                 <input
                   type="checkbox"
-                  name="isPublished"
-                  defaultChecked={shop?.isPublished ?? false}
+                  checked={isPublished}
+                  onChange={(event) => { setIsPublished(event.target.checked); setIsDirty(true); }}
                   className="peer sr-only"
                 />
                 <div className="w-11 h-6 rounded-full peer-checked:bg-[#0E7C66] bg-[#3A4A75] md:bg-[#CBD5E1] transition-colors"></div>
@@ -648,9 +927,14 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
              {shop ? "Modifications enregistrées !" : "Ta boutique a été créée !"}
           </div>
         )}
+        {clientValidationError && (
+          <div role="alert" className="rounded-xl border border-[#C8265A]/25 bg-[#C8265A]/[0.08] p-4 text-sm font-bold text-[#8C1C41] md:col-span-2">
+            {clientValidationError}
+          </div>
+        )}
 
         {/*  BOUTON SAUVEGARDER  */}
-        <div className="pt-8 md:col-span-2 md:pt-0 md:flex md:justify-end">
+        <div className="pt-8 md:hidden">
           <button
             type="submit"
             disabled={isPending || isUploadingImage}
@@ -672,6 +956,38 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools }: {
           </button>
         </div>
       </form>
+      <div className="hidden md:fixed md:inset-x-0 md:bottom-3 md:z-[60] md:flex md:items-center md:border-t md:border-[#E2E8F0] md:bg-white/95 md:px-8 md:py-2 md:shadow-[0_-8px_24px_rgba(15,30,61,0.08)] md:backdrop-blur lg:left-64">
+        <div className="mx-auto flex w-full max-w-[1400px] items-center gap-5">
+          <div className="flex items-center gap-2.5 text-sm font-bold text-ink">
+            <span className={`h-2.5 w-2.5 rounded-full ${isDirty ? "bg-[#C8265A]" : "bg-[#0E7C66]"}`} />
+            {isDirty ? "Modifications non enregistrées" : "Modifications enregistrées"}
+          </div>
+          <div className="ml-auto flex items-center gap-4">
+            <button
+              type="button"
+              onClick={resetForm}
+              disabled={!isDirty}
+              className="rounded-full px-4 py-2 text-sm font-bold text-[#65708A] transition-colors hover:bg-[#F8FAFC] hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Annuler
+            </button>
+            <button
+              type="submit"
+              form="shop-settings-form"
+              disabled={isPending || isUploadingImage}
+              className="inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full border-2 border-ink bg-[#FFC83D] px-6 font-bricolage text-sm font-black text-ink shadow-[2px_2px_0_#0F1E3D] transition-all hover:-translate-y-0.5 hover:bg-[#ffd25d] active:translate-y-0 disabled:cursor-wait disabled:opacity-60"
+            >
+              {isUploadingImage ? (
+                <><JaaymaLoader variant="mini-ink" size={28} /> Téléversement…</>
+              ) : isPending ? (
+                <><JaaymaLoader variant="mini-ink" size={28} /> Enregistrement…</>
+              ) : (
+                shop ? "Enregistrer les modifications" : "Créer ma boutique"
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
       {shop && !shop.deletedAt && (
         <ShopDeletionCard shopName={shop.name} deletedAt={null} />
       )}

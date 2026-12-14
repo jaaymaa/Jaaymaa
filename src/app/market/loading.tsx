@@ -1,12 +1,12 @@
 import { JaaymaLoader } from "@/components/JaaymaLoader";
 
-export default function ExplorerLoading() {
+export default function MarketLoading() {
   return (
     <main
       className="min-h-screen flex flex-col items-center justify-center p-6"
       style={{ backgroundColor: "#FFC83D" }}
       aria-busy="true"
-      aria-label="Ouverture d’Explorer"
+      aria-label="Ouverture du Market"
     >
       <div className="flex flex-col items-center gap-3 text-center">
         <JaaymaLoader variant="main" size={144} />

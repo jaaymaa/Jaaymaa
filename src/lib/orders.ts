@@ -6,6 +6,30 @@ export type OrderStatus = "new" | "preparing" | "out_for_delivery" | "delivered"
 export type PaymentStatus = "pending" | "paid";
 export type PaymentMethod = "wave" | "orange_money" | "cash";
 
+export const ORDER_TRACKING_STEPS: ReadonlyArray<{ key: OrderStatus; label: string }> = [
+  { key: "new", label: "Reçue" },
+  { key: "preparing", label: "Préparée" },
+  { key: "out_for_delivery", label: "En route" },
+  { key: "delivered", label: "Livrée" },
+];
+
+export function getOrderTrackingStepIndex(status: OrderStatus): number {
+  switch (status) {
+    case "new":
+      return 0;
+    case "preparing":
+      return 1;
+    case "out_for_delivery":
+      return 2;
+    case "delivered":
+      return 3;
+    case "cancelled":
+      return -1;
+    default:
+      return 0;
+  }
+}
+
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   new: "Nouvelle",
   preparing: "En préparation",

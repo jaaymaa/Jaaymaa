@@ -78,7 +78,7 @@
 - [x] Gestion des boutiques (`/admin/boutiques`) : activation, suspension, attribution de plan.
 - [x] Validation manuelle des paiements d'abonnement (`/admin/abonnements`) avec mise à niveau immédiate du plan.
 - [x] Gestion globale des commandes (`/admin/commandes`) et comptes vendeurs (`/admin/comptes`).
-- [x] Réglages en temps réel dans `platform_settings` (`/admin/reglages`) : activation de l'Explorer, mode maintenance, tarifs des plans Pro/Pro+.
+- [x] Réglages en temps réel dans `platform_settings` (`/admin/reglages`) : activation du Market, mode maintenance, tarifs des plans Pro/Pro+.
 - [x] Analytics en temps réel (`/admin/analytics`, `/api/admin/analytics/realtime`).
 - [x] Notifications et historique de broadcast push (`/admin/notifications`).
 

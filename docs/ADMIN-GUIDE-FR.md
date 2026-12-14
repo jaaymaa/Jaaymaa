@@ -45,7 +45,7 @@ Cette section permet de superviser l'ensemble des vitrines créées sur Jaayma.
 ### Actions disponibles :
 - **Recherche & Filtrage :** Rechercher par nom de boutique, slug ou numéro de téléphone du vendeur.
 - **Changement de Statut :**
-  - `ACTIVE` : Boutique en ligne, visible sur son lien unique et sur l'Explorer.
+  - `ACTIVE` : Boutique en ligne, visible sur son lien unique et sur le Market.
   - `INACTIVE` : Boutique temporairement désactivée par le vendeur.
   - `SUSPENDED` : Boutique suspendue par l'administration (non visible au public, accès vendeur bloqué en cas de non-respect des conditions d'utilisation).
 - **Attribution d'un Plan :**
@@ -86,7 +86,7 @@ Permet de suivre les flux de commandes à l'échelle du pays :
 Cette interface permet d'ajuster les paramètres globaux de Jaayma en temps réel sans redéploiement :
 
 ### A. Fonctionnalités Publiques
-- **Explorer Public (`explorer_enabled`) :** Activer ou désactiver la page `/explorer` (annuaire public des boutiques et produits sénégalais).
+- **Market (`explorer_enabled`) :** Activer ou désactiver la page `/market` (annuaire public des boutiques et produits sénégalais).
 - **Mode Maintenance (`maintenance_enabled`) :** Met l'ensemble de la plateforme en page d'attente soignée avec message informatif en français/wolof lors de migrations lourdes ou d'interventions planifiées.
 
 ### B. Tarification des Abonnements

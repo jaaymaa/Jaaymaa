@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Plus, Trash2, X, SlidersHorizontal, AlertCircle } from "lucide-react";
 import type { ProductOption } from "@/types/schema";
 import { parseProductOptionsJson } from "@/lib/product-variants";
@@ -27,11 +27,13 @@ const STANDARD_PRESETS = [
 interface ProductOptionsEditorProps {
   initialOptionsJson?: string | null;
   availableImages?: Array<{ key: string; url: string }>;
+  onOptionsJsonChange?: (value: string) => void;
 }
 
 export default function ProductOptionsEditor({
   initialOptionsJson,
   availableImages = [],
+  onOptionsJsonChange,
 }: ProductOptionsEditorProps) {
   const [options, setOptions] = useState<ProductOption[]>(() => parseProductOptionsJson(initialOptionsJson));
 
@@ -63,6 +65,10 @@ export default function ProductOptionsEditor({
 
   const jsonValue = computeValidOptionsJson();
   const hasPendingValues = Object.values(newValueInputs).some((v) => v.trim());
+
+  useEffect(() => {
+    onOptionsJsonChange?.(jsonValue);
+  }, [jsonValue, onOptionsJsonChange]);
 
   const addPreset = (preset: { name: string; values: string[] }) => {
     setOptions((prev) => {

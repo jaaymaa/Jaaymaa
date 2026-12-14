@@ -89,7 +89,7 @@ struct SettingsContent: View {
             symbol: "slider.horizontal.3",
             accent: JaaymaStyle.green
         ) {
-            Toggle("Explorer visible", isOn: $explorerEnabled)
+            Toggle("Market visible", isOn: $explorerEnabled)
                 .tint(JaaymaStyle.green)
                 .disabled(saving)
                 .onChange(of: explorerEnabled) { _, enabled in

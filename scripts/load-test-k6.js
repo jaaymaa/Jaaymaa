@@ -21,11 +21,11 @@ const BASE_URL = __ENV.TARGET_URL || 'https://jaayma-sn.jaayma.workers.dev';
 
 export default function loadTest() {
   group('1. Consultation Boutique Vitrine', () => {
-    const res = http.get(`${BASE_URL}/explorer`, {
+    const res = http.get(`${BASE_URL}/market`, {
       tags: { type: 'storefront' },
     });
     check(res, {
-      'Explorer statut 200': (r) => r.status === 200,
+      'Market statut 200': (r) => r.status === 200,
     });
   });
 

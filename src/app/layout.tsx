@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
+import { SHOP_ROOT_DOMAIN } from "@/lib/shop-domain";
 import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
 import "./globals.css";
 
@@ -21,7 +23,11 @@ export const metadata: Metadata = {
   },
   description:
     "Crée ta boutique en ligne en 2 minutes, partage-la sur WhatsApp et reçois des commandes facilement. La solution e-commerce pensée pour les vendeurs sénégalais.",
-  metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL || "https://jaayma.sn"),
+  metadataBase: new URL(
+    process.env.SHOP_SUBDOMAINS_ENABLED === "true"
+      ? `https://${SHOP_ROOT_DOMAIN}`
+      : process.env.NEXT_PUBLIC_BASE_URL || "https://jaayma.sn"
+  ),
   openGraph: {
     title: "Jaaymaa — Ta boutique en ligne, en un lien",
     description: "Crée ta boutique en ligne en 2 minutes. Partage sur WhatsApp. Gère tes commandes facilement.",
@@ -46,10 +52,10 @@ export const metadata: Metadata = {
     ],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
   },
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "black-translucent",
-    title: "Jaaymaa",
+  other: {
+    "mobile-web-app-capable": "yes",
+    "apple-mobile-web-app-capable": "yes",
+    "apple-mobile-web-app-title": "Jaaymaa",
   },
 };
 
@@ -77,6 +83,15 @@ export default function RootLayout({
       <body
         className={`${bricolage.variable} ${instrument.variable} font-sans antialiased`}
       >
+        <Script id="ios-home-screen-detection" strategy="beforeInteractive">
+          {`(() => {
+            const ua = navigator.userAgent;
+            const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+            const isHomeScreenApp = navigator.standalone === true || (isIOS && (window.matchMedia("(display-mode: standalone)").matches || window.matchMedia("(display-mode: fullscreen)").matches));
+            if (isIOS && isHomeScreenApp) document.documentElement.classList.add("ios-installed-pwa");
+          })();`}
+        </Script>
+        <div className="ios-pwa-status-edge" aria-hidden="true" />
         <Suspense fallback={null}>
           <NavigationProgressBar />
         </Suspense>

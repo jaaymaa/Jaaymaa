@@ -1,6 +1,6 @@
 import {
-  handleUnitechPayWebhook,
-  UnitechPayWebhookError,
+  handlePay221Webhook,
+  Pay221WebhookError,
 } from "@/services/subscription.service";
 
 export async function POST(request: Request) {
@@ -14,18 +14,19 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result = await handleUnitechPayWebhook(
+    const result = await handlePay221Webhook(
       event,
-      request.headers.get("x-unitechpay-signature") ?? undefined,
+      request.headers.get("x-221-timestamp") ?? undefined,
+      request.headers.get("x-221-signature") ?? undefined,
       rawBody
     );
     return Response.json(result, { status: 200 });
   } catch (error) {
-    if (error instanceof UnitechPayWebhookError) {
-      console.warn("UnitechPay webhook rejected", { statusCode: error.statusCode, message: error.message });
+    if (error instanceof Pay221WebhookError) {
+      console.warn("221 Pay webhook rejected", { statusCode: error.statusCode, message: error.message });
       return Response.json({ error: error.message }, { status: error.statusCode });
     }
-    console.error("UnitechPay webhook processing failed", error instanceof Error ? error.message : "Unknown error");
+    console.error("221 Pay webhook processing failed", error instanceof Error ? error.message : "Unknown error");
     return Response.json({ error: "Confirmation de paiement momentanément indisponible." }, { status: 503 });
   }
 }

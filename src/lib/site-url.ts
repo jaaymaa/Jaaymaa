@@ -1,6 +1,9 @@
 import { headers } from "next/headers";
+import { SHOP_ROOT_DOMAIN } from "@/lib/shop-domain";
 
-const FALLBACK_ORIGIN = process.env.NEXT_PUBLIC_BASE_URL || "https://jaayma.sn";
+const FALLBACK_ORIGIN = process.env.SHOP_SUBDOMAINS_ENABLED === "true"
+  ? `https://${SHOP_ROOT_DOMAIN}`
+  : process.env.NEXT_PUBLIC_BASE_URL || "https://jaayma.sn";
 
 /** Build public URLs from the domain that actually served this request. */
 export async function getRequestOrigin(): Promise<string> {

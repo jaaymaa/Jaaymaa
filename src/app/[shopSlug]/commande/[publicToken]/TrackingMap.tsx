@@ -10,6 +10,7 @@ interface TrackingMapProps {
   customerAddress?: string;
   customerArea?: string | null;
   backHref?: string;
+  shopRouteBase?: string;
 }
 
 export default function TrackingMap({
@@ -20,6 +21,7 @@ export default function TrackingMap({
   customerAddress,
   customerArea,
   backHref,
+  shopRouteBase = `/${shopSlug}`,
 }: TrackingMapProps) {
   // Déterminer la position du coursier selon le statut de la commande
   // Coordonnées exactes selon la maquette Screen 07 :
@@ -157,7 +159,7 @@ export default function TrackingMap({
       {/* ─── Pilule retour avec référence commande (Écran 07 exact : x=16 y=58 w=98 h=36 rx=18) ─── */}
       <div className="absolute left-4 top-[calc(1.25rem+env(safe-area-inset-top))] z-10">
         <Link
-          href={backHref || `/${shopSlug}`}
+          href={backHref || shopRouteBase || "/"}
           prefetch={true}
           className="inline-flex items-center gap-2 h-9 px-3.5 rounded-full bg-white text-[#0F1E3D] font-bold text-[13px] border-[2px] border-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] active:scale-95 transition-all hover:bg-[#FFFBF2]"
           aria-label={backHref ? "Retour à la commande" : `Retour à la boutique ${shopName}`}
@@ -182,7 +184,7 @@ export default function TrackingMap({
       {/* ─── Bouton boutique flottant à droite pour faciliter la navigation ─── */}
       <div className="absolute right-4 top-[calc(1.25rem+env(safe-area-inset-top))] z-10">
         <Link
-          href={`/${shopSlug}`}
+          href={shopRouteBase || "/"}
           prefetch={true}
           className="inline-flex items-center px-3 py-1.5 rounded-full bg-[#122349]/90 text-white font-semibold text-xs border border-[#2B3A63] backdrop-blur-sm hover:bg-[#122349] transition-colors"
         >

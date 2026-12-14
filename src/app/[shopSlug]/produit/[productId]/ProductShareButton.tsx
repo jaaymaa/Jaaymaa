@@ -8,8 +8,8 @@ interface ProductShareButtonProps {
   productName: string;
   price: number;
   shopName: string;
-  shopSlug: string;
   productId: string;
+  shopRouteBase: string;
 }
 
 async function copyText(text: string) {
@@ -34,13 +34,13 @@ export default function ProductShareButton({
   productName,
   price,
   shopName,
-  shopSlug,
   productId,
+  shopRouteBase,
 }: ProductShareButtonProps) {
   const [copied, setCopied] = useState(false);
 
   function getProductUrl() {
-    const path = `/${encodeURIComponent(shopSlug)}/produit/${encodeURIComponent(productId)}`;
+    const path = `${shopRouteBase}/produit/${encodeURIComponent(productId)}`;
     return new URL(path, window.location.origin).toString();
   }
 

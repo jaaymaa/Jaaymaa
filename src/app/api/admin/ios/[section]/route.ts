@@ -197,7 +197,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         return nativeAdminJson({ error: "Modification de produit invalide." }, 400);
       }
       const result = await adminUpdateProductStatus(productId, status);
-      revalidateAfterAdminMutation(["/admin/produits", "/explorer", `/${result.shopSlug}`]);
+      revalidateAfterAdminMutation(["/admin/produits", "/market", `/${result.shopSlug}`]);
       return nativeAdminJson({ success: true });
     }
 
@@ -291,7 +291,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
             phone: auth.identity.phone,
             details: { shopId, slug: result.slug },
           });
-          revalidateAfterAdminMutation(["/admin", "/admin/boutiques", "/admin/abonnements", "/admin/comptes", "/admin/logs", "/explorer"]);
+          revalidateAfterAdminMutation(["/admin", "/admin/boutiques", "/admin/abonnements", "/admin/comptes", "/admin/logs", "/market"]);
           return nativeAdminJson({ success: true });
         } catch (error) {
           return nativeAdminJson({ error: error instanceof Error ? error.message : "Impossible de supprimer cette boutique." }, 400);
@@ -316,7 +316,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
           "/admin/boutiques",
           "/admin/abonnements",
           { path: "/espace", type: "layout" },
-          "/explorer",
+          "/market",
         ]);
         if (result?.slug) {
           revalidateAfterAdminMutation([`/${result.slug}`]);
@@ -332,7 +332,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       if (typeof body.explorerEnabled === "boolean") {
         await setExplorerEnabled(body.explorerEnabled);
         pathsToRevalidate.add("/");
-        pathsToRevalidate.add("/explorer");
+        pathsToRevalidate.add("/market");
         changed = true;
       }
       if (typeof body.maintenanceEnabled === "boolean") {

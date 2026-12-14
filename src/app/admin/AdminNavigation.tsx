@@ -20,7 +20,7 @@ const links = [
   { href: "/admin", label: "Vue d’ensemble", icon: LayoutDashboard },
   { href: "/admin/analytics", label: "Google Analytics", icon: BarChart3 },
   { href: "/admin/boutiques", label: "Boutiques", icon: Boxes },
-  { href: "/admin/produits", label: "Modération Explorer", icon: Package },
+  { href: "/admin/produits", label: "Modération Market", icon: Package },
   { href: "/admin/comptes", label: "Comptes vendeurs", icon: Users },
   { href: "/admin/abonnements", label: "Abonnements Pro", icon: CreditCard },
   { href: "/admin/notifications", label: "Notifications", icon: Bell },
