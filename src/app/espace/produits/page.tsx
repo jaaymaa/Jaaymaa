@@ -11,8 +11,15 @@ export const metadata = {
   title: "Mes Produits - Espace Vendeur",
 };
 
-export default async function ProduitsPage() {
-  const sellerContext = await getCurrentSellerContext();
+export default async function ProduitsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ flagged?: string; reason?: string }>;
+}) {
+  const [sellerContext, resolvedSearchParams] = await Promise.all([
+    getCurrentSellerContext(),
+    searchParams,
+  ]);
   if (!sellerContext) redirect("/connexion");
   const { shop } = sellerContext;
 
@@ -28,8 +35,16 @@ export default async function ProduitsPage() {
   }
 
   const allShopProducts = await listProductsByShop(shop.id);
-  const shopProducts = allShopProducts.filter((product) => product.status !== "ARCHIVED");
-  const archivedProducts = allShopProducts.filter((product) => product.status === "ARCHIVED");
+  const isModerated = (p: (typeof allShopProducts)[number]) =>
+    p.moderationStatus === "SUSPECT" || p.moderationStatus === "BLOCKED_BY_ADMIN";
+
+  const shopProducts = allShopProducts.filter(
+    (product) => product.status !== "ARCHIVED" && !isModerated(product)
+  );
+  const moderatedProducts = allShopProducts.filter((product) => isModerated(product));
+  const archivedProducts = allShopProducts.filter(
+    (product) => product.status === "ARCHIVED" && !isModerated(product)
+  );
   const toProductView = (product: (typeof allShopProducts)[number]) => {
     const image = product.imageUrl ?? product.images?.[0]?.url;
     const createdAt = product.createdAt
@@ -44,6 +59,8 @@ export default async function ProduitsPage() {
       price: product.price,
       stock: product.stock ?? 0,
       isActive: product.status === "ACTIVE",
+      moderationStatus: product.moderationStatus ?? "NONE",
+      moderationReason: product.moderationReason ?? null,
       imageUrl: image ? getImageUrl(image) || image : null,
       createdAt,
     };
@@ -52,10 +69,33 @@ export default async function ProduitsPage() {
   const effectivePlan = getEffectivePlan(shop.plan, shop.planExpiresAt);
   const limit = getProductLimit(effectivePlan);
   const activeProducts = shopProducts.map(toProductView);
+  const moderatedProductViews = moderatedProducts.map(toProductView);
   const archivedProductViews = archivedProducts.map(toProductView);
+  const flaggedBanner =
+    resolvedSearchParams.flagged === "1"
+      ? {
+          reason: resolvedSearchParams.reason?.trim() || null,
+        }
+      : null;
 
   return (
     <>
+      {flaggedBanner && (
+        <div
+          role="status"
+          className="mx-auto mb-3 max-w-xl px-4 pt-3 md:max-w-6xl md:px-8 xl:max-w-[1400px]"
+        >
+          <div className="rounded-2xl border-2 border-[#C8265A] bg-[#FFF5F7] px-4 py-3 text-sm text-[#8C1C41] shadow-sm">
+            <p className="font-bricolage font-black">
+              Produit enregistré en attente de vérification
+            </p>
+            <p className="mt-0.5 text-xs font-medium">
+              Notre contrôle automatique a signalé ce produit comme suspect. Il reste masqué jusqu’à validation par l’équipe Jaaymaa.
+              {flaggedBanner.reason ? ` Motif : ${flaggedBanner.reason}` : ""}
+            </p>
+          </div>
+        </div>
+      )}
       <ProductsMobile
         products={activeProducts.map((product) => ({
           id: product.id,
@@ -63,6 +103,18 @@ export default async function ProduitsPage() {
           price: product.price,
           stock: product.stock,
           isActive: product.isActive,
+          moderationStatus: product.moderationStatus,
+          moderationReason: product.moderationReason,
+          imageUrl: product.imageUrl,
+        }))}
+        moderatedProducts={moderatedProductViews.map((product) => ({
+          id: product.id,
+          name: product.name,
+          price: product.price,
+          stock: product.stock,
+          isActive: false,
+          moderationStatus: product.moderationStatus,
+          moderationReason: product.moderationReason,
           imageUrl: product.imageUrl,
         }))}
         archivedProducts={archivedProductViews.map((product) => ({
@@ -71,6 +123,8 @@ export default async function ProduitsPage() {
           price: product.price,
           stock: product.stock,
           isActive: false,
+          moderationStatus: product.moderationStatus,
+          moderationReason: product.moderationReason,
           imageUrl: product.imageUrl,
         }))}
         limit={limit}
@@ -78,6 +132,7 @@ export default async function ProduitsPage() {
       />
       <ProductsDesktop
         products={activeProducts}
+        moderatedProducts={moderatedProductViews}
         archivedProducts={archivedProductViews}
         limit={limit}
         plan={effectivePlan}

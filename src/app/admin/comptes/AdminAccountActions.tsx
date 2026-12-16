@@ -75,7 +75,7 @@ export default function AdminAccountActions({
             target="_blank"
             rel="noreferrer"
             title="Contacter sur WhatsApp"
-            className="inline-flex items-center gap-1 rounded-full border-2 border-ink bg-[#E7F5EF] px-2.5 py-1 text-[11px] font-black text-[#087B5C] hover:-translate-y-0.5 transition-transform"
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#0E7C66]/25 bg-[#E7F5EF]/70 px-2.5 text-xs font-semibold text-[#087B5C] transition-colors hover:bg-[#E7F5EF]"
           >
             <MessageCircle size={12} /> WhatsApp
           </a>
@@ -85,7 +85,7 @@ export default function AdminAccountActions({
           onClick={() => setConfirmMode("reset")}
           disabled={loading}
           title="Générer un mot de passe temporaire"
-          className="inline-flex items-center gap-1 rounded-full border-2 border-ink bg-papier px-2.5 py-1 text-[11px] font-black text-ink hover:bg-sun transition-colors disabled:opacity-60"
+          className="inline-flex h-8 items-center gap-1 rounded-lg border border-ink/15 bg-white px-2.5 text-xs font-semibold text-ink transition-colors hover:bg-[#F5F2EB] disabled:opacity-50"
         >
           {loading ? <JaaymaLoader variant="mini-ink" size={16} /> : <KeyRound size={12} />}
           Reset MDP
@@ -96,7 +96,7 @@ export default function AdminAccountActions({
             onClick={() => setConfirmMode("delete")}
             disabled={loading}
             title="Supprimer ce compte sans boutique"
-            className="inline-flex items-center gap-1 rounded-full border-2 border-hibiscus/40 bg-hibiscus/10 px-2.5 py-1 text-[11px] font-black text-[#8C1C41] hover:bg-hibiscus/20 disabled:opacity-60"
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-hibiscus/25 bg-white px-2.5 text-xs font-semibold text-[#A51F49] transition-colors hover:bg-hibiscus/[0.06] disabled:opacity-50"
           >
             <Trash2 size={12} /> Supprimer
           </button>

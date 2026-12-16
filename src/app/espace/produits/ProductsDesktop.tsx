@@ -25,6 +25,7 @@ import ConfirmModal from "@/components/ConfirmModal";
 import { JaaymaLoader } from "@/components/JaaymaLoader";
 import { formatFcfa } from "@/lib/money";
 import type { Plan } from "@/lib/plans";
+import type { ProductModerationStatus } from "@/types/schema";
 
 type DesktopProduct = {
   id: string;
@@ -33,6 +34,8 @@ type DesktopProduct = {
   price: number;
   stock: number;
   isActive: boolean;
+  moderationStatus?: ProductModerationStatus;
+  moderationReason?: string | null;
   imageUrl: string | null;
   createdAt: string | null;
 };
@@ -91,11 +94,13 @@ function SelectionCheckbox({
 
 export default function ProductsDesktop({
   products,
+  moderatedProducts = [],
   archivedProducts,
   limit,
   plan,
 }: {
   products: DesktopProduct[];
+  moderatedProducts?: DesktopProduct[];
   archivedProducts: DesktopProduct[];
   limit: number;
   plan: Plan;
@@ -498,6 +503,36 @@ export default function ProductsDesktop({
           <div className="grid grid-cols-2 gap-4 xl:grid-cols-3 2xl:grid-cols-4">
             {visibleProducts.map(renderProductCard)}
           </div>
+        )}
+
+        {moderatedProducts.length > 0 && (
+          <details open className="mt-7 rounded-2xl border border-[#C8265A]/30 bg-[#FFF5F7] p-5 shadow-sm">
+            <summary className="cursor-pointer list-none font-bricolage text-sm font-black text-[#8C1C41]">
+              Produits bloqués ou en vérification{" "}
+              <span className="ml-1 font-semibold text-[#8C1C41]/75">· {moderatedProducts.length}</span>
+            </summary>
+            <div className="mt-4 space-y-2 border-t border-[#C8265A]/15 pt-3">
+              {moderatedProducts.map((product) => (
+                <Link
+                  key={product.id}
+                  href={`/espace/produits/${product.id}`}
+                  className="flex items-center justify-between gap-3 rounded-xl bg-white/80 px-3.5 py-3 text-sm hover:bg-white"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-bold text-ink">{product.name}</p>
+                    {product.moderationReason && (
+                      <p className="mt-0.5 truncate text-xs font-medium text-[#8C1C41]">
+                        Motif : {product.moderationReason}
+                      </p>
+                    )}
+                  </div>
+                  <span className="shrink-0 rounded-full bg-[#C8265A]/12 px-2.5 py-1 text-[11px] font-black text-[#8C1C41]">
+                    {product.moderationStatus === "SUSPECT" ? "En vérification" : "Désactivé par Jaaymaa"}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </details>
         )}
 
         {archivedProducts.length > 0 && (

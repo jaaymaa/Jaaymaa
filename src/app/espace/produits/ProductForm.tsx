@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { JaaymaLoader } from "@/components/JaaymaLoader";
-import { createProduct, updateProduct } from "../../actions/product";
+import { createProduct, updateProduct, type ProductFormActionState } from "../../actions/product";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Product } from "@/types/schema";
@@ -17,7 +17,7 @@ import ProductImageFrame, { WAX_PATTERNS } from "@/components/ProductImageFrame"
 import { Plus } from "lucide-react";
 import { DEFAULT_SHOP_THEME, getShopThemeForeground, isValidShopThemeColor } from "@/lib/shop-theme";
 
-const initialState: { error?: string; success?: boolean } = {};
+const initialState: ProductFormActionState = {};
 
 export default function ProductForm({
   product,
@@ -58,6 +58,10 @@ export default function ProductForm({
     return url ? [{ key, url }] : [];
   });
   
+  const isModeratedLock =
+    product?.moderationStatus === "SUSPECT" || product?.moderationStatus === "BLOCKED_BY_ADMIN";
+  const isSuspectLock = product?.moderationStatus === "SUSPECT";
+
   const actionToUse = product
     ? updateProduct.bind(null, product.id)
     : createProduct;
@@ -66,7 +70,13 @@ export default function ProductForm({
 
   useEffect(() => {
     if (state?.success) {
-      router.push("/espace/produits");
+      if (state.flaggedSuspect) {
+        const params = new URLSearchParams({ flagged: "1" });
+        if (state.moderationReason) params.set("reason", state.moderationReason);
+        router.push(`/espace/produits?${params.toString()}`);
+      } else {
+        router.push("/espace/produits");
+      }
     }
   }, [state, router]);
 
@@ -86,6 +96,29 @@ export default function ProductForm({
           {product ? "Modifier le produit" : "Ajouter un produit"}
         </h1>
       </div>
+
+      {isModeratedLock && (
+        <div
+          role="alert"
+          className="mb-6 rounded-2xl border-2 border-[#C8265A] bg-[#FFF5F7] p-4 text-sm text-[#8C1C41] shadow-sm"
+        >
+          <p className="font-bricolage text-base font-black">
+            {isSuspectLock
+              ? "Produit en cours de vérification"
+              : "Produit désactivé par l’administration"}
+          </p>
+          <p className="mt-1 font-medium">
+            {isSuspectLock
+              ? "Ce produit a été détecté comme suspect lors de la publication. Il reste masqué tant que l’équipe Jaaymaa ne l’a pas validé."
+              : "Ce produit a été désactivé par l’administration Jaaymaa. Il ne peut plus être réactivé depuis votre espace vendeur."}
+          </p>
+          {product?.moderationReason && (
+            <p className="mt-2 rounded-xl bg-white/80 px-3 py-2 text-xs font-bold text-[#0F1E3D]">
+              Motif : {product.moderationReason}
+            </p>
+          )}
+        </div>
+      )}
 
       <form action={formAction} className="space-y-6 md:grid md:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] md:items-start md:gap-8 md:space-y-0">
         <div className="space-y-6 md:space-y-5 md:rounded-2xl md:border md:border-[#E2E8F0] md:bg-white md:p-6 md:shadow-sm">
@@ -184,12 +217,22 @@ export default function ProductForm({
         {/*  TOGGLE  */}
         <div className="pt-2">
           <div className="flex items-center justify-between md:rounded-xl md:border md:border-[#E2E8F0] md:bg-[#F8FAFC] md:p-4">
-            <span className="text-[15px] font-bold text-white md:text-[#0F1E3D]">Produit visible</span>
-            <label className="relative inline-block w-11 h-6">
+            <div>
+              <span className="text-[15px] font-bold text-white md:text-[#0F1E3D]">Produit visible</span>
+              {isModeratedLock && (
+                <p className="mt-0.5 text-xs font-semibold text-[#FCA5A5] md:text-[#C8265A]">
+                  {isSuspectLock
+                    ? "En attente de validation admin"
+                    : "Désactivé par l’administration"}
+                </p>
+              )}
+            </div>
+            <label className={`relative inline-block w-11 h-6 ${isModeratedLock ? "cursor-not-allowed opacity-50" : ""}`}>
               <input
                 type="checkbox"
                 name="isActive"
-                defaultChecked={product ? product.isActive : true}
+                disabled={isModeratedLock}
+                defaultChecked={isModeratedLock ? false : product ? product.isActive : true}
                 className="peer sr-only"
               />
               <div className="w-11 h-6 rounded-full peer-checked:bg-[#0E7C66] bg-[#3A4A75] md:bg-[#CBD5E1] transition-colors"></div>
@@ -209,10 +252,12 @@ export default function ProductForm({
         <div className="pt-8 md:pt-2 space-y-3">
           <button
             type="submit"
-            disabled={isPending || isUploadingImage || isUploadingVideo}
+            disabled={isPending || isUploadingImage || isUploadingVideo || isModeratedLock}
             className="w-full py-4 rounded-full font-bold text-[15px] border-[2.5px] border-ink bg-[#FFC83D] text-[#0F1E3D] shadow-[4px_4px_0_#0F1E3D] flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-60 md:rounded-xl md:border md:border-ink/10 md:shadow-sm md:hover:bg-[#ffd25d]"
           >
-            {isUploadingImage ? (
+            {isModeratedLock ? (
+              <span>{isSuspectLock ? "En attente de vérification" : "Désactivé par l’administration"}</span>
+            ) : isUploadingImage ? (
               <>
                 <JaaymaLoader variant="mini-ink" size={32} />
                 <span>Téléversement de la photo...</span>

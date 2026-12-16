@@ -18,6 +18,7 @@ struct AdminPage<T: Decodable>: Decodable {
     let page: Int
     let pageSize: Int
     let totalPages: Int
+    let suspectCount: Int?
 }
 
 // MARK: - Overview
@@ -115,9 +116,15 @@ struct AdminProduct: Decodable, Identifiable {
     let price: Int
     let stock: Int
     let status: String
+    let moderationStatus: String?
+    let moderationReason: String?
+    let moderatedAt: String?
     let createdAt: String
     let imageUrl: String?
     let shop: AdminProductShop
+
+    var isSuspect: Bool { moderationStatus == "SUSPECT" }
+    var isBlockedByAdmin: Bool { moderationStatus == "BLOCKED_BY_ADMIN" }
 }
 
 struct AdminProductShop: Decodable {

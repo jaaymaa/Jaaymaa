@@ -146,42 +146,46 @@ export default function AdminShopRow({ shop }: ShopRowProps) {
       {/* Status */}
       <td className="py-4 px-4 md:block md:min-w-0 md:px-2 md:py-2 2xl:table-cell 2xl:px-4 2xl:py-4">
         <span className="mb-1 hidden text-[9px] font-black uppercase tracking-[0.12em] text-muted md:block 2xl:hidden">Statut & plan</span>
-        <div className="flex flex-col gap-1 items-start">
+        <div className="flex flex-col items-start gap-1.5">
           {isSuspended ? (
-            <span className="inline-flex -rotate-2 items-center gap-1 rounded border-2 border-hibiscus px-2.5 py-1 text-[11px] font-black text-[#A51F49]">
+            <span className="inline-flex items-center gap-1 rounded-full border border-hibiscus/25 bg-hibiscus/10 px-2.5 py-0.5 text-[11px] font-bold text-[#A51F49]">
+              <Ban size={11} className="shrink-0" />
               <span>Suspendue</span>
-              <Ban size={12} className="shrink-0" />
             </span>
           ) : shop.isDraft ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-ink/15 bg-ink/5 px-2.5 py-1 text-[10px] font-black text-muted">
-              <FileText size={12} /> Brouillon
+            <span className="inline-flex items-center gap-1 rounded-full border border-ink/15 bg-ink/5 px-2.5 py-0.5 text-[11px] font-semibold text-muted">
+              <FileText size={11} /> Brouillon
             </span>
           ) : shop.isPublished ? (
-            <span className="inline-flex -rotate-2 items-center gap-1 rounded border-2 border-baobab px-2.5 py-1 text-[11px] font-black text-baobab">
+            <span className="inline-flex items-center gap-1 rounded-full border border-baobab/25 bg-baobab/10 px-2.5 py-0.5 text-[11px] font-bold text-baobab">
+              <CheckCircle2 size={11} className="shrink-0" />
               <span>En ligne</span>
-              <CheckCircle2 size={12} className="shrink-0" />
             </span>
           ) : (
-            <span className="inline-flex -rotate-2 items-center gap-1 rounded border-2 border-ink/15 px-2.5 py-1 text-[11px] font-black text-muted">
+            <span className="inline-flex items-center gap-1 rounded-full border border-ink/15 bg-ink/5 px-2.5 py-0.5 text-[11px] font-semibold text-muted">
+              <FileText size={11} className="shrink-0" />
               <span>Brouillon</span>
-              <FileText size={12} className="shrink-0" />
             </span>
           )}
 
           {shop.isExpiredPlan ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-[#F3C65E]/40 bg-[#F3C65E]/10 px-2.5 py-1 text-[10px] font-black text-[#8A5A00]">{shop.plan === "pro_plus" ? "Pro+ expiré" : "Pro expiré"}</span>
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-[#8A5A00]">
+              {shop.plan === "pro_plus" ? "Pro+ expiré" : "Pro expiré"}
+            </span>
           ) : shop.plan === "pro_plus" ? (
-            <span className="inline-flex items-center gap-1 rounded border-2 border-ink bg-sun px-2.5 py-1 text-[11px] font-black text-ink shadow-[2px_2px_0_#0F1E3D]">
-              <span>Pro+</span><Sparkles size={11} className="shrink-0" />{expiryFormatted ? `(${expiryFormatted})` : ""}
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-[#FFC83D]/25 px-2.5 py-0.5 text-[11px] font-bold text-[#7B5200]">
+              <Sparkles size={11} className="shrink-0" />
+              <span>Pro+</span>
+              {expiryFormatted ? <span className="font-semibold opacity-80">· {expiryFormatted}</span> : null}
             </span>
           ) : shop.plan === "pro" ? (
-            <span className="inline-flex items-center gap-1 rounded border-2 border-sun px-2.5 py-1 text-[11px] font-black text-[#9A6500]">
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-[#FFC83D]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#8A5A00]">
+              <Zap size={11} className="shrink-0" />
               <span>Pro</span>
-              <Zap size={11} className="shrink-0 fill-sun text-[#9A6500]" />
-              {expiryFormatted ? `(${expiryFormatted})` : ""}
+              {expiryFormatted ? <span className="font-semibold opacity-80">· {expiryFormatted}</span> : null}
             </span>
           ) : (
-            <span className="inline-flex items-center rounded-full border border-ink/15 px-2.5 py-1 text-[10px] font-semibold text-muted">
+            <span className="inline-flex items-center rounded-full border border-ink/10 bg-ink/[0.03] px-2.5 py-0.5 text-[10px] font-semibold text-muted">
               Gratuit
             </span>
           )}
@@ -191,15 +195,15 @@ export default function AdminShopRow({ shop }: ShopRowProps) {
       {/* Actions */}
       <td className="py-4 px-4 text-right md:col-span-2 md:block md:min-w-0 md:px-2 md:py-2 md:text-left 2xl:table-cell 2xl:px-4 2xl:py-4 2xl:text-right">
         <span className="mb-2 hidden text-[9px] font-black uppercase tracking-[0.12em] text-muted md:block 2xl:hidden">Gestion</span>
-        <div className="flex flex-col items-end gap-2 md:items-stretch 2xl:items-end">
-          <div className="flex items-center justify-end gap-2 md:flex-wrap md:justify-start 2xl:justify-end">
+        <div className="flex flex-col items-end gap-1.5 md:items-stretch 2xl:items-end">
+          <div className="flex flex-wrap items-center justify-end gap-1.5 md:justify-start 2xl:justify-end">
             {/* Plan selector */}
             <select
               aria-label={`Formule de ${shop.name}`}
               value={currentPlan}
               onChange={(event) => setCurrentPlan(event.target.value as "free" | "pro" | "pro_plus")}
               disabled={loading}
-              className="min-h-9 rounded-full border-2 border-ink bg-papier px-3 text-xs font-bold text-ink outline-none focus:ring-2 focus:ring-sun disabled:opacity-60"
+              className="h-8 rounded-lg border border-ink/15 bg-white px-2.5 text-xs font-semibold text-ink outline-none transition-colors hover:border-ink/30 focus:border-ink disabled:opacity-60"
             >
               <option value="free">Gratuit</option>
               <option value="pro">Pro</option>
@@ -211,7 +215,7 @@ export default function AdminShopRow({ shop }: ShopRowProps) {
                 value={durationDays}
                 onChange={(event) => setDurationDays(Number(event.target.value))}
                 disabled={loading}
-                className="min-h-9 rounded-full border-2 border-ink bg-white px-2.5 text-xs font-bold text-ink outline-none focus:ring-2 focus:ring-sun disabled:opacity-60"
+                className="h-8 rounded-lg border border-ink/15 bg-white px-2 text-xs font-semibold text-ink outline-none transition-colors hover:border-ink/30 focus:border-ink disabled:opacity-60"
               >
                 <option value={7}>7 j</option>
                 <option value={30}>30 j</option>
@@ -223,10 +227,14 @@ export default function AdminShopRow({ shop }: ShopRowProps) {
               type="button"
               onClick={handleSavePlan}
               disabled={loading || (currentPlan === "free" && shop.plan === "free")}
-              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border-2 border-ink bg-sun px-3 text-xs font-black text-ink shadow-[2px_2px_0_#0F1E3D] transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50"
+              className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-bold transition-colors ${
+                currentPlan === "free" && shop.plan === "free"
+                  ? "cursor-not-allowed border-ink/10 bg-ink/[0.04] text-muted/70"
+                  : "border-ink bg-ink text-white hover:bg-ink/90 disabled:opacity-50"
+              }`}
             >
               {loading ? (
-                <JaaymaLoader variant="mini-ink" size={28} />
+                <JaaymaLoader variant="mini-ink" size={20} />
               ) : currentPlan === "free" ? (
                 shop.plan === "free" ? "Plan actuel" : "Passer en Gratuit"
               ) : currentPlan === shop.plan ? (
@@ -237,14 +245,14 @@ export default function AdminShopRow({ shop }: ShopRowProps) {
             </button>
           </div>
           {/* Suspend, WhatsApp & Delete Buttons */}
-          <div className="flex flex-wrap items-center justify-end gap-1.5">
+          <div className="flex flex-wrap items-center justify-end gap-1.5 md:justify-start 2xl:justify-end">
             {sellerWaHref && (
               <a
                 href={sellerWaHref}
                 target="_blank"
                 rel="noreferrer"
                 title="Contacter le vendeur sur WhatsApp"
-                className="inline-flex items-center gap-1 rounded-full border-[2px] border-ink bg-[#E7F5EF] px-2.5 py-1.5 text-xs font-black text-[#087B5C] hover:-translate-y-0.5 transition-transform"
+                className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#0E7C66]/25 bg-[#E7F5EF]/70 px-2.5 text-xs font-semibold text-[#087B5C] transition-colors hover:bg-[#E7F5EF]"
               >
                 <MessageCircle size={12} /> WA
               </a>
@@ -253,10 +261,10 @@ export default function AdminShopRow({ shop }: ShopRowProps) {
               type="button"
               onClick={() => setShowSuspendModal(true)}
               disabled={loading}
-              className={`text-xs font-bold px-3 py-1.5 rounded-full border-[2px] border-ink transition-all ${
+              className={`inline-flex h-7 items-center rounded-lg border px-2.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
                 isSuspended
-                  ? "bg-baobab text-white hover:-translate-y-0.5"
-                  : "bg-papier text-hibiscus hover:bg-hibiscus/10"
+                  ? "border-baobab/30 bg-baobab/10 text-baobab hover:bg-baobab/15"
+                  : "border-hibiscus/25 bg-white text-[#A51F49] hover:bg-hibiscus/[0.06]"
               }`}
             >
               {isSuspended ? "Rétablir" : "Suspendre"}
@@ -267,7 +275,7 @@ export default function AdminShopRow({ shop }: ShopRowProps) {
                 onClick={() => setShowDeleteModal(true)}
                 disabled={loading}
                 title="Supprimer cette boutique (0 commande)"
-                className="inline-flex items-center gap-1 rounded-full border-[2px] border-hibiscus/40 bg-hibiscus/10 px-2.5 py-1.5 text-xs font-black text-[#8C1C41] hover:bg-hibiscus/20 disabled:opacity-60"
+                className="inline-flex h-7 items-center justify-center rounded-lg border border-hibiscus/20 bg-white px-2 text-xs text-[#8C1C41] transition-colors hover:bg-hibiscus/[0.06] disabled:opacity-50"
               >
                 <Trash2 size={12} />
               </button>

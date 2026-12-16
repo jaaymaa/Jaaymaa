@@ -56,3 +56,12 @@ export async function getRoutingKV(): Promise<KVNamespace | null> {
     return null;
   }
 }
+
+export async function getWorkersAi(): Promise<Ai | null> {
+  try {
+    const { env } = await getCloudflareContext({ async: true });
+    return (env as { AI?: Ai }).AI ?? null;
+  } catch {
+    return null;
+  }
+}

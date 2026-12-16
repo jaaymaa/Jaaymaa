@@ -263,7 +263,7 @@ export function SubscriptionPricingCards({
       )}
 
       {layout === "mobile" ? (
-        <div className="-mx-5 mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-3 scrollbar-none">
+        <div className="-mx-5 mt-2 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-3 pt-4 scrollbar-none">
           {plans.map((plan) => (
             <PlanCard
               key={plan.id}

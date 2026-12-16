@@ -7,6 +7,7 @@ import Image from "next/image";
 import { Ellipsis, Package, Plus, Search, Pencil, X, Trash2 } from "lucide-react";
 import { formatFcfa } from "@/lib/money";
 import type { Plan } from "@/lib/plans";
+import type { ProductModerationStatus } from "@/types/schema";
 import DuplicateProductButton from "./DuplicateProductButton";
 import { deleteProduct, setProductActiveState } from "../../actions/product";
 import { JaaymaLoader } from "@/components/JaaymaLoader";
@@ -118,6 +119,8 @@ type MobileProduct = {
   price: number;
   stock: number;
   isActive: boolean;
+  moderationStatus?: ProductModerationStatus;
+  moderationReason?: string | null;
   imageUrl: string | null;
 };
 
@@ -138,11 +141,13 @@ const EMPTY_PALETTE = [
 
 export function ProductsMobile({
   products,
+  moderatedProducts = [],
   archivedProducts,
   limit,
   plan,
 }: {
   products: MobileProduct[];
+  moderatedProducts?: MobileProduct[];
   archivedProducts: MobileProduct[];
   limit: number;
   plan: Plan;
@@ -268,12 +273,20 @@ export function ProductsMobile({
               }`}
             >
               <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-current align-middle" />
-              {archived ? "Archivé" : !isActive ? "Masqué" : stockText}
+              {product.moderationStatus === "SUSPECT"
+                ? "En vérification"
+                : product.moderationStatus === "BLOCKED_BY_ADMIN"
+                  ? "Désactivé par Jaaymaa"
+                  : archived
+                    ? "Archivé"
+                    : !isActive
+                      ? "Masqué"
+                      : stockText}
             </span>
           </span>
         </Link>
 
-        {!archived && (
+        {!archived && product.moderationStatus !== "SUSPECT" && product.moderationStatus !== "BLOCKED_BY_ADMIN" && (
           <div ref={menuRef} className="relative flex h-full shrink-0 flex-col items-end justify-between gap-1.5 self-stretch">
             <button
               type="button"
@@ -418,6 +431,26 @@ export function ProductsMobile({
                 : "Essaie un autre nom ou un autre filtre."}
             </p>
           </div>
+        )}
+
+        {moderatedProducts.length > 0 && (
+          <details open className="mt-4 rounded-[18px] border border-[#C8265A]/30 bg-[#FFF5F7] px-3.5 py-3">
+            <summary className="cursor-pointer list-none text-xs font-black text-[#8C1C41]">
+              Produits bloqués / en vérification <span className="text-[#8C1C41]/75">· {moderatedProducts.length}</span>
+            </summary>
+            <div className="mt-2 space-y-2 border-t border-[#C8265A]/15 pt-2">
+              {moderatedProducts.map((product) => (
+                <div key={product.id} className="space-y-1">
+                  {renderProduct(product, true)}
+                  {product.moderationReason && (
+                    <p className="px-2 text-[11px] font-semibold text-[#8C1C41]">
+                      Motif : {product.moderationReason}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </details>
         )}
 
         {archivedProducts.length > 0 && (

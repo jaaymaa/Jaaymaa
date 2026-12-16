@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { getImageUrl } from "@/lib/images";
 import { nativeAdminJson, requireNativeAdmin } from "@/lib/native-admin-api";
 import {
+  adminDeleteProduct,
   adminUpdateProductStatus,
   adminDeleteAccount,
   adminDeleteShop,
@@ -66,7 +67,13 @@ export async function GET(request: Request, { params }: RouteContext) {
       case "products": {
         const result = await getAdminProducts({
           q,
-          status: boundedEnum(url.searchParams.get("status"), ["ACTIVE", "DRAFT", "ARCHIVED"]),
+          status: boundedEnum(url.searchParams.get("status"), [
+            "ACTIVE",
+            "DRAFT",
+            "ARCHIVED",
+            "SUSPECT",
+            "BLOCKED_BY_ADMIN",
+          ]),
           page,
         });
         return nativeAdminJson({
@@ -192,12 +199,34 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   try {
     if (section === "products") {
       const productId = typeof body.productId === "string" ? body.productId.trim().slice(0, 64) : "";
+      const action = typeof body.action === "string" ? body.action : "";
+      if (action === "delete" && productId) {
+        const result = await adminDeleteProduct(productId);
+        await logSystemEvent({
+          level: "warn",
+          category: "admin",
+          message: `Produit supprimé par l’admin iOS (${result.productName})`,
+          phone: auth.identity.phone,
+          details: { productId, shopSlug: result.shopSlug, deletedCompletely: result.deletedCompletely },
+        });
+        revalidateAfterAdminMutation(["/admin/produits", "/admin/logs", "/market", `/${result.shopSlug}`, "/espace/produits"]);
+        return nativeAdminJson({ success: true });
+      }
       const status = body.status;
       if (!productId || (status !== "ACTIVE" && status !== "ARCHIVED")) {
         return nativeAdminJson({ error: "Modification de produit invalide." }, 400);
       }
       const result = await adminUpdateProductStatus(productId, status);
-      revalidateAfterAdminMutation(["/admin/produits", "/market", `/${result.shopSlug}`]);
+      await logSystemEvent({
+        level: status === "ARCHIVED" ? "warn" : "info",
+        category: "admin",
+        message: status === "ARCHIVED"
+          ? `Produit désactivé par l’admin iOS (${result.productName})`
+          : `Produit publié/réactivé par l’admin iOS (${result.productName})`,
+        phone: auth.identity.phone,
+        details: { productId, shopSlug: result.shopSlug, status },
+      });
+      revalidateAfterAdminMutation(["/admin/produits", "/admin/logs", "/market", `/${result.shopSlug}`, "/espace/produits"]);
       return nativeAdminJson({ success: true });
     }
 

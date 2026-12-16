@@ -1,12 +1,13 @@
 import { ulid } from "ulid";
 import { eq, and, asc, desc, like, or, sql, gte, isNull } from "drizzle-orm";
 import { getDb, getRoutingKV, products, productImages, orderItems, shops, type AppDb } from "@/db";
-import type { Product, Shop } from "@/types/schema";
+import type { Product, ProductModerationStatus, Shop } from "@/types/schema";
 import { getImageUrl } from "@/lib/images";
 import { parseDeliveryZones } from "@/lib/delivery-zones";
 import { canActivateProduct, getEffectivePlan, getPhotoLimit, getVideoLimit } from "@/lib/plans";
 import { deleteR2KeysSafely, filterUnreferencedMediaKeys } from "@/lib/r2-cleanup";
 import { fetchProductImagesInChunks } from "@/lib/db-helpers";
+import { invalidateExplorerProductCache } from "@/lib/explorer-cache";
 
 function activeProPlusPriority() {
   return sql<number>`CASE WHEN ${and(
@@ -22,6 +23,9 @@ async function invalidateShopCacheByShopId(shopId: string, customDb?: AppDb) {
     if (shop?.slug) {
       const kv = await getRoutingKV();
       if (kv) await kv.delete(`shop:${shop.slug.toLowerCase()}`);
+    }
+    if (!customDb) {
+      await invalidateExplorerProductCache();
     }
   } catch {
     // Ignorer si indisponible
@@ -66,6 +70,9 @@ export async function listProductsByShop(
       stock: p.stock,
       position: p.position,
       status: p.status as "DRAFT" | "ACTIVE" | "ARCHIVED",
+      moderationStatus: (p.moderationStatus ?? "NONE") as ProductModerationStatus,
+      moderationReason: p.moderationReason ?? null,
+      moderatedAt: p.moderatedAt ?? null,
       isActive: p.status === "ACTIVE",
       images: imgs.map((i) => ({
         id: i.id,
@@ -113,6 +120,9 @@ export async function getProductById(
     stock: p.stock,
     position: p.position,
     status: p.status as "DRAFT" | "ACTIVE" | "ARCHIVED",
+    moderationStatus: (p.moderationStatus ?? "NONE") as ProductModerationStatus,
+    moderationReason: p.moderationReason ?? null,
+    moderatedAt: p.moderatedAt ?? null,
     isActive: p.status === "ACTIVE",
     images: imgs.map((i) => ({
       id: i.id,
@@ -148,7 +158,14 @@ export async function getPublicProductByShopSlug(
   const p = await db
     .select()
     .from(products)
-    .where(and(eq(products.id, productId), eq(products.shopId, shop.id), eq(products.status, "ACTIVE")))
+    .where(
+      and(
+        eq(products.id, productId),
+        eq(products.shopId, shop.id),
+        eq(products.status, "ACTIVE"),
+        eq(products.moderationStatus, "NONE")
+      )
+    )
     .get();
 
   if (!p) return null;
@@ -174,6 +191,9 @@ export async function getPublicProductByShopSlug(
     stock: p.stock,
     position: p.position,
     status: p.status as "DRAFT" | "ACTIVE" | "ARCHIVED",
+    moderationStatus: (p.moderationStatus ?? "NONE") as ProductModerationStatus,
+    moderationReason: p.moderationReason ?? null,
+    moderatedAt: p.moderatedAt ?? null,
     isActive: p.status === "ACTIVE",
     images: imgs.map((i) => ({
       id: i.id,
@@ -235,7 +255,12 @@ export async function exploreProducts(
   const db = customDb || (await getDb());
   const offset = (page - 1) * limit;
 
-  const conditions = [eq(products.status, "ACTIVE"), eq(shops.status, "ACTIVE"), isNull(shops.deletedAt)];
+  const conditions = [
+    eq(products.status, "ACTIVE"),
+    eq(products.moderationStatus, "NONE"),
+    eq(shops.status, "ACTIVE"),
+    isNull(shops.deletedAt),
+  ];
 
   if (params?.q) {
     const term = `%${params.q.trim().toLowerCase()}%`;
@@ -424,6 +449,9 @@ export async function createProduct(
     price: number;
     stock?: number;
     status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
+    moderationStatus?: ProductModerationStatus;
+    moderationReason?: string | null;
+    moderatedAt?: Date | null;
     optionsJson?: string | null;
     images?: Array<{ url: string; alt?: string; position?: number }>;
     videoKey?: string | null;
@@ -485,6 +513,9 @@ export async function createProduct(
     stock: typeof data.stock === "number" ? Math.max(0, Math.floor(data.stock)) : 0,
     position: 0,
     status: nextStatus,
+    moderationStatus: data.moderationStatus ?? "NONE",
+    moderationReason: data.moderationReason ?? null,
+    moderatedAt: data.moderatedAt ?? null,
     optionsJson: data.optionsJson || null,
     videoKey: data.videoKey ?? null,
     createdAt: now,
@@ -518,6 +549,9 @@ export async function updateProduct(
     price?: number;
     stock?: number;
     status?: "DRAFT" | "ACTIVE" | "ARCHIVED";
+    moderationStatus?: ProductModerationStatus;
+    moderationReason?: string | null;
+    moderatedAt?: Date | null;
     optionsJson?: string | null;
     images?: Array<{ url: string; alt?: string; position?: number }>;
     videoKey?: string | null;
@@ -540,6 +574,17 @@ export async function updateProduct(
 
   if (!existingProduct) {
     throw new Error("Produit introuvable ou vous n'avez pas l'autorisation de le modifier.");
+  }
+
+  if (
+    existingProduct.product.moderationStatus === "SUSPECT" ||
+    existingProduct.product.moderationStatus === "BLOCKED_BY_ADMIN"
+  ) {
+    throw new Error(
+      existingProduct.product.moderationStatus === "SUSPECT"
+        ? "Ce produit est en cours de vérification par l'équipe Jaaymaa et ne peut pas être réactivé."
+        : "Ce produit a été désactivé par l'administration et ne peut plus être réactivé."
+    );
   }
 
   const effectivePlan = getEffectivePlan(
@@ -590,6 +635,9 @@ export async function updateProduct(
   if (data.price !== undefined) updateData.price = Math.max(0, Math.floor(data.price));
   if (data.stock !== undefined) updateData.stock = Math.max(0, Math.floor(data.stock));
   if (data.status) updateData.status = data.status;
+  if (data.moderationStatus !== undefined) updateData.moderationStatus = data.moderationStatus;
+  if (data.moderationReason !== undefined) updateData.moderationReason = data.moderationReason;
+  if (data.moderatedAt !== undefined) updateData.moderatedAt = data.moderatedAt;
   if (data.optionsJson !== undefined) updateData.optionsJson = data.optionsJson;
   if (data.videoKey !== undefined) updateData.videoKey = data.videoKey;
 

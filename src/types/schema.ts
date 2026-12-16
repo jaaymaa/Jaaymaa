@@ -6,6 +6,8 @@ export interface ProductImage {
   position: number;
 }
 
+export type ProductModerationStatus = "NONE" | "SUSPECT" | "BLOCKED_BY_ADMIN";
+
 export interface Product {
   id: string;
   shopId: string;
@@ -15,6 +17,9 @@ export interface Product {
   stock: number;
   position: number;
   status: "DRAFT" | "ACTIVE" | "ARCHIVED";
+  moderationStatus?: ProductModerationStatus;
+  moderationReason?: string | null;
+  moderatedAt?: string | number | Date | null;
   isActive?: boolean;
   images?: ProductImage[];
   imageUrl?: string | null;

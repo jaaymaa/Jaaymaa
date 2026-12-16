@@ -64,6 +64,13 @@
       "when": 1797266668763,
       "tag": "0008_naive_cobalt_man",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797424157770,
+      "tag": "0009_strange_dust",
+      "breakpoints": true
     }
   ]
 }

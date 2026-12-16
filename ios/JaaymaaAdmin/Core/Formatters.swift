@@ -11,6 +11,9 @@ func statusLabel(_ value: String) -> String {
     switch value {
     case "ACTIVE": return "En ligne"
     case "DRAFT": return "Brouillon"
+    case "ARCHIVED": return "Masqué"
+    case "SUSPECT": return "Suspect à vérifier"
+    case "BLOCKED_BY_ADMIN": return "Désactivé admin"
     case "SUSPENDED": return "Suspendue"
     case "NEW": return "Nouvelle"
     case "CONFIRMED": return "Confirmée"

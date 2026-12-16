@@ -143,8 +143,10 @@ struct AdminSectionView: View {
     private var productStatusOptions: [AdminFilterOption] {
         [
             AdminFilterOption(title: "Tous les statuts", value: ""),
+            AdminFilterOption(title: "Suspects à vérifier", value: "SUSPECT"),
+            AdminFilterOption(title: "Désactivés par l’admin", value: "BLOCKED_BY_ADMIN"),
             AdminFilterOption(title: "En ligne", value: "ACTIVE"),
-            AdminFilterOption(title: "Masqués", value: "ARCHIVED"),
+            AdminFilterOption(title: "Masqués / Archivés", value: "ARCHIVED"),
             AdminFilterOption(title: "Brouillons", value: "DRAFT"),
         ]
     }
@@ -325,7 +327,16 @@ struct AdminSectionView: View {
         case .accounts(let value):
             AccountListContent(page: value, onAction: updateAccount)
         case .products(let value):
-            ProductModerationContent(page: value, onUpdate: updateProduct)
+            ProductModerationContent(
+                page: value,
+                onSelectSuspectsFilter: productStatus == "SUSPECT" ? nil : {
+                    productStatus = "SUSPECT"
+                    page = 1
+                    Task { await load() }
+                },
+                onUpdate: updateProduct,
+                onDelete: deleteProduct
+            )
         case .payments(let value):
             SubscriptionPaymentContent(page: value, onUpdate: updatePayment)
         case .logs(let value):
@@ -492,6 +503,12 @@ struct AdminSectionView: View {
     private func updateProduct(_ id: String, status: String) async throws {
         guard let token = session.token else { throw AdminAPIError.unauthorized }
         try await AdminAPI.shared.patch("products", token: token, values: ["productId": id, "status": status])
+        await invalidateAndReload()
+    }
+
+    private func deleteProduct(_ id: String) async throws {
+        guard let token = session.token else { throw AdminAPIError.unauthorized }
+        try await AdminAPI.shared.patch("products", token: token, values: ["productId": id, "action": "delete"])
         await invalidateAndReload()
     }
 

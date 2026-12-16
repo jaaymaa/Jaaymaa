@@ -8,6 +8,7 @@ import { getProductDescriptionCharacterCount } from "@/lib/product-description";
 import { validateAndSerializeProductOptions } from "@/lib/product-variants";
 import { getShopByOwner } from "@/services/shop.service";
 import { logSystemEvent } from "@/services/logger.service";
+import { moderateProductSubmission } from "@/services/product-moderation.service";
 import {
   createProduct as createProductService,
   getProductById,
@@ -15,10 +16,17 @@ import {
   deleteProduct as deleteProductService,
 } from "@/services/product.service";
 
+export type ProductFormActionState = {
+  error?: string;
+  success?: boolean;
+  flaggedSuspect?: boolean;
+  moderationReason?: string;
+};
+
 export async function createProduct(
   _prevState: unknown,
   formData: FormData
-): Promise<{ error?: string; success?: boolean }> {
+): Promise<ProductFormActionState> {
   const sellerId = await getCurrentSellerId();
   if (!sellerId) return { error: "Non autorisé." };
 
@@ -69,14 +77,30 @@ export async function createProduct(
     const optionsJson = parsedOptions.value;
     const videoKey = (formData.get("videoKey") as string) || null;
 
-    await createProductService(
+    const moderation = isActive
+      ? await moderateProductSubmission({
+          name,
+          description: description || "",
+          price,
+          category: shop.category,
+          optionsJson,
+          imageKeys,
+          sellerId,
+        })
+      : ({ status: "OK", source: "rules" } as const);
+
+    const isSuspect = moderation.status === "SUSPECT";
+    const createdProduct = await createProductService(
       shop.id,
       {
         name,
         description: description || "",
         price,
         stock,
-        status: isActive ? "ACTIVE" : "DRAFT",
+        status: isSuspect ? "ARCHIVED" : isActive ? "ACTIVE" : "DRAFT",
+        moderationStatus: isSuspect ? "SUSPECT" : "NONE",
+        moderationReason: isSuspect ? moderation.reason : null,
+        moderatedAt: isSuspect ? new Date() : null,
         optionsJson,
         images,
         videoKey,
@@ -84,12 +108,32 @@ export async function createProduct(
       sellerId
     );
 
+    if (isSuspect) {
+      await logSystemEvent({
+        level: "warn",
+        category: "product",
+        message: `Produit suspect bloqué avant publication : ${name.slice(0, 80)}`,
+        userId: sellerId,
+        details: {
+          productId: createdProduct.id,
+          shopId: shop.id,
+          shopSlug: shop.slug,
+          reason: moderation.reason,
+          source: moderation.source,
+        },
+      });
+      revalidatePath("/admin/produits");
+      revalidatePath("/admin/logs");
+    }
+
     updateTag("products");
     revalidatePath("/espace", "layout");
     revalidatePath("/espace/produits");
     revalidatePath("/market");
     revalidatePath(`/${shop.slug}`);
-    return { success: true };
+    return isSuspect
+      ? { success: true, flaggedSuspect: true, moderationReason: moderation.reason }
+      : { success: true };
   } catch (error) {
     const msg = error instanceof Error ? error.message : "Erreur lors de la création.";
     await logSystemEvent({
@@ -106,7 +150,7 @@ export async function updateProduct(
   id: string,
   _prevState: unknown,
   formData: FormData
-): Promise<{ error?: string; success?: boolean }> {
+): Promise<ProductFormActionState> {
   const sellerId = await getCurrentSellerId();
   if (!sellerId) return { error: "Non autorisé." };
 
@@ -139,6 +183,21 @@ export async function updateProduct(
     const shop = ctx?.shop ?? (await getShopByOwner(sellerId));
     if (!shop) return { error: "Boutique introuvable." };
 
+    const existing = await getProductById(id);
+    if (!existing || existing.shopId !== shop.id) {
+      return { error: "Produit introuvable." };
+    }
+    if (existing.moderationStatus === "SUSPECT") {
+      return {
+        error: "Ce produit est en cours de vérification par Jaaymaa et ne peut pas être réactivé ou modifié.",
+      };
+    }
+    if (existing.moderationStatus === "BLOCKED_BY_ADMIN") {
+      return {
+        error: "Ce produit a été désactivé par l'administration et ne peut plus être réactivé.",
+      };
+    }
+
     const imageKeys = parseImageKeys(formData);
     const images = imageKeys.map((key, idx) => ({
       url: key,
@@ -155,6 +214,19 @@ export async function updateProduct(
     const optionsJson = parsedOptions.value;
     const videoKey = (formData.get("videoKey") as string) || null;
 
+    const moderation = isActive
+      ? await moderateProductSubmission({
+          name,
+          description: description || "",
+          price,
+          category: shop.category,
+          optionsJson,
+          imageKeys,
+          sellerId,
+        })
+      : ({ status: "OK", source: "rules" } as const);
+
+    const isSuspect = moderation.status === "SUSPECT";
     await updateProductService(
       id,
       {
@@ -162,7 +234,14 @@ export async function updateProduct(
         description: description || "",
         price,
         ...(stock !== undefined ? { stock } : {}),
-        status: isActive ? "ACTIVE" : "DRAFT",
+        status: isSuspect ? "ARCHIVED" : isActive ? "ACTIVE" : "DRAFT",
+        ...(isSuspect
+          ? {
+              moderationStatus: "SUSPECT",
+              moderationReason: moderation.reason,
+              moderatedAt: new Date(),
+            }
+          : {}),
         optionsJson,
         images, // Toujours passer images pour permettre la suppression de toutes les photos
         videoKey,
@@ -170,12 +249,32 @@ export async function updateProduct(
       sellerId
     );
 
+    if (isSuspect) {
+      await logSystemEvent({
+        level: "warn",
+        category: "product",
+        message: `Produit suspect bloqué lors de la mise à jour : ${name.slice(0, 80)}`,
+        userId: sellerId,
+        details: {
+          productId: id,
+          shopId: shop.id,
+          shopSlug: shop.slug,
+          reason: moderation.reason,
+          source: moderation.source,
+        },
+      });
+      revalidatePath("/admin/produits");
+      revalidatePath("/admin/logs");
+    }
+
     updateTag("products");
     revalidatePath("/espace", "layout");
     revalidatePath("/espace/produits");
     revalidatePath("/market");
     revalidatePath(`/${shop.slug}`);
-    return { success: true };
+    return isSuspect
+      ? { success: true, flaggedSuspect: true, moderationReason: moderation.reason }
+      : { success: true };
   } catch (error) {
     const msg = error instanceof Error ? error.message : "Erreur lors de la modification.";
     await logSystemEvent({
@@ -224,8 +323,65 @@ export async function setProductActiveState(
     if (!shop) return { error: "Boutique introuvable." };
 
     const product = await getProductById(id);
-    if (!product || product.shopId !== shop.id || product.status === "ARCHIVED") {
+    if (!product || product.shopId !== shop.id) {
       return { error: "Produit introuvable." };
+    }
+    if (product.moderationStatus === "SUSPECT") {
+      return { error: "Ce produit est en cours de vérification par Jaaymaa et ne peut pas être activé." };
+    }
+    if (product.moderationStatus === "BLOCKED_BY_ADMIN") {
+      return { error: "Ce produit a été désactivé par l'administration et ne peut plus être réactivé." };
+    }
+    if (product.status === "ARCHIVED") {
+      return { error: "Produit introuvable." };
+    }
+
+    if (isActive) {
+      const moderation = await moderateProductSubmission({
+        name: product.name,
+        description: product.description ?? "",
+        price: product.price,
+        category: shop.category,
+        optionsJson: product.optionsJson,
+        imageKeys: (product.images ?? []).map((img) => img.url),
+        sellerId,
+      });
+
+      if (moderation.status === "SUSPECT") {
+        await updateProductService(
+          id,
+          {
+            status: "ARCHIVED",
+            moderationStatus: "SUSPECT",
+            moderationReason: moderation.reason,
+            moderatedAt: new Date(),
+          },
+          sellerId
+        );
+        await logSystemEvent({
+          level: "warn",
+          category: "product",
+          message: `Produit suspect bloqué à l'activation : ${product.name.slice(0, 80)}`,
+          userId: sellerId,
+          details: {
+            productId: id,
+            shopId: shop.id,
+            shopSlug: shop.slug,
+            reason: moderation.reason,
+            source: moderation.source,
+          },
+        });
+        updateTag("products");
+        revalidatePath("/espace", "layout");
+        revalidatePath("/espace/produits");
+        revalidatePath("/admin/produits");
+        revalidatePath("/admin/logs");
+        revalidatePath("/market");
+        revalidatePath(`/${shop.slug}`);
+        return {
+          error: `Produit placé en vérification (${moderation.reason}).`,
+        };
+      }
     }
 
     await updateProductService(id, { status: isActive ? "ACTIVE" : "DRAFT" }, sellerId);
@@ -254,6 +410,9 @@ export async function duplicateProduct(id: string): Promise<{ error?: string; su
     const source = await getProductById(id);
     if (!source || source.shopId !== shop.id) {
       return { error: "Produit introuvable." };
+    }
+    if (source.moderationStatus === "SUSPECT" || source.moderationStatus === "BLOCKED_BY_ADMIN") {
+      return { error: "Ce produit est bloqué par la modération et ne peut pas être dupliqué." };
     }
 
     const duplicated = await createProductService(

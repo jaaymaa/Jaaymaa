@@ -111,7 +111,13 @@ export async function getShopBySlug(
   const activeProducts = await db
     .select()
     .from(products)
-    .where(and(eq(products.shopId, shopRecord.id), eq(products.status, "ACTIVE")))
+    .where(
+      and(
+        eq(products.shopId, shopRecord.id),
+        eq(products.status, "ACTIVE"),
+        eq(products.moderationStatus, "NONE")
+      )
+    )
     .orderBy(products.position, desc(products.createdAt))
     .all();
 

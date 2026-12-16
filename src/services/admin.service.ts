@@ -10,6 +10,7 @@ import {
   SHOP_DELETION_GRACE_DAYS,
 } from "@/services/shop.service";
 import { invalidateExplorerProductCache } from "@/lib/explorer-cache";
+import { deleteR2KeysSafely, filterUnreferencedMediaKeys } from "@/lib/r2-cleanup";
 import { getGoogleAnalyticsDashboard, getGoogleAnalyticsRealtime } from "@/services/google-analytics.service";
 import { isPushConfigured } from "@/services/notification.service";
 import { platformSettingsCache } from "@/lib/settings-cache";
@@ -829,18 +830,26 @@ export async function getAdminProducts(
       )!
     );
   }
-  if (params.status && ["ACTIVE", "DRAFT", "ARCHIVED"].includes(params.status)) {
+  if (params.status === "SUSPECT") {
+    conditions.push(eq(products.moderationStatus, "SUSPECT"));
+  } else if (params.status === "BLOCKED_BY_ADMIN") {
+    conditions.push(eq(products.moderationStatus, "BLOCKED_BY_ADMIN"));
+  } else if (params.status && ["ACTIVE", "DRAFT", "ARCHIVED"].includes(params.status)) {
     conditions.push(eq(products.status, params.status));
   }
 
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-  const [[totalRes], rows] = await Promise.all([
+  const [[totalRes], [suspectRes], rows] = await Promise.all([
     db
       .select({ count: count() })
       .from(products)
       .innerJoin(shops, eq(products.shopId, shops.id))
       .where(whereClause),
+    db
+      .select({ count: count() })
+      .from(products)
+      .where(eq(products.moderationStatus, "SUSPECT")),
     db
       .select({
         product: products,
@@ -854,7 +863,11 @@ export async function getAdminProducts(
       .from(products)
       .innerJoin(shops, eq(products.shopId, shops.id))
       .where(whereClause)
-      .orderBy(desc(products.createdAt))
+      .orderBy(
+        sql`CASE WHEN ${products.moderationStatus} = 'SUSPECT' THEN 0 ELSE 1 END`,
+        desc(products.moderatedAt),
+        desc(products.createdAt)
+      )
       .limit(pageSize)
       .offset(offset)
       .all(),
@@ -889,11 +902,15 @@ export async function getAdminProducts(
       price: product.price,
       stock: product.stock,
       status: product.status,
+      moderationStatus: product.moderationStatus,
+      moderationReason: product.moderationReason ?? null,
+      moderatedAt: product.moderatedAt ? product.moderatedAt.toISOString() : null,
       createdAt: product.createdAt.toISOString(),
       imageUrl: firstImageMap.get(product.id) ?? null,
       shop,
     })),
     total,
+    suspectCount: Number(suspectRes?.count || 0),
     page,
     pageSize,
     totalPages,
@@ -919,16 +936,99 @@ export async function adminUpdateProductStatus(
 
   if (!row) throw new Error("Produit introuvable.");
 
+  const now = new Date();
   await db
     .update(products)
-    .set({ status, updatedAt: new Date() })
+    .set({
+      status,
+      moderationStatus: status === "ACTIVE" ? "NONE" : "BLOCKED_BY_ADMIN",
+      moderationReason: status === "ACTIVE" ? null : "Désactivé par l’administration",
+      moderatedAt: now,
+      updatedAt: now,
+    })
     .where(eq(products.id, productId));
 
   if (!customDb) {
-    await invalidateShopKvCache(row.shopSlug);
+    await Promise.all([
+      invalidateShopKvCache(row.shopSlug),
+      invalidateExplorerProductCache(),
+    ]);
   }
 
   return { success: true, shopSlug: row.shopSlug, productName: row.name };
+}
+
+export async function adminDeleteProduct(
+  productId: string,
+  customDb?: AppDb
+) {
+  const db = customDb || (await getDb());
+  const row = await db
+    .select({
+      id: products.id,
+      name: products.name,
+      videoKey: products.videoKey,
+      shopSlug: shops.slug,
+    })
+    .from(products)
+    .innerJoin(shops, eq(products.shopId, shops.id))
+    .where(eq(products.id, productId))
+    .get();
+
+  if (!row) throw new Error("Produit introuvable.");
+
+  const hasOrderHistory = await db
+    .select({ id: orderItems.id })
+    .from(orderItems)
+    .where(eq(orderItems.productId, productId))
+    .limit(1)
+    .get();
+
+  let deletedCompletely = false;
+  let mediaKeysToDelete: Array<string | null | undefined> = [];
+
+  if (hasOrderHistory) {
+    const now = new Date();
+    await db
+      .update(products)
+      .set({
+        status: "ARCHIVED",
+        moderationStatus: "BLOCKED_BY_ADMIN",
+        moderationReason: "Supprimé par l’administration",
+        moderatedAt: now,
+        updatedAt: now,
+      })
+      .where(eq(products.id, productId));
+  } else {
+    const existingImages = await db
+      .select({ url: productImages.url })
+      .from(productImages)
+      .where(eq(productImages.productId, productId))
+      .all();
+    mediaKeysToDelete = [...existingImages.map((img) => img.url), row.videoKey];
+
+    await db.delete(productImages).where(eq(productImages.productId, productId));
+    await db.delete(products).where(eq(products.id, productId));
+    deletedCompletely = true;
+  }
+
+  if (!customDb) {
+    await Promise.all([
+      invalidateShopKvCache(row.shopSlug),
+      invalidateExplorerProductCache(),
+    ]);
+    if (mediaKeysToDelete.length > 0) {
+      const safeToDelete = await filterUnreferencedMediaKeys(db, mediaKeysToDelete);
+      await deleteR2KeysSafely(safeToDelete);
+    }
+  }
+
+  return {
+    success: true,
+    shopSlug: row.shopSlug,
+    productName: row.name,
+    deletedCompletely,
+  };
 }
 
 export async function adminDeleteShop(shopId: string, customDb?: AppDb) {

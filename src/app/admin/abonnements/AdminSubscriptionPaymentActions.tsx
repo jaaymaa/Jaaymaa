@@ -67,9 +67,9 @@ export default function AdminSubscriptionPaymentActions({
           type="button"
           onClick={() => setConfirmMode("confirm")}
           disabled={loading}
-          className="inline-flex min-h-8 items-center gap-1 rounded-full border-2 border-ink bg-sun px-3 py-1 text-[11px] font-black text-ink shadow-[2px_2px_0_#0F1E3D] transition-transform hover:-translate-y-0.5 disabled:opacity-60"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink bg-ink px-3 text-xs font-bold text-white transition-colors hover:bg-ink/90 disabled:opacity-50"
         >
-          {loading ? <JaaymaLoader variant="mini-ink" size={18} /> : <Check size={12} />}
+          {loading ? <JaaymaLoader variant="mini-ink" size={16} /> : <Check size={12} />}
           Valider ({durationMonths} mois)
         </button>
         {status === "pending" && (
@@ -77,7 +77,7 @@ export default function AdminSubscriptionPaymentActions({
             type="button"
             onClick={() => setConfirmMode("reject")}
             disabled={loading}
-            className="inline-flex min-h-8 items-center gap-1 rounded-full border-2 border-ink bg-papier px-3 py-1 text-[11px] font-bold text-hibiscus transition-colors hover:bg-hibiscus/10 disabled:opacity-60"
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-hibiscus/25 bg-white px-2.5 text-xs font-semibold text-[#A51F49] transition-colors hover:bg-hibiscus/[0.06] disabled:opacity-50"
           >
             <X size={12} />
             Rejeter

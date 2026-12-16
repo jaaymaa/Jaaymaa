@@ -177,9 +177,9 @@ export default async function ShopPage({ params, searchParams }: {
       />
 
       {/* ─── BANNIÈRE, IDENTITÉ BOUTIQUE & INFOS LIVRAISON ─── */}
-      <section className="mx-auto w-full max-w-xl px-4 pt-[calc(0.6rem+env(safe-area-inset-top))] md:max-w-[1280px] md:px-12 md:pt-5">
+      <section className="mx-auto w-full px-4 pt-0 md:max-w-[1280px] md:px-12 md:pt-5">
         <div
-          className="relative -mx-1 aspect-[5/2] overflow-hidden rounded-[22px] shadow-sm md:mx-0 md:aspect-auto md:h-[210px] md:rounded-[28px]"
+          className="relative -mx-4 aspect-[5/2] min-h-[calc(156px+env(safe-area-inset-top))] overflow-hidden rounded-none shadow-sm md:mx-0 md:aspect-auto md:h-[210px] md:min-h-0 md:rounded-[28px]"
           style={{
             background: `linear-gradient(135deg, rgba(15,30,61,0.88) 0%, ${hexToRgba(themeColor, 0.85)} 65%, ${hexToRgba(themeColor, 0.72)} 100%)`,
           }}
@@ -214,7 +214,7 @@ export default async function ShopPage({ params, searchParams }: {
             </div>
           )}
 
-          <div className="relative z-10 flex items-center justify-between px-3 pt-3 md:px-5 md:pt-5">
+          <div className="relative z-10 flex items-center justify-between px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] md:px-5 md:pt-5">
             <ShopBackButton returnToSeller={from === "seller"} fallbackHref={shopBackHref} />
             {whatsappHref && (
               <a
@@ -225,69 +225,55 @@ export default async function ShopPage({ params, searchParams }: {
                 data-ga-method="whatsapp"
                 data-ga-shop={shop.slug}
                 aria-label="Contacter sur WhatsApp"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#0F1E3D]/12 bg-white/95 text-[#0F1E3D] shadow-sm backdrop-blur transition-all hover:bg-white active:scale-90 md:hidden"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#0F1E3D]/12 bg-white/95 text-[#0F1E3D] shadow-sm backdrop-blur transition-all hover:bg-white active:scale-90 md:w-auto md:gap-2 md:border-transparent md:bg-[#0E7C66] md:px-4 md:text-sm md:font-bold md:text-white md:hover:bg-[#0B6654]"
               >
-                <MessageCircle size={18} strokeWidth={2.2} />
+                <MessageCircle size={18} strokeWidth={2.2} className="md:h-4 md:w-4" />
+                <span className="hidden md:inline">Écrire à la boutique</span>
               </a>
             )}
           </div>
         </div>
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-start md:justify-between md:gap-6">
-          <div className="flex min-w-0 flex-1 flex-col items-center md:flex-row md:items-start md:gap-4">
-            <div className="-mt-9 mb-3 inline-block shrink-0 md:-mt-16 md:mb-0 md:ml-5">
-              <div className="relative h-[76px] w-[76px] overflow-visible rounded-full border-[3.5px] border-[#FFFBF2] bg-[#0F1E3D] shadow-md md:h-28 md:w-28 md:border-[5px]">
-                <div className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-full bg-[#0F1E3D]">
-                  {shop.logoKey ? (
-                    <Image
-                      src={getImageUrl(shop.logoKey)!}
-                      alt={`Logo de ${shop.name}`}
-                      fill
-                      sizes="112px"
-                      className="bg-white object-contain p-1"
-                      unoptimized
-                    />
-                  ) : (
-                    <span className="font-bricolage text-xl font-black tracking-tight text-[#FFC83D] md:text-2xl">
-                      {shopInitials}
-                    </span>
-                  )}
-                </div>
-                <ShopVerificationBadge plan={effectivePlan} size={24} />
+        <div className="mx-auto max-w-xl md:max-w-none">
+
+        <div className="relative z-10 flex flex-col items-center text-center">
+          <div className="-mt-9 mb-3 inline-block shrink-0 md:-mt-14 md:mb-3.5">
+            <div className="relative h-[76px] w-[76px] overflow-visible rounded-full border-[3.5px] border-[#FFFBF2] bg-[#0F1E3D] shadow-md md:h-28 md:w-28 md:border-[5px]">
+              <div className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-full bg-[#0F1E3D]">
+                {shop.logoKey ? (
+                  <Image
+                    src={getImageUrl(shop.logoKey)!}
+                    alt={`Logo de ${shop.name}`}
+                    fill
+                    sizes="112px"
+                    className="bg-white object-contain p-1"
+                    unoptimized
+                  />
+                ) : (
+                  <span className="font-bricolage text-xl font-black tracking-tight text-[#FFC83D] md:text-2xl">
+                    {shopInitials}
+                  </span>
+                )}
               </div>
-            </div>
-
-            <div className="w-full min-w-0 flex-1 text-center md:w-auto md:pt-2 md:text-left">
-              <h1 className="font-bricolage text-[22px] font-black leading-tight tracking-tight text-[#0F1E3D] sm:text-2xl md:text-3xl [overflow-wrap:anywhere]">
-                {shop.name}
-              </h1>
-
-              {(shop.headline || shop.tagline) && (
-                <p className="mt-0.5 text-sm font-medium text-[#5B6785] md:text-base">
-                  {shop.headline || shop.tagline}
-                </p>
-              )}
+              <ShopVerificationBadge plan={effectivePlan} size={24} />
             </div>
           </div>
 
-          {whatsappHref && (
-            <a
-              href={whatsappHref}
-              target="_blank"
-              rel="noreferrer"
-              data-ga-event="generate_lead"
-              data-ga-method="whatsapp"
-              data-ga-shop={shop.slug}
-              className="hidden shrink-0 items-center gap-2 rounded-full bg-[#0E7C66] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#0B6654] md:mt-3 md:inline-flex"
-            >
-              <MessageCircle size={16} strokeWidth={2.2} />
-              <span>Écrire à la boutique</span>
-            </a>
-          )}
+          <div className="w-full min-w-0 max-w-2xl">
+            <h1 className="font-bricolage text-[22px] font-black leading-tight tracking-tight text-[#0F1E3D] sm:text-2xl md:text-3xl [overflow-wrap:anywhere]">
+              {shop.name}
+            </h1>
+
+            {(shop.headline || shop.tagline) && (
+              <p className="mt-0.5 text-sm font-medium text-[#5B6785] md:text-base">
+                {shop.headline || shop.tagline}
+              </p>
+            )}
+          </div>
         </div>
 
         {(shop.area || shop.quartier || shop.category || (typeof shop.rating === "number" && Number.isFinite(shop.rating) && shop.rating > 0)) && (
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-[#5B6785] md:mt-4 md:justify-start">
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-[#5B6785] md:mt-4">
             {(shop.area || shop.quartier) && (
               <span className="inline-flex items-center gap-1">
                 <MapPin size={14} className="shrink-0 text-[#5B6785]" />
@@ -313,11 +299,11 @@ export default async function ShopPage({ params, searchParams }: {
         {shop.description && (
           <ShopDescription
             text={shop.description}
-            className="mx-auto text-center md:mx-0 md:text-left"
+            className="mx-auto text-center"
           />
         )}
 
-        <div className={`mt-4 grid gap-2.5 ${shop.deliveryNote ? "grid-cols-2 md:max-w-[460px]" : "grid-cols-1 md:max-w-[230px]"}`}>
+        <div className={`mx-auto mt-4 grid gap-2.5 ${shop.deliveryNote ? "grid-cols-2 md:max-w-[460px]" : "grid-cols-1 md:max-w-[230px]"}`}>
           <div className="flex items-center gap-2.5 rounded-2xl border border-[#0F1E3D]/10 bg-white p-3 shadow-[0_1px_4px_rgba(15,30,61,0.03)]">
             <span
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#0F1E3D]"
@@ -353,6 +339,7 @@ export default async function ShopPage({ params, searchParams }: {
         </div>
 
         <div aria-hidden="true" className="my-5 border-t border-[#0F1E3D]/10 md:my-6" />
+        </div>
       </section>
 
       {/* Catalogue interactif (mobile & desktop) */}

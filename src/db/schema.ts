@@ -107,6 +107,9 @@ export const products = sqliteTable(
     stock: integer("stock").notNull().default(0),
     position: integer("position").notNull().default(0),
     status: text("status").notNull().default("ACTIVE"), // "DRAFT" | "ACTIVE" | "ARCHIVED"
+    moderationStatus: text("moderation_status").notNull().default("NONE"), // "NONE" | "SUSPECT" | "BLOCKED_BY_ADMIN"
+    moderationReason: text("moderation_reason"),
+    moderatedAt: integer("moderated_at", { mode: "timestamp" }),
     optionsJson: text("options_json"), // JSON string
     videoKey: text("video_key"), // R2 key for Pro+ video (nullable)
     createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
@@ -116,6 +119,7 @@ export const products = sqliteTable(
     index("idx_products_shop_status_pos").on(table.shopId, table.status, table.position),
     index("idx_products_shop_position").on(table.shopId, table.position),
     index("idx_products_created_at").on(table.createdAt),
+    index("idx_products_moderation_status").on(table.moderationStatus, table.createdAt),
   ]
 );
 

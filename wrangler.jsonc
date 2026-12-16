@@ -50,6 +50,9 @@
       "id": "1e61258b2bdf4f02a0a6214431a78ccf"
     }
   ],
+  "ai": {
+    "binding": "AI"
+  },
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",

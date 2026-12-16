@@ -12,6 +12,7 @@ import {
   adminUpdateShopPlan as adminUpdateShopPlanService,
   adminUpdateShopStatus as adminUpdateShopStatusService,
   adminUpdateProductStatus as adminUpdateProductStatusService,
+  adminDeleteProduct as adminDeleteProductService,
   adminDeleteShop as adminDeleteShopService,
   adminDeleteAccount as adminDeleteAccountService,
   adminResetUserPassword as adminResetUserPasswordService,
@@ -340,17 +341,44 @@ export async function setProductStatusAction(productId: string, status: "ACTIVE"
     await logSystemEvent({
       level: status === "ARCHIVED" ? "warn" : "info",
       category: "admin",
-      message: status === "ARCHIVED" ? `Produit archivé/masqué (${res.productName})` : `Produit réactivé (${res.productName})`,
+      message: status === "ARCHIVED" ? `Produit désactivé par l’admin (${res.productName})` : `Produit publié/réactivé (${res.productName})`,
       phone: admin.phone,
       details: { productId, shopSlug: res.shopSlug, status },
     });
+    updateTag("products");
     revalidatePath("/admin/produits");
     revalidatePath("/admin/logs");
     revalidatePath("/market");
     revalidatePath(`/${res.shopSlug}`);
+    revalidatePath("/espace/produits");
+    revalidatePath("/espace", "layout");
     return { success: true };
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Impossible de modifier le statut du produit." };
+  }
+}
+
+export async function deleteAdminProductAction(productId: string) {
+  try {
+    const admin = await requireAdmin();
+    const res = await adminDeleteProductService(productId);
+    await logSystemEvent({
+      level: "warn",
+      category: "admin",
+      message: `Produit supprimé par l’admin (${res.productName})`,
+      phone: admin.phone,
+      details: { productId, shopSlug: res.shopSlug, deletedCompletely: res.deletedCompletely },
+    });
+    updateTag("products");
+    revalidatePath("/admin/produits");
+    revalidatePath("/admin/logs");
+    revalidatePath("/market");
+    revalidatePath(`/${res.shopSlug}`);
+    revalidatePath("/espace/produits");
+    revalidatePath("/espace", "layout");
+    return { success: true };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Impossible de supprimer le produit." };
   }
 }
 
