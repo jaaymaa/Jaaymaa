@@ -12,7 +12,7 @@ interface CoverImageCropperProps {
 }
 
 const OUTPUT_WIDTH = 1500;
-const OUTPUT_HEIGHT = 500;
+const OUTPUT_HEIGHT = 600;
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
@@ -180,7 +180,7 @@ export default function CoverImageCropper({
         <div className="space-y-5 p-5 sm:p-6">
           <div
             ref={frameRef}
-            className="relative aspect-[3/1] w-full touch-none cursor-grab overflow-hidden rounded-2xl border-[2.5px] border-ink bg-[#16264D] active:cursor-grabbing"
+            className="relative aspect-[5/2] w-full touch-none cursor-grab overflow-hidden rounded-2xl border-[2.5px] border-ink bg-[#16264D] active:cursor-grabbing"
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={stopDragging}

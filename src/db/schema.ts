@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, real, index } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, real, index, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { relations } from "drizzle-orm";
 
 // ─── USERS & SESSIONS ───
@@ -77,6 +77,7 @@ export const shops = sqliteTable(
     proReminder3DaysSentAt: integer("pro_reminder_3days_sent_at", { mode: "timestamp" }),
     proReminder1DaySentAt: integer("pro_reminder_1day_sent_at", { mode: "timestamp" }),
     status: text("status").notNull().default("ACTIVE"), // "DRAFT" | "ACTIVE" | "SUSPENDED"
+    moderationLevel: integer("moderation_level").notNull().default(0), // confirmed report escalation level, reset on reinstatement
     deletedAt: integer("deleted_at", { mode: "timestamp" }),
     createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
@@ -244,6 +245,51 @@ export const shopVisits = sqliteTable(
   },
   (table) => [
     index("idx_shop_visits_shop_visited").on(table.shopId, table.visitedAt),
+  ]
+);
+
+// ─── SHOP REPORTS & MODERATION ───
+
+export const shopReports = sqliteTable(
+  "shop_reports",
+  {
+    id: text("id").primaryKey(),
+    shopId: text("shop_id")
+      .notNull()
+      .references(() => shops.id, { onDelete: "cascade" }),
+    reporterHash: text("reporter_hash").notNull(),
+    reason: text("reason").notNull(),
+    details: text("details"),
+    status: text("status").notNull().default("PENDING"), // "PENDING" | "CONFIRMED" | "DISMISSED"
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+    reviewedAt: integer("reviewed_at", { mode: "timestamp" }),
+    reviewedBy: text("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (table) => [
+    uniqueIndex("shop_reports_shop_reporter_unique").on(table.shopId, table.reporterHash),
+    index("idx_shop_reports_status_created").on(table.status, table.createdAt),
+    index("idx_shop_reports_shop_status").on(table.shopId, table.status),
+    index("idx_shop_reports_reporter_created").on(table.reporterHash, table.createdAt),
+    index("idx_shop_reports_reviewed_at").on(table.shopId, table.reviewedAt),
+  ]
+);
+
+export const shopModerationEvents = sqliteTable(
+  "shop_moderation_events",
+  {
+    id: text("id").primaryKey(),
+    shopId: text("shop_id")
+      .notNull()
+      .references(() => shops.id, { onDelete: "cascade" }),
+    type: text("type").notNull(), // "WARNING" | "SUSPENSION" | "REINSTATED"
+    level: integer("level").notNull().default(0),
+    confirmedReportCount: integer("confirmed_report_count").notNull().default(0),
+    message: text("message").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (table) => [
+    index("idx_shop_moderation_events_shop_created").on(table.shopId, table.createdAt),
   ]
 );
 

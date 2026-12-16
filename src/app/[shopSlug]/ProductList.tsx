@@ -20,6 +20,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ShopBackButton from "./ShopBackButton";
 import ShopVerificationBadge from "@/components/ShopVerificationBadge";
+import Pagination from "@/components/Pagination";
 import type { Plan } from "@/lib/plans";
 
 /* ─── VideoThumb : capture la 1ère frame via canvas avec fallback video ─── */
@@ -645,11 +646,10 @@ export default function ProductList({
     (currentPage - 1) * productsPerPage,
     currentPage * productsPerPage
   );
-  const firstVisiblePage = Math.min(Math.max(1, currentPage - 2), Math.max(1, pageCount - 4));
-  const visiblePageNumbers = Array.from(
-    { length: Math.min(5, pageCount) },
-    (_, index) => firstVisiblePage + index
-  );
+  const handleShopPageChange = (targetPage: number) => {
+    setPage(targetPage);
+    document.getElementById("catalogue-top")?.scrollIntoView({ behavior: "smooth" });
+  };
 
   useEffect(() => {
     const desktopQuery = window.matchMedia(DESKTOP_PRODUCT_LIST_QUERY);
@@ -874,37 +874,39 @@ export default function ProductList({
 
       <div ref={stickySentinelRef} aria-hidden="true" className="h-px w-full" />
 
-      <section id="catalogue-top" aria-label="Catalogue de la boutique" className="mb-6">
-        <div className="mb-3 flex items-baseline justify-between gap-3 md:mb-4">
-          <h2 className="font-bricolage text-xl font-black leading-tight text-[#0F1E3D] md:text-2xl">
-            Les produits
-          </h2>
-          <p className="text-xs font-semibold text-[#5B6785] md:text-sm">
-            {filteredProducts.length} article{filteredProducts.length > 1 ? "s" : ""}{searchQuery.trim() ? " trouvé(s)" : ""}
-          </p>
-        </div>
+      <section id="catalogue-top" aria-label="Catalogue de la boutique" className="mb-3 md:mb-4">
+        <div className="mb-5 flex flex-col gap-3 md:mb-6 md:flex-row md:items-center md:justify-between md:gap-4">
+          <div className="flex items-baseline justify-between gap-3 md:justify-start">
+            <h2 className="font-bricolage text-xl font-black leading-tight text-[#0F1E3D] md:text-2xl">
+              Les produits
+            </h2>
+            <p className="text-xs font-semibold text-[#5B6785] md:text-sm">
+              {filteredProducts.length} article{filteredProducts.length > 1 ? "s" : ""}{searchQuery.trim() ? " trouvé(s)" : ""}
+            </p>
+          </div>
 
-        {products.length > 0 && (
-          <label className="mb-5 flex w-full items-center gap-3 rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] px-4 py-2.5 shadow-[3.5px_3.5px_0_#0F1E3D] focus-within:ring-2 focus-within:ring-[#FFC83D] md:mb-6 md:max-w-md md:px-5">
-            <Search size={18} strokeWidth={2.4} className="shrink-0 text-[#0F1E3D]" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(event) => {
-                setSearchQuery(event.target.value);
-                setPage(1);
-              }}
-              placeholder="Rechercher un produit..."
-              aria-label="Rechercher un produit dans la boutique"
-              className="min-w-0 flex-1 bg-transparent text-sm font-bold text-[#0F1E3D] outline-none placeholder:font-medium placeholder:text-[#5B6785]"
-            />
-            {searchQuery && (
-              <button type="button" onClick={() => { setSearchQuery(""); setPage(1); }} className="rounded-full px-2 py-0.5 text-xs font-black text-[#C8265A] hover:underline" aria-label="Effacer la recherche">
-                Effacer
-              </button>
-            )}
-          </label>
-        )}
+          {products.length > 0 && (
+            <label className="flex w-full items-center gap-2.5 rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] px-4 py-2.5 shadow-[3.5px_3.5px_0_#0F1E3D] focus-within:ring-2 focus-within:ring-[#FFC83D] md:w-72 md:border md:border-[#0F1E3D]/15 md:bg-white md:px-4 md:py-2 md:shadow-[0_1px_3px_rgba(15,30,61,0.04)] lg:w-80">
+              <Search size={18} strokeWidth={2.4} className="shrink-0 text-[#0F1E3D] md:text-[#5B6785]" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(event) => {
+                  setSearchQuery(event.target.value);
+                  setPage(1);
+                }}
+                placeholder="Rechercher un produit..."
+                aria-label="Rechercher un produit dans la boutique"
+                className="min-w-0 flex-1 bg-transparent text-sm font-bold text-[#0F1E3D] outline-none placeholder:font-medium placeholder:text-[#5B6785] md:font-semibold"
+              />
+              {searchQuery && (
+                <button type="button" onClick={() => { setSearchQuery(""); setPage(1); }} className="rounded-full px-2 py-0.5 text-xs font-black text-[#C8265A] hover:underline" aria-label="Effacer la recherche">
+                  Effacer
+                </button>
+              )}
+            </label>
+          )}
+        </div>
 
         {visibleProducts.length === 0 ? (
           <div className="rounded-2xl border-[2.5px] border-ink bg-white px-5 py-10 text-center shadow-[3px_3px_0_#0F1E3D]">
@@ -921,42 +923,15 @@ export default function ProductList({
                   {visibleProducts.map((product, i) => renderProductCard(product, i, "product-desktop", false))}
                 </div>
 
-                {pageCount > 1 && (
-                  <nav className="mt-8 flex flex-wrap items-center justify-center gap-2" aria-label="Pages de produits desktop">
-                    <button
-                      type="button"
-                      onClick={() => { setPage(Math.max(1, currentPage - 1)); }}
-                      disabled={currentPage === 1}
-                      className="h-10 rounded-full border-[2px] border-[#0F1E3D] bg-[#FFFBF2] px-4 text-sm font-bold text-[#0F1E3D] transition-transform active:scale-95 disabled:opacity-40"
-                    >
-                      Précédent
-                    </button>
-                    {visiblePageNumbers.map((pageNumber) => (
-                      <button
-                        key={pageNumber}
-                        type="button"
-                        aria-current={pageNumber === currentPage ? "page" : undefined}
-                        className="h-10 min-w-10 rounded-full border-[2px] border-[#0F1E3D] px-3 text-sm font-black transition-transform active:scale-95"
-                        onClick={() => { setPage(pageNumber); }}
-                        style={
-                          pageNumber === currentPage
-                            ? { backgroundColor: themeColor, color: themeForeground, boxShadow: "2px 2px 0 #0F1E3D" }
-                            : { backgroundColor: "#FFFBF2", color: "#0F1E3D" }
-                        }
-                      >
-                        {pageNumber}
-                      </button>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => { setPage(Math.min(pageCount, currentPage + 1)); }}
-                      disabled={currentPage === pageCount}
-                      className="h-10 rounded-full border-[2px] border-[#0F1E3D] bg-[#0F1E3D] px-4 text-sm font-bold text-[#FFC83D] transition-transform active:scale-95 disabled:opacity-40"
-                    >
-                      Suivant
-                    </button>
-                  </nav>
-                )}
+                <Pagination
+                  currentPage={currentPage}
+                  totalPages={pageCount}
+                  ariaLabel="Pages de produits desktop"
+                  onPageChange={handleShopPageChange}
+                  accentColor={themeColor}
+                  accentForeground={themeForeground}
+                  className="mt-8"
+                />
               </div>
 
               {/* Colonne droite : Panier Desktop */}
@@ -1094,61 +1069,16 @@ export default function ProductList({
           </>
         )}
 
-        {pageCount > 1 && (
-          <nav className="mt-7 flex flex-wrap items-center justify-center gap-2 md:hidden" aria-label="Pages de produits">
-            <button
-              type="button"
-              onClick={() => { setPage(Math.max(1, currentPage - 1)); document.getElementById("catalogue-top")?.scrollIntoView({ behavior: "smooth" }); }}
-              disabled={currentPage === 1}
-              className="h-10 rounded-full border-2 border-ink bg-[#FFFBF2] px-4 text-sm font-bold text-ink transition-transform active:scale-95 disabled:opacity-40"
-            >Précédent</button>
-            {visiblePageNumbers.map((pageNumber) => (
-              <button
-                key={pageNumber}
-                type="button"
-                aria-current={pageNumber === currentPage ? "page" : undefined}
-                className="h-10 min-w-10 rounded-full border-2 border-ink px-3 text-sm font-black transition-transform active:scale-95"
-                onClick={() => { setPage(pageNumber); document.getElementById("catalogue-top")?.scrollIntoView({ behavior: "smooth" }); }}
-                style={{
-                  backgroundColor: pageNumber === currentPage ? themeColor : "#FFFBF2",
-                  color: pageNumber === currentPage ? themeForeground : "#0F1E3D",
-                  boxShadow: pageNumber === currentPage ? "2px 2px 0 #0F1E3D" : "none",
-                }}
-              >{pageNumber}</button>
-            ))}
-            <button
-              type="button"
-              onClick={() => { setPage(Math.min(pageCount, currentPage + 1)); document.getElementById("catalogue-top")?.scrollIntoView({ behavior: "smooth" }); }}
-              disabled={currentPage === pageCount}
-              className="h-10 rounded-full border-2 border-ink bg-[#0F1E3D] px-4 text-sm font-bold text-[#FFC83D] transition-transform active:scale-95 disabled:opacity-40"
-            >Suivant</button>
-          </nav>
-        )}
+        <Pagination
+          currentPage={currentPage}
+          totalPages={pageCount}
+          ariaLabel="Pages de produits"
+          onPageChange={handleShopPageChange}
+          accentColor={themeColor}
+          accentForeground={themeForeground}
+          className="mt-5 md:hidden"
+        />
 
-        {whatsappHref && (
-          <div className="mt-7 flex items-center justify-between gap-4 rounded-2xl border-[2px] border-[#0F1E3D] bg-[#0E7C66]/10 p-4 shadow-[3px_3px_0_#0F1E3D] md:mt-10 md:px-6 md:py-5">
-            <div className="min-w-0">
-              <p className="font-bricolage text-sm font-black text-[#0F1E3D] md:text-base">
-                Une question ?
-              </p>
-              <p className="mt-0.5 text-xs font-medium text-[#3F4B69] md:text-sm">
-                Écris directement à la boutique.
-              </p>
-            </div>
-            <a
-              href={whatsappHref}
-              target="_blank"
-              rel="noreferrer"
-              data-ga-event="generate_lead"
-              data-ga-method="whatsapp"
-              data-ga-shop={shopSlug}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border-[2px] border-[#0F1E3D] bg-[#0E7C66] px-4 py-2 text-xs font-black text-white shadow-[2px_2px_0_#0F1E3D] transition-transform hover:-translate-y-0.5 active:translate-y-0 md:px-5 md:py-2.5 md:text-sm"
-            >
-              <MessageCircle size={15} strokeWidth={2.2} />
-              <span>Écrire</span>
-            </a>
-          </div>
-        )}
       </section>
 
       {/* Modal fiche produit */}

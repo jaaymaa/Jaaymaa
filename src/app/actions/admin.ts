@@ -21,7 +21,7 @@ import {
   rejectSubscriptionPayment,
 } from "@/services/subscription.service";
 import { getWhatsAppGatewayHealth } from "@/services/whatsapp-gateway.service";
-import { sendAdminPushAnnouncement } from "@/services/notification.service";
+import { sendAdminPushAnnouncement, sendSellerModerationPushNotification } from "@/services/notification.service";
 import { logSystemEvent } from "@/services/logger.service";
 
 async function requireAdmin() {
@@ -172,7 +172,18 @@ export async function checkWhatsAppGatewayStatusAction() {
 export async function setShopSuspension(shopId: string, isSuspended: boolean) {
   try {
     const admin = await requireAdmin();
-    const result = await adminUpdateShopStatusService(shopId, isSuspended ? "SUSPENDED" : "ACTIVE");
+    const result = await adminUpdateShopStatusService(shopId, isSuspended ? "SUSPENDED" : "ACTIVE", undefined, admin.sellerId);
+
+    if (result.statusChanged && result.ownerId) {
+      await sendSellerModerationPushNotification(
+        result.ownerId,
+        isSuspended ? "Boutique suspendue" : "Boutique rétablie",
+        isSuspended
+          ? "L’équipe Jaaymaa a suspendu la visibilité de votre boutique. Consultez votre espace vendeur pour plus d’informations."
+          : "Votre boutique est de nouveau visible sur Jaaymaa.",
+        `shop-status-${shopId}`,
+      );
+    }
 
     await logSystemEvent({
       level: isSuspended ? "warn" : "info",

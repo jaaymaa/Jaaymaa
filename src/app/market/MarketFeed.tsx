@@ -13,6 +13,7 @@ import ProductImageFrame, { WAX_PATTERNS } from "@/components/ProductImageFrame"
 import PriceDisplay from "@/components/PriceDisplay";
 import ShopProductCard from "@/components/ShopProductCard";
 import ShopVerificationBadge from "@/components/ShopVerificationBadge";
+import Pagination from "@/components/Pagination";
 import type { Product, Shop } from "@/types/schema";
 import { getEffectivePlan } from "@/lib/plans";
 import { formatFcfa } from "@/lib/money";
@@ -37,6 +38,7 @@ export default function MarketFeed({
   initialQuery,
   initialPage,
   initialHasNextPage,
+  initialTotalPages,
   initialShops,
   initialView,
   isSellerLoggedIn,
@@ -47,6 +49,7 @@ export default function MarketFeed({
   initialQuery: string;
   initialPage: number;
   initialHasNextPage: boolean;
+  initialTotalPages: number;
   initialShops: Shop[];
   initialView: "products" | "shops";
   isSellerLoggedIn: boolean;
@@ -59,18 +62,9 @@ export default function MarketFeed({
   const [products, setProducts] = useState<MarketItem[]>(initialProducts);
   const [shops, setShops] = useState<Shop[]>(initialShops);
   const [page, setPage] = useState(initialPage);
-  const [hasNextPage, setHasNextPage] = useState(initialHasNextPage);
-  const visiblePageNumbers = Array.from(new Set([
-    1,
-    ...(page > 1 ? [page - 1] : []),
-    page,
-    ...(hasNextPage ? [page + 1] : []),
-  ])).sort((a, b) => a - b);
-  const paginationItems: Array<number | "ellipsis"> = [];
-  visiblePageNumbers.forEach((pageNumber, index) => {
-    if (index > 0 && pageNumber - visiblePageNumbers[index - 1] > 1) paginationItems.push("ellipsis");
-    paginationItems.push(pageNumber);
-  });
+  const [totalPages, setTotalPages] = useState(
+    Math.max(1, initialTotalPages || (initialHasNextPage ? initialPage + 1 : initialPage))
+  );
   const [isLoading, setIsLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [mobileCategoryOpen, setMobileCategoryOpen] = useState(false);
@@ -78,7 +72,7 @@ export default function MarketFeed({
   const spotlightProduct = view === "products" ? products[0] : undefined;
   const accountHref = isSellerLoggedIn ? "/espace" : "/connexion";
 
-  const cacheRef = useRef<Map<string, { products: MarketItem[]; shops: Shop[]; hasNextPage: boolean }>>(new Map());
+  const cacheRef = useRef<Map<string, { products: MarketItem[]; shops: Shop[]; totalPages: number }>>(new Map());
   const abortControllerRef = useRef<AbortController | null>(null);
   const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -102,10 +96,13 @@ export default function MarketFeed({
 
   useEffect(() => {
     const key = `${initialView}__${initialCategory || "Tous"}__${initialQuery}__${initialPage}`;
-    cacheRef.current.set(key, { products: initialProducts, shops: initialShops, hasNextPage: initialHasNextPage });
+    const nextTotalPages = Math.max(1, initialTotalPages || (initialHasNextPage ? initialPage + 1 : initialPage));
+    cacheRef.current.set(key, { products: initialProducts, shops: initialShops, totalPages: nextTotalPages });
     setProducts(initialProducts);
     setShops(initialShops);
-  }, [initialCategory, initialHasNextPage, initialPage, initialProducts, initialQuery, initialShops, initialView]);
+    setPage(initialPage);
+    setTotalPages(nextTotalPages);
+  }, [initialCategory, initialHasNextPage, initialPage, initialProducts, initialQuery, initialShops, initialTotalPages, initialView]);
 
   const loadResults = async (next: { view: "products" | "shops"; category: string; query: string; page: number }) => {
     const normalizedQuery = next.query.trim();
@@ -130,7 +127,7 @@ export default function MarketFeed({
     if (cached) {
       setProducts(cached.products);
       setShops(cached.shops);
-      setHasNextPage(cached.hasNextPage);
+      setTotalPages(cached.totalPages);
       setIsLoading(false);
       return;
     }
@@ -147,14 +144,16 @@ export default function MarketFeed({
       const endpoint = next.view === "shops" ? "/api/explore/shops" : "/api/explore";
       const res = await fetch(`${endpoint}?${fetchParams.toString()}`, { signal: controller.signal });
       if (!res.ok) throw new Error("La recherche n'a pas pu aboutir.");
-      const data = (await res.json()) as { items?: any[]; hasNextPage?: boolean };
+      const data = (await res.json()) as { items?: any[]; hasNextPage?: boolean; totalPages?: number };
       const nextProducts: MarketItem[] = next.view === "products" ? data.items || [] : [];
       const nextShops: Shop[] = next.view === "shops" ? data.items || [] : [];
-      const nextHasPage = Boolean(data.hasNextPage);
-      cacheRef.current.set(cacheKey, { products: nextProducts, shops: nextShops, hasNextPage: nextHasPage });
+      const nextTotalPages = typeof data.totalPages === "number" && data.totalPages >= 1
+        ? Math.floor(data.totalPages)
+        : Math.max(1, data.hasNextPage ? next.page + 1 : next.page);
+      cacheRef.current.set(cacheKey, { products: nextProducts, shops: nextShops, totalPages: nextTotalPages });
       setProducts(nextProducts);
       setShops(nextShops);
-      setHasNextPage(nextHasPage);
+      setTotalPages(nextTotalPages);
     } catch (error) {
       if (error instanceof Error && error.name !== "AbortError") setLoadError(true);
     } finally {
@@ -175,8 +174,10 @@ export default function MarketFeed({
     if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
     loadResults({ view: nextView, category: selectedCat, query, page: 1 });
   };
-  const handlePageChange = (targetPage: number) =>
+  const handlePageChange = (targetPage: number) => {
     loadResults({ view, category: selectedCat, query, page: targetPage });
+    document.getElementById("market-feed-top")?.scrollIntoView({ behavior: "smooth" });
+  };
 
   const prefetchLocalRoute = (href: string) => {
     if (href.startsWith("/")) void router.prefetch(href);
@@ -190,7 +191,7 @@ export default function MarketFeed({
     <div className="min-h-screen bg-[#FFC83D] pb-12 md:pb-16">
       {/* ─── DESKTOP HEADER ─── */}
       <header className="hidden w-full bg-[#FFC83D] md:block">
-        <nav className="mx-auto flex max-w-[1200px] items-center justify-between px-10 py-4">
+        <nav className="mx-auto flex max-w-[1200px] items-center justify-between px-10 py-3">
           <Link href="/" className="flex items-center shrink-0">
             <JaaymaAnimatedLogo variant="market" height={34} />
           </Link>
@@ -204,7 +205,7 @@ export default function MarketFeed({
           <div className="flex items-center gap-4">
             <Link
               href={accountHref}
-              className="rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] px-6 py-2 text-sm font-black text-[#0F1E3D] shadow-[3px_3px_0_#0F1E3D] hover:-translate-y-0.5 active:translate-y-0 transition-all"
+              className="rounded-full border-[2.5px] border-[#0F1E3D] bg-[#0E7C66] px-6 py-2 text-sm font-black text-white shadow-[3px_3px_0_#0F1E3D] hover:-translate-y-0.5 active:translate-y-0 transition-all"
             >
               {isSellerLoggedIn ? "Mon Espace" : "Connexion"}
             </Link>
@@ -214,13 +215,13 @@ export default function MarketFeed({
 
       {/* ─── DESKTOP HERO ─── */}
       <section className="hidden bg-[#FFC83D] md:block">
-        <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-10 px-10 py-11 lg:grid-cols-[1fr_0.82fr] lg:gap-16">
-          <div>
-            <p className="text-xs font-black uppercase tracking-[0.16em] text-[#0E7C66]">Le marché Jaaymaa</p>
-            <h1 className="mt-3 font-bricolage text-[46px] font-black leading-[1.03] tracking-[-0.025em] text-[#0F1E3D] xl:text-[56px]">
-              Trouve tes<br />prochains coups de cœur.
+        <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-6 px-10 py-4 lg:grid-cols-[minmax(0,1.35fr)_350px] lg:gap-10 lg:py-5">
+          <div className="min-w-0">
+            <p className="text-[11px] font-black uppercase tracking-[0.16em] text-[#0E7C66]">Le marché Jaaymaa</p>
+            <h1 className="mt-1.5 font-bricolage text-[32px] font-black leading-[1.06] tracking-[-0.025em] text-[#0F1E3D] lg:text-[36px] xl:text-[40px]">
+              Trouve tes prochains<br />coups de cœur.
             </h1>
-            <p className="mt-4 max-w-xl text-base font-semibold leading-7 text-[#0F1E3D]/80">
+            <p className="mt-2 max-w-xl text-sm font-semibold leading-6 text-[#0F1E3D]/80">
               Des produits de boutiques sénégalaises, réunis au même endroit.
             </p>
 
@@ -230,7 +231,7 @@ export default function MarketFeed({
                 if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
                 loadResults({ view, category: selectedCat, query, page: 1 });
               }}
-              className="mt-6 flex w-full max-w-[620px] items-center gap-3 rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-1.5 pl-5 shadow-[4px_4px_0_#0F1E3D]"
+              className="mt-4 flex w-full max-w-[580px] items-center gap-2.5 rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-1 pl-4 shadow-[3px_3px_0_#0F1E3D]"
             >
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0F1E3D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
                 <circle cx="11" cy="11" r="6.5" />
@@ -248,19 +249,19 @@ export default function MarketFeed({
                   }, 400);
                 }}
                 placeholder="Robes, bijoux, baskets, boutiques..."
-                className="w-full bg-transparent py-2.5 text-sm font-semibold text-[#0F1E3D] outline-none placeholder:text-[#5B6785] sm:text-base"
+                className="w-full bg-transparent py-1.5 text-sm font-semibold text-[#0F1E3D] outline-none placeholder:text-[#5B6785]"
               />
               <button
                 type="submit"
                 disabled={isLoading}
-                className="inline-flex shrink-0 items-center gap-2 rounded-full border-[2px] border-[#0F1E3D] bg-[#0F1E3D] px-6 py-3 text-sm font-black text-[#FFC83D] shadow-[2px_2px_0_#0F1E3D] hover:bg-[#16264D] active:translate-y-0.5 transition-all disabled:opacity-70"
+                className="inline-flex shrink-0 items-center gap-2 rounded-full border-[2px] border-[#0F1E3D] bg-[#0F1E3D] px-5 py-2 text-xs font-black text-[#FFC83D] shadow-[2px_2px_0_#0F1E3D] hover:bg-[#16264D] active:translate-y-0.5 transition-all disabled:opacity-70"
               >
                 {isLoading && <JaaymaLoader variant="mini-ink" size={18} />}
                 Chercher
               </button>
             </form>
 
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+            <div className="mt-3.5 flex flex-wrap items-center gap-2">
               {CATEGORIES.map((category) => {
                 const active = selectedCat.toLowerCase() === category.toLowerCase();
                 return (
@@ -268,11 +269,10 @@ export default function MarketFeed({
                     key={category}
                     type="button"
                     onClick={() => handleCategoryClick(category)}
-                    className={`rounded-full border-[2px] border-[#0F1E3D] px-4 py-2 text-xs font-black transition-all ${
-                      active
-                        ? "bg-[#0F1E3D] text-[#FFC83D] shadow-[2.5px_2.5px_0_#0F1E3D]"
-                        : "bg-[#FFFBF2] text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] hover:-translate-y-0.5 active:translate-y-0"
-                    }`}
+                    className={`rounded-full border-[2px] border-[#0F1E3D] px-3.5 py-1.5 text-xs font-black transition-all ${active
+                      ? "bg-[#0F1E3D] text-[#FFC83D] shadow-[2.5px_2.5px_0_#0F1E3D]"
+                      : "bg-[#FFFBF2] text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] hover:-translate-y-0.5 active:translate-y-0"
+                      }`}
                   >
                     {category}
                   </button>
@@ -282,9 +282,9 @@ export default function MarketFeed({
           </div>
 
           <div className="flex justify-end">
-            <div className="w-full max-w-[430px] rounded-[28px] border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-5 shadow-[5px_5px_0_#0F1E3D]">
-              <div className="mb-3.5 flex items-center justify-between gap-4 px-1">
-                <span className="inline-block rounded-full border border-[#0F1E3D] bg-[#C8265A] px-3.5 py-1 text-xs font-black text-white shadow-[1.5px_1.5px_0_#0F1E3D]">
+            <div className="w-full max-w-[350px] rounded-[22px] border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-3.5 shadow-[4px_4px_0_#0F1E3D]">
+              <div className="mb-2.5 flex items-center justify-between gap-3 px-0.5">
+                <span className="inline-block rounded-full border border-[#0F1E3D] bg-[#C8265A] px-3 py-0.5 text-[11px] font-black text-white shadow-[1.5px_1.5px_0_#0F1E3D]">
                   {spotlightProduct ? "À découvrir" : "Boutique du jour"}
                 </span>
               </div>
@@ -297,23 +297,23 @@ export default function MarketFeed({
                   onTouchStart={() => prefetchProduct(spotlightProduct)}
                   className="block w-full text-left group"
                 >
-                  <div className="h-[230px] overflow-hidden rounded-2xl border-[2px] border-[#0F1E3D] bg-white">
-                    <ProductImageFrame imageUrl={spotlightProduct.imageUrl} alt={spotlightProduct.product.name} wax={WAX_PATTERNS[0]} height={230} loading="eager" fillContainer desktopClean cover desktopContain />
+                  <div className="h-[148px] overflow-hidden rounded-xl border-[2px] border-[#0F1E3D] bg-white">
+                    <ProductImageFrame imageUrl={spotlightProduct.imageUrl} alt={spotlightProduct.product.name} wax={WAX_PATTERNS[0]} height={148} loading="eager" fillContainer desktopClean cover desktopContain />
                   </div>
-                  <div className="flex items-start justify-between gap-4 px-1 pb-1 pt-4">
+                  <div className="flex items-start justify-between gap-3 px-0.5 pt-2.5">
                     <div className="min-w-0">
-                      <p className="line-clamp-2 font-bricolage text-lg font-black leading-snug text-[#0F1E3D] transition-colors group-hover:text-[#C8265A]">
+                      <p className="line-clamp-1 font-bricolage text-base font-black leading-snug text-[#0F1E3D] transition-colors group-hover:text-[#C8265A]">
                         {spotlightProduct.product.name}
                       </p>
-                      <p className="mt-1 truncate text-sm font-semibold text-[#5B6785]">
+                      <p className="mt-0.5 truncate text-xs font-semibold text-[#5B6785]">
                         {spotlightProduct.shop.name}{spotlightProduct.shop.area ? ` · ${spotlightProduct.shop.area}` : ""}
                       </p>
                     </div>
-                    <PriceDisplay amount={spotlightProduct.product.price} className="shrink-0 text-lg font-black text-[#0F1E3D]" />
+                    <PriceDisplay amount={spotlightProduct.product.price} className="shrink-0 text-base font-black text-[#0F1E3D]" />
                   </div>
                 </Link>
               ) : spotlightShop ? (
-                <Link href={getShopDomainHref(spotlightShop, "", shopSubdomainsEnabled)} className="flex min-h-[270px] items-center gap-5 rounded-2xl border-[2px] border-[#0F1E3D] bg-white p-6 shadow-[3px_3px_0_#0F1E3D]">
+                <Link href={getShopDomainHref(spotlightShop, "", shopSubdomainsEnabled)} className="flex min-h-[180px] items-center gap-4 rounded-xl border-[2px] border-[#0F1E3D] bg-white p-4 shadow-[3px_3px_0_#0F1E3D]">
                   <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-[#0F1E3D] bg-[#FFC83D] font-bricolage text-xl font-black text-[#0F1E3D]">
                     {spotlightShop.logoKey ? (
                       <Image src={getImageUrl(spotlightShop.logoKey)!} alt={`Logo ${spotlightShop.name}`} width={80} height={80} className="h-full w-full object-contain" unoptimized />
@@ -327,7 +327,7 @@ export default function MarketFeed({
                   </div>
                 </Link>
               ) : (
-                <div className="flex min-h-[270px] items-center justify-center rounded-2xl border-2 border-[#0F1E3D] bg-white px-8 text-center text-sm font-semibold text-[#5B6785]">
+                <div className="flex min-h-[180px] items-center justify-center rounded-xl border-2 border-[#0F1E3D] bg-white px-6 text-center text-sm font-semibold text-[#5B6785]">
                   Les produits disponibles apparaîtront ici.
                 </div>
               )}
@@ -415,11 +415,10 @@ export default function MarketFeed({
                     setMobileCategoryOpen(false);
                     handleViewChange(item);
                   }}
-                  className={`relative pb-2.5 font-bricolage text-sm transition-colors ${
-                    active
-                      ? "font-black text-[#0F1E3D]"
-                      : "font-bold text-[#0F1E3D]/55 hover:text-[#0F1E3D]/80"
-                  }`}
+                  className={`relative pb-2.5 font-bricolage text-sm transition-colors ${active
+                    ? "font-black text-[#0F1E3D]"
+                    : "font-bold text-[#0F1E3D]/55 hover:text-[#0F1E3D]/80"
+                    }`}
                 >
                   {item === "products" ? "Produits" : "Boutiques"}
                   {active && (
@@ -475,11 +474,10 @@ export default function MarketFeed({
                             setMobileCategoryOpen(false);
                             handleCategoryClick(cat);
                           }}
-                          className={`flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs transition-colors ${
-                            isSelected
-                              ? "bg-[#FFC83D]/55 font-black text-[#0F1E3D]"
-                              : "font-bold text-[#0F1E3D]/80 hover:bg-[#FFC83D]/25"
-                          }`}
+                          className={`flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs transition-colors ${isSelected
+                            ? "bg-[#FFC83D]/55 font-black text-[#0F1E3D]"
+                            : "font-bold text-[#0F1E3D]/80 hover:bg-[#FFC83D]/25"
+                            }`}
                         >
                           <span>{cat}</span>
                           {isSelected && <Check size={15} strokeWidth={2.8} className="text-[#0F1E3D]" />}
@@ -501,11 +499,11 @@ export default function MarketFeed({
       </div>
 
       {/* ─── MAIN FEED (Desktop & Mobile) ─── */}
-      <main className="mx-auto max-w-2xl px-4 md:max-w-[1200px] md:px-10 md:pt-8">
+      <main id="market-feed-top" className="mx-auto max-w-2xl px-4 md:max-w-[1200px] md:px-10 md:pt-4">
         {/* Desktop Feed Header with View Switcher */}
-        <div className="mb-6 hidden items-center justify-between gap-4 md:flex">
-          <div>
-            <h2 className="font-bricolage text-[26px] font-black tracking-tight text-[#0F1E3D]">
+        <div className="mb-4 hidden items-center justify-between gap-4 md:flex">
+          <div className="min-w-0">
+            <h2 className="font-bricolage text-[22px] font-black tracking-tight text-[#0F1E3D]">
               {view === "shops"
                 ? query ? `Boutiques pour « ${query} »` : "Toutes les boutiques"
                 : selectedCat !== "Tous" ? selectedCat : query ? `Résultats pour « ${query} »` : "Près de toi"}
@@ -516,22 +514,20 @@ export default function MarketFeed({
               <button
                 type="button"
                 onClick={() => handleViewChange("products")}
-                className={`rounded-full px-5 py-2 text-xs font-black transition-all ${
-                  view === "products"
-                    ? "bg-[#FFC83D] text-[#0F1E3D] shadow-[1.5px_1.5px_0_#0F1E3D]"
-                    : "text-white/80 hover:text-white"
-                }`}
+                className={`rounded-full px-5 py-2 text-xs font-black transition-all ${view === "products"
+                  ? "bg-[#FFC83D] text-[#0F1E3D] shadow-[1.5px_1.5px_0_#0F1E3D]"
+                  : "text-white/80 hover:text-white"
+                  }`}
               >
                 Produits
               </button>
               <button
                 type="button"
                 onClick={() => handleViewChange("shops")}
-                className={`rounded-full px-5 py-2 text-xs font-black transition-all ${
-                  view === "shops"
-                    ? "bg-[#FFC83D] text-[#0F1E3D] shadow-[1.5px_1.5px_0_#0F1E3D]"
-                    : "text-white/80 hover:text-white"
-                }`}
+                className={`rounded-full px-5 py-2 text-xs font-black transition-all ${view === "shops"
+                  ? "bg-[#FFC83D] text-[#0F1E3D] shadow-[1.5px_1.5px_0_#0F1E3D]"
+                  : "text-white/80 hover:text-white"
+                  }`}
               >
                 Boutiques
               </button>
@@ -655,7 +651,7 @@ export default function MarketFeed({
                     onClick={rememberExplorerReturnPath}
                     className="group flex h-full flex-col justify-between rounded-2xl border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-5 shadow-[4px_4px_0_#0F1E3D] hover:shadow-[6px_6px_0_#0F1E3D] hover:-translate-y-1 transition-all"
                   >
-                    <div>
+                    <div className="min-w-0">
                       {/* Top Shop Info */}
                       <div className="flex items-start gap-4">
                         <div
@@ -795,47 +791,15 @@ export default function MarketFeed({
           </div>
         )}
 
-        {/* Pagination matching the boutique product catalogue */}
-        {(page > 1 || hasNextPage) && (
-          <nav className="mt-8 flex flex-wrap items-center justify-center gap-2" aria-label="Pages Market">
-            <button
-              type="button"
-              onClick={() => handlePageChange(Math.max(1, page - 1))}
-              disabled={page === 1 || isLoading}
-              className="h-10 rounded-full border-2 border-ink px-4 text-sm font-bold text-ink transition-transform active:scale-95 disabled:opacity-40"
-              style={{ backgroundColor: "#FFFBF2" }}
-            >
-              Précédent
-            </button>
-            {paginationItems.map((item, index) => item === "ellipsis" ? (
-              <span key={`ellipsis-${index}`} aria-hidden="true" className="px-1 text-sm font-black text-[#5B6785]">…</span>
-            ) : (
-              <button
-                key={`page-${item}`}
-                type="button"
-                aria-current={item === page ? "page" : undefined}
-                disabled={isLoading}
-                onClick={() => handlePageChange(item)}
-                className="h-10 min-w-10 rounded-full border-2 border-ink px-3 text-sm font-black transition-transform active:scale-95 disabled:opacity-50"
-                style={{
-                  backgroundColor: item === page ? "#FFC83D" : "#FFFBF2",
-                  color: "#0F1E3D",
-                  boxShadow: item === page ? "2px 2px 0 #0F1E3D" : "none",
-                }}
-              >
-                {item}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => handlePageChange(page + 1)}
-              disabled={!hasNextPage || isLoading}
-              className="h-10 rounded-full border-2 border-ink bg-[#0F1E3D] px-4 text-sm font-bold text-[#FFC83D] transition-transform active:scale-95 disabled:opacity-40 md:bg-[#FFFBF2] md:text-[#0F1E3D]"
-            >
-              Suivant
-            </button>
-          </nav>
-        )}
+        {/* Pagination */}
+        <Pagination
+          currentPage={page}
+          totalPages={totalPages}
+          ariaLabel="Pages Market"
+          disabled={isLoading}
+          onPageChange={handlePageChange}
+          className="mt-8"
+        />
 
         {/*  Lien inscription  */}
         <div className="mt-10 text-center md:col-span-2 md:justify-self-center">

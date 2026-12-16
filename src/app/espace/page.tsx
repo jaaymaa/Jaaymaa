@@ -756,7 +756,7 @@ export default async function DashboardPage() {
           </div>
 
           {recentOrders.length === 0 ? (
-            <div className="mt-5 rounded-2xl border-2 border-dashed border-ink/25 bg-white/60 px-4 py-8 text-center">
+            <div className="mt-5 rounded-2xl border-2 border-dashed border-ink/25 bg-[#FFFBF2]/60 px-4 py-8 text-center md:bg-white/60">
               <BadgeCheck className="mx-auto text-[#0E7C66]" size={26} />
               <p className="mt-2 text-sm font-bold">Tout est à jour.</p>
               <p className="mt-1 text-xs text-[#65708A]">Les nouvelles commandes apparaîtront ici.</p>

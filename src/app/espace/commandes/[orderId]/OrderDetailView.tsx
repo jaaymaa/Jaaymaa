@@ -10,7 +10,7 @@ import ProductImageFrame, { WAX_PATTERNS } from "@/components/ProductImageFrame"
 import OrderStatusButton from "../OrderStatusButton";
 import { Check, MapPin, Truck } from "lucide-react";
 import type { Order } from "@/types/schema";
-import type { OrderStatus, PaymentStatus } from "@/lib/orders";
+import { formatRelativeOrderTime, type OrderStatus, type PaymentStatus } from "@/lib/orders";
 
 export default function OrderDetailView({ order }: { order: Order }) {
   const [status, setStatus] = useState<OrderStatus>(
@@ -29,29 +29,7 @@ export default function OrderDetailView({ order }: { order: Order }) {
     ? waLink(normalizedCustomerPhone)
     : `https://wa.me/${customerPhoneDigits.startsWith("221") ? customerPhoneDigits : `221${customerPhoneDigits}`}`;
 
-  // Date relative : garder les heures pour les commandes récentes, puis afficher
-  // les jours et les heures restantes pour éviter des durées comme « 33 heures ».
-  const createdTime = new Date(order.createdAt).getTime();
-  const diffMs = Date.now() - createdTime;
-  const diffMins = Number.isFinite(createdTime) ? Math.max(0, Math.floor(diffMs / 60000)) : null;
-  let timeStr = "Date indisponible";
-  if (diffMins !== null) {
-    if (diffMins < 60) {
-      timeStr = `Il y a ${diffMins} minute${diffMins === 1 ? "" : "s"}`;
-    } else {
-      const elapsedHours = Math.floor(diffMins / 60);
-      if (elapsedHours < 24) {
-        timeStr = `Il y a ${elapsedHours} heure${elapsedHours === 1 ? "" : "s"}`;
-      } else {
-        const elapsedDays = Math.floor(elapsedHours / 24);
-        const remainingHours = elapsedHours % 24;
-        const dayLabel = `${elapsedDays} jour${elapsedDays === 1 ? "" : "s"}`;
-        timeStr = remainingHours > 0
-          ? `Il y a ${dayLabel} et ${remainingHours} heure${remainingHours === 1 ? "" : "s"}`
-          : `Il y a ${dayLabel}`;
-      }
-    }
-  }
+  const timeStr = formatRelativeOrderTime(order.createdAt);
 
   return (
     <div className="mx-auto min-h-screen max-w-xl px-5 pb-0 pt-5 bg-[#0F1E3D] md:min-h-0 md:bg-transparent md:max-w-6xl md:px-8 md:py-7 xl:max-w-[1320px]">
@@ -95,7 +73,7 @@ export default function OrderDetailView({ order }: { order: Order }) {
           )}
         </div>
         <p className="hidden shrink-0 text-xs font-medium text-[#64748B] md:block">
-          Reçue {timeStr.toLowerCase()}
+          {timeStr === "Date indisponible" ? timeStr : `Reçue ${timeStr.toLowerCase()}`}
         </p>
       </div>
 
@@ -145,14 +123,9 @@ export default function OrderDetailView({ order }: { order: Order }) {
 
       <div className="md:grid md:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)] md:items-start md:gap-6 xl:gap-8">
       {/* ─── TICKET COMMANDE ─── */}
-      <div className="relative bg-[#0F1E3D] md:bg-transparent md:border-0 md:shadow-none">
-        {/* Dents haut */}
-        <svg className="block md:hidden" viewBox="0 0 344 18" preserveAspectRatio="none" aria-hidden="true" style={{ width: "100%", height: 18 }}>
-          <path d="M0 18H344V0L334.6 9L325.1 0L315.7 9L306.3 0L296.9 9L287.4 0L278.0 9L268.6 0L259.1 9L249.7 0L240.3 9L230.9 0L221.4 9L212.0 0L202.6 9L193.1 0L183.7 9L174.3 0L164.9 9L155.4 0L146.0 9L136.6 0L127.1 9L117.7 0L108.3 9L98.9 0L89.4 9L80.0 0L70.6 9L61.0 0L51.8 9L42.5 0L33.2 9L23.4 0L14.0 9L4.6 0L0 9Z" fill="#FFFBF2" stroke="#0F1E3D" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-        </svg>
-
+      <div className="relative">
         {/* Corps du ticket */}
-        <div className="px-5 py-2 bg-[#FFFBF2] md:bg-transparent md:p-0">
+        <div className="rounded-2xl bg-[#FFFBF2] p-5 shadow-sm md:rounded-none md:bg-transparent md:p-0 md:shadow-none">
           <div className="md:rounded-2xl md:border md:border-[#E6E2DA] md:bg-white md:p-4">
           {/* Client */}
           <div className="flex items-center gap-4 mb-6 md:gap-3 md:mb-4">
@@ -277,11 +250,6 @@ export default function OrderDetailView({ order }: { order: Order }) {
           </div>
           </div>
         </div>
-
-        {/* Dents bas */}
-        <svg className="block md:hidden" viewBox="0 0 344 18" preserveAspectRatio="none" aria-hidden="true" style={{ width: "100%", height: 18 }}>
-          <path d="M0 0H344V18L334.6 9L325.1 18L315.7 9L306.3 18L296.9 9L287.4 18L278.0 9L268.6 18L259.1 9L249.7 18L240.3 9L230.9 18L221.4 9L212.0 18L202.6 9L193.1 18L183.7 9L174.3 18L164.9 9L155.4 18L146.0 9L136.6 18L127.1 9L117.7 18L108.3 9L98.9 18L89.4 9L80.0 18L70.6 9L61.1 18L51.7 9L42.3 18L32.9 9L23.4 18L14.0 9L4.6 18L0 9Z" fill="#FFFBF2" stroke="#0F1E3D" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-        </svg>
       </div>
 
       {/* ─── BOUTONS D'ACTION SYNCHRONISÉS À 0ms ─── */}

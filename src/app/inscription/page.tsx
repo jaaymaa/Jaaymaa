@@ -21,6 +21,7 @@ function JaaymaLogoDark() {
 
 export default function InscriptionPage() {
   const router = useRouter();
+  const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [otpStep, setOtpStep] = useState(false);
@@ -68,7 +69,15 @@ export default function InscriptionPage() {
     setError(null);
     setIsSubmitting(true);
 
+    const trimmedName = name.trim();
+    if (trimmedName.length < 2) {
+      setError("Veuillez renseigner votre nom (au moins 2 caractères).");
+      setIsSubmitting(false);
+      return;
+    }
+
     const formData = new FormData();
+    formData.append("name", trimmedName);
     formData.append("phone", phone);
     formData.append("password", password);
     if (otpStep && otpCode.trim()) {
@@ -142,6 +151,26 @@ export default function InscriptionPage() {
             <form onSubmit={handleSubmit} className="space-y-3.5">
               {!otpStep ? (
                 <>
+                  {/* Nom du vendeur */}
+                  <div>
+                    <label className="block text-[12.5px] font-semibold text-[#5A4200] mb-1">
+                      Nom complet
+                    </label>
+                    <input
+                      name="name"
+                      type="text"
+                      autoComplete="name"
+                      required
+                      minLength={2}
+                      maxLength={80}
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      disabled={isLoading}
+                      placeholder="Ex: Awa Diallo"
+                      className="w-full px-4 py-3 rounded-2xl text-[15px] font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-white text-[#0F1E3D] shadow-[2px_2px_0_#0F1E3D] focus:border-[#0F1E3D] transition-all"
+                    />
+                  </div>
+
                   {/* Numéro de téléphone */}
                   <div>
                     <label className="block text-[12.5px] font-semibold text-[#5A4200] mb-1">
@@ -352,6 +381,25 @@ export default function InscriptionPage() {
             <form onSubmit={handleSubmit} className="space-y-4">
               {!otpStep ? (
                 <>
+                  <div>
+                    <label className="block text-xs sm:text-sm font-semibold text-[#9AA6C6] mb-1.5">
+                      Nom complet
+                    </label>
+                    <input
+                      name="name"
+                      type="text"
+                      autoComplete="name"
+                      required
+                      minLength={2}
+                      maxLength={80}
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      disabled={isLoading}
+                      placeholder="Ex: Awa Diallo"
+                      className="w-full px-4 py-3.5 rounded-2xl text-base font-semibold outline-none border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] text-[#0F1E3D] shadow-[3px_3px_0_#0A1530] focus:border-[#FFC83D] transition-all"
+                    />
+                  </div>
+
                   <div>
                     <label className="block text-xs sm:text-sm font-semibold text-[#9AA6C6] mb-1.5">
                       Numéro de téléphone

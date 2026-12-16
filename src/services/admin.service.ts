@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
+import { ulid } from "ulid";
 import { eq, and, desc, count, sum, sql, like, or, gte, lt, isNull, inArray, exists, notExists } from "drizzle-orm";
-import { getDb, getRoutingKV, shops, products, productImages, orders, users, sessions, platformSettings, adminBroadcasts, orderItems, pushSubscriptions, subscriptionPayments, type AppDb } from "@/db";
+import { getDb, getRoutingKV, shops, products, productImages, orders, users, sessions, platformSettings, adminBroadcasts, orderItems, pushSubscriptions, subscriptionPayments, shopModerationEvents, type AppDb } from "@/db";
 import { normalizePhone } from "@/lib/phone";
 import { hashPassword } from "@/services/auth.service";
 import {
@@ -748,7 +749,8 @@ function addCalendarMonths(date: Date, months: number) {
 export async function adminUpdateShopStatus(
   shopId: string,
   status: "ACTIVE" | "SUSPENDED" | "DRAFT",
-  customDb?: AppDb
+  customDb?: AppDb,
+  actorUserId?: string,
 ) {
   const db = customDb || (await getDb());
   const currentShop = await db
@@ -771,21 +773,40 @@ export async function adminUpdateShopStatus(
     }
   }
 
+  const statusChanged = currentShop.status !== status;
+  const isReinstating = currentShop.status === "SUSPENDED" && status === "ACTIVE";
+
   await db
     .update(shops)
     .set({
       status,
       deletedAt: status === "ACTIVE" ? null : currentShop.deletedAt,
+      moderationLevel: isReinstating ? 0 : currentShop.moderationLevel,
       updatedAt: new Date(),
     })
     .where(eq(shops.id, shopId));
+
+  if (statusChanged && (isReinstating || status === "SUSPENDED")) {
+    await db.insert(shopModerationEvents).values({
+      id: ulid(),
+      shopId,
+      type: isReinstating ? "REINSTATED" : "SUSPENSION",
+      level: isReinstating ? 0 : Number(currentShop.moderationLevel ?? 0),
+      confirmedReportCount: 0,
+      message: isReinstating
+        ? "La boutique a été rétablie par l’administration. Le suivi des signalements repart à zéro."
+        : "La boutique a été suspendue par l’administration.",
+      createdAt: new Date(),
+      createdBy: actorUserId ?? null,
+    });
+  }
 
   if (!customDb) {
     await invalidateShopKvCache(currentShop.slug);
     await invalidateExplorerProductCache();
   }
 
-  return { success: true, slug: currentShop.slug };
+  return { success: true, slug: currentShop.slug, ownerId: currentShop.ownerId, statusChanged };
 }
 
 export async function getAdminProducts(

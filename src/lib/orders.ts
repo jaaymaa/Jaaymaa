@@ -227,3 +227,81 @@ export function buildOrderTimeline(order: {
 
   return events;
 }
+
+function addMonthsClamped(date: Date, count: number): Date {
+  const result = new Date(date.getTime());
+  const targetMonth = result.getMonth() + count;
+  const originalDay = result.getDate();
+  result.setDate(1);
+  result.setMonth(targetMonth);
+  const daysInTargetMonth = new Date(result.getFullYear(), result.getMonth() + 1, 0).getDate();
+  result.setDate(Math.min(originalDay, daysInTargetMonth));
+  return result;
+}
+
+function pluralize(count: number, singular: string, plural = `${singular}s`): string {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
+
+/**
+ * Formats an order creation timestamp as a natural French relative duration
+ * across minutes, hours, days, weeks, months, and years.
+ */
+export function formatRelativeOrderTime(
+  createdAt: string | number | Date,
+  now: Date = new Date()
+): string {
+  const created = new Date(createdAt);
+  const createdMs = created.getTime();
+  if (!Number.isFinite(createdMs)) return "Date indisponible";
+
+  const diffMs = Math.max(0, now.getTime() - createdMs);
+  const diffMins = Math.floor(diffMs / 60000);
+  if (diffMins < 1) return "À l’instant";
+  if (diffMins < 60) return `Il y a ${pluralize(diffMins, "minute")}`;
+
+  const elapsedHours = Math.floor(diffMins / 60);
+  if (elapsedHours < 24) return `Il y a ${pluralize(elapsedHours, "heure")}`;
+
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const elapsedDays = Math.floor(elapsedHours / 24);
+  if (elapsedDays < 7) {
+    const remainingHours = elapsedHours % 24;
+    const dayLabel = pluralize(elapsedDays, "jour");
+    return remainingHours > 0
+      ? `Il y a ${dayLabel} et ${pluralize(remainingHours, "heure")}`
+      : `Il y a ${dayLabel}`;
+  }
+
+  let months =
+    (now.getFullYear() - created.getFullYear()) * 12 +
+    (now.getMonth() - created.getMonth());
+  while (months > 0 && addMonthsClamped(created, months).getTime() > now.getTime()) {
+    months -= 1;
+  }
+
+  if (months < 1) {
+    const weeks = Math.floor(elapsedDays / 7);
+    const remainingDays = elapsedDays % 7;
+    const weekLabel = pluralize(weeks, "semaine");
+    return remainingDays > 0
+      ? `Il y a ${weekLabel} et ${pluralize(remainingDays, "jour")}`
+      : `Il y a ${weekLabel}`;
+  }
+
+  if (months < 12) {
+    const anchor = addMonthsClamped(created, months);
+    const remainingDays = Math.max(0, Math.floor((now.getTime() - anchor.getTime()) / DAY_MS));
+    const monthLabel = `${months} mois`;
+    return remainingDays > 0
+      ? `Il y a ${monthLabel} et ${pluralize(remainingDays, "jour")}`
+      : `Il y a ${monthLabel}`;
+  }
+
+  const years = Math.floor(months / 12);
+  const remainingMonths = months % 12;
+  const yearLabel = pluralize(years, "an");
+  return remainingMonths > 0
+    ? `Il y a ${yearLabel} et ${remainingMonths} mois`
+    : `Il y a ${yearLabel}`;
+}

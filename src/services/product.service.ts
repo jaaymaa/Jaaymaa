@@ -198,6 +198,8 @@ export async function exploreProducts(
 ): Promise<{
   items: Array<{ product: Product; shop: Shop; imageUrl: string | null }>;
   hasNextPage: boolean;
+  totalCount: number;
+  totalPages: number;
 }> {
   const page = Math.max(1, params?.page || 1);
   const limit = Math.max(1, Math.min(50, params?.limit || 12));
@@ -213,9 +215,16 @@ export async function exploreProducts(
         const cached = (await kv.get(cacheKey, "json")) as {
           items: Array<{ product: Product; shop: Shop; imageUrl: string | null }>;
           hasNextPage: boolean;
+          totalCount?: number;
+          totalPages?: number;
         } | null;
-        if (cached && Array.isArray(cached.items)) {
-          return cached;
+        if (cached && Array.isArray(cached.items) && typeof cached.totalPages === "number") {
+          return {
+            items: cached.items,
+            hasNextPage: Boolean(cached.hasNextPage),
+            totalCount: Number(cached.totalCount ?? cached.items.length),
+            totalPages: Math.max(1, cached.totalPages),
+          };
         }
       }
     } catch {
@@ -249,62 +258,71 @@ export async function exploreProducts(
     ORDER BY ${proPlusPriority} DESC, ${shops.featured} DESC, ${products.createdAt} DESC, ${products.id} DESC
   )`;
 
-  const rows = await db
-    .select({
-      product: {
-        id: products.id,
-        shopId: products.shopId,
-        name: products.name,
-        description: products.description,
-        price: products.price,
-        stock: products.stock,
-        position: products.position,
-        status: products.status,
-        videoKey: products.videoKey,
-        optionsJson: products.optionsJson,
-        createdAt: products.createdAt,
-        updatedAt: products.updatedAt,
-      },
-      shop: {
-        id: shops.id,
-        slug: shops.slug,
-        name: shops.name,
-        headline: shops.headline,
-        area: shops.area,
-        description: shops.description,
-        category: shops.category,
-        themeColor: shops.themeColor,
-        acceptsCash: shops.acceptsCash,
-        deliveryFee: shops.deliveryFee,
-        deliveryZones: shops.deliveryZones,
-        deliveryNote: shops.deliveryNote,
-        logoUrl: shops.logoUrl,
-        coverUrl: shops.coverUrl,
-        rating: shops.rating,
-        featured: shops.featured,
-        plan: shops.plan,
-        planExpiresAt: shops.planExpiresAt,
-        status: shops.status,
-        createdAt: shops.createdAt,
-        updatedAt: shops.updatedAt,
-      },
-    })
-    .from(products)
-    .innerJoin(shops, eq(products.shopId, shops.id))
-    .where(and(...conditions))
-    .orderBy(
-      asc(productOrderWithinShop),
-      desc(proPlusPriority),
-      desc(shops.featured),
-      desc(products.createdAt),
-      desc(products.id)
-    )
-    .limit(limit + 1)
-    .offset(offset)
-    .all();
+  const [pageRows, countRow] = await Promise.all([
+    db
+      .select({
+        product: {
+          id: products.id,
+          shopId: products.shopId,
+          name: products.name,
+          description: products.description,
+          price: products.price,
+          stock: products.stock,
+          position: products.position,
+          status: products.status,
+          videoKey: products.videoKey,
+          optionsJson: products.optionsJson,
+          createdAt: products.createdAt,
+          updatedAt: products.updatedAt,
+        },
+        shop: {
+          id: shops.id,
+          slug: shops.slug,
+          name: shops.name,
+          headline: shops.headline,
+          area: shops.area,
+          description: shops.description,
+          category: shops.category,
+          themeColor: shops.themeColor,
+          acceptsCash: shops.acceptsCash,
+          deliveryFee: shops.deliveryFee,
+          deliveryZones: shops.deliveryZones,
+          deliveryNote: shops.deliveryNote,
+          logoUrl: shops.logoUrl,
+          coverUrl: shops.coverUrl,
+          rating: shops.rating,
+          featured: shops.featured,
+          plan: shops.plan,
+          planExpiresAt: shops.planExpiresAt,
+          status: shops.status,
+          createdAt: shops.createdAt,
+          updatedAt: shops.updatedAt,
+        },
+      })
+      .from(products)
+      .innerJoin(shops, eq(products.shopId, shops.id))
+      .where(and(...conditions))
+      .orderBy(
+        asc(productOrderWithinShop),
+        desc(proPlusPriority),
+        desc(shops.featured),
+        desc(products.createdAt),
+        desc(products.id)
+      )
+      .limit(limit)
+      .offset(offset)
+      .all(),
+    db
+      .select({ total: sql<number>`count(*)` })
+      .from(products)
+      .innerJoin(shops, eq(products.shopId, shops.id))
+      .where(and(...conditions))
+      .get(),
+  ]);
 
-  const hasNextPage = rows.length > limit;
-  const pageRows = rows.slice(0, limit);
+  const totalCount = Number(countRow?.total ?? pageRows.length);
+  const totalPages = Math.max(1, Math.ceil(totalCount / limit));
+  const hasNextPage = page < totalPages;
 
   const productIds = pageRows.map((r) => r.product.id);
   const allImages = await fetchProductImagesInChunks(db, productIds);
@@ -386,7 +404,7 @@ export async function exploreProducts(
     };
   });
 
-  const result = { items, hasNextPage };
+  const result = { items, hasNextPage, totalCount, totalPages };
   if (cacheKey && kv) {
     try {
       await kv.put(cacheKey, JSON.stringify(result), { expirationTtl: 45 });

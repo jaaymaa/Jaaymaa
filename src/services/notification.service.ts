@@ -311,6 +311,33 @@ async function sendForSubscriptions(
   return { deliveredCount, failedCount };
 }
 
+export async function sendSellerModerationPushNotification(
+  sellerId: string,
+  title: string,
+  body: string,
+  tag: string,
+): Promise<void> {
+  if (!sellerId || !isPushConfigured()) return;
+  try {
+    const db = await getDb();
+    const subscriptions = await db
+      .select({ endpoint: pushSubscriptions.endpoint, p256dh: pushSubscriptions.p256dh, auth: pushSubscriptions.auth })
+      .from(pushSubscriptions)
+      .where(eq(pushSubscriptions.userId, sellerId))
+      .all();
+    if (subscriptions.length === 0) return;
+    await sendForSubscriptions(subscriptions, {
+      title: title.slice(0, 80),
+      body: body.slice(0, 220),
+      url: "/espace",
+      tag: tag.slice(0, 80),
+      icon: "/icons/icon-192.png",
+    }, db);
+  } catch {
+    // The moderation event remains visible in the seller dashboard if push delivery fails.
+  }
+}
+
 export async function sendOrderPushNotification(
   sellerId: string,
   orderId: string,

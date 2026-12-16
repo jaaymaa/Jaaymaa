@@ -53,32 +53,53 @@ export default function ProductImageFrame({
   noWax?: boolean;
   thinFrame?: boolean;
 }) {
+  if (imageUrl) {
+    const frameClass = noWax
+      ? "bg-white"
+      : thinFrame
+        ? "border-b border-[#0F1E3D]/10 bg-white"
+        : cover
+          ? "bg-white"
+          : "rounded-xl border border-[#0F1E3D]/15 bg-white";
+
+    return (
+      <div
+        className={`relative overflow-hidden ${frameClass} ${fillContainer ? "h-full w-full" : ""}`}
+        style={{ height: fillContainer ? undefined : height }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={imageUrl}
+          alt={alt}
+          loading={loading}
+          fetchPriority={fetchPriority}
+          decoding="async"
+          className={
+            cover
+              ? `h-full w-full object-cover p-0 ${
+                  desktopContain ? (thinFrame ? "md:object-contain md:p-1.5" : "md:object-contain md:p-2") : ""
+                }`
+              : `h-full w-full object-contain p-2 ${desktopClean ? "md:p-2.5" : ""}`
+          }
+        />
+      </div>
+    );
+  }
+
   if (noWax) {
     return (
       <div
         className={`relative overflow-hidden bg-white ${fillContainer ? "h-full w-full" : ""}`}
         style={{ height: fillContainer ? undefined : height }}
       >
-        {imageUrl ? (
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img
-            src={imageUrl}
-            alt={alt}
-            loading={loading}
-            fetchPriority={fetchPriority}
-            decoding="async"
-            className={cover ? "h-full w-full object-cover" : "h-full w-full object-contain p-2"}
-          />
-        ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center bg-[#FFFBF2] select-none">
-            <span className="font-bricolage font-black text-2xl text-ink leading-none">
-              {(alt || "P").charAt(0).toUpperCase()}
-            </span>
-            <span className="text-[9px] font-black text-[#65708A] mt-1 tracking-wider uppercase">
-              Jaaymaa
-            </span>
-          </div>
-        )}
+        <div className="flex h-full w-full flex-col items-center justify-center bg-[#FFFBF2] select-none">
+          <span className="font-bricolage font-black text-2xl text-ink leading-none">
+            {(alt || "P").charAt(0).toUpperCase()}
+          </span>
+          <span className="text-[9px] font-black text-[#65708A] mt-1 tracking-wider uppercase">
+            Jaaymaa
+          </span>
+        </div>
       </div>
     );
   }
@@ -96,37 +117,18 @@ export default function ProductImageFrame({
       {whiteOnDesktop && (
         <div aria-hidden="true" className="absolute inset-0 z-0 hidden bg-white md:block" />
       )}
-      {imageUrl ? (
+      {!cover && (
         <div
-          className={`absolute overflow-hidden ${whiteOnDesktop ? "z-10 " : ""}${cover ? `${thinFrame ? "rounded-t-[13px] rounded-b-md" : "rounded-xl md:rounded-lg"} ${desktopContain ? "bg-white" : ""}` : "rounded-xl border border-ink/15 bg-white"}`}
-          style={{ inset: thinFrame ? 2 : desktopClean ? 5 : height >= 200 ? 4 : 3 }}
+          className="absolute flex flex-col items-center justify-center rounded-xl border-[1.5px] border-ink shadow-[2px_2px_0_#0F1E3D] select-none"
+          style={{ inset: height >= 160 ? 8 : 5, backgroundColor: "#FFFBF2" }}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={imageUrl}
-            alt={alt}
-            loading={loading}
-            fetchPriority={fetchPriority}
-            decoding="async"
-            className={cover
-              ? `h-full w-full object-cover p-0 ${desktopContain ? (thinFrame ? "md:object-contain md:p-1" : "md:object-contain md:p-2") : ""}`
-              : `h-full w-full object-contain p-2 ${desktopClean ? "md:p-2.5" : ""}`}
-          />
+          <span className="font-bricolage font-black text-2xl text-ink leading-none">
+            {(alt || "P").charAt(0).toUpperCase()}
+          </span>
+          <span className="text-[9px] font-black text-[#65708A] mt-1 tracking-wider uppercase">
+            Jaaymaa
+          </span>
         </div>
-      ) : (
-        !cover && (
-          <div
-            className="absolute flex flex-col items-center justify-center rounded-xl border-[1.5px] border-ink shadow-[2px_2px_0_#0F1E3D] select-none"
-            style={{ inset: height >= 160 ? 8 : 5, backgroundColor: "#FFFBF2" }}
-          >
-            <span className="font-bricolage font-black text-2xl text-ink leading-none">
-              {(alt || "P").charAt(0).toUpperCase()}
-            </span>
-            <span className="text-[9px] font-black text-[#65708A] mt-1 tracking-wider uppercase">
-              Jaaymaa
-            </span>
-          </div>
-        )
       )}
     </div>
   );

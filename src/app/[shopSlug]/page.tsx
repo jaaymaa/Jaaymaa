@@ -17,6 +17,7 @@ import { getRequestOrigin } from "@/lib/site-url";
 import { getSocialImageUrl } from "@/lib/social-metadata";
 import { getPlatformOrigin, getShopPublicUrl, getShopRouteBase, isCurrentShopSubdomain } from "@/lib/shop-domain-server";
 import ShopVerificationBadge from "@/components/ShopVerificationBadge";
+import ShopReportForm from "./ShopReportForm";
 import { Clock, MapPin, MessageCircle, ShoppingBag, Truck } from "lucide-react";
 
 export const revalidate = 60;
@@ -157,7 +158,7 @@ export default async function ShopPage({ params, searchParams }: {
   };
 
   return (
-    <div className="min-h-screen pb-28 bg-[#FFFBF2] md:pb-16">
+    <div className="flex min-h-screen flex-col bg-[#FFFBF2]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -175,45 +176,100 @@ export default async function ShopPage({ params, searchParams }: {
         }}
       />
 
-      {/* ─── BANNIÈRE COUVERTURE MODERNE (MOBILE & DESKTOP) ─── */}
-      <div
-        className="relative h-[calc(156px+env(safe-area-inset-top))] w-full overflow-hidden md:h-[calc(260px+env(safe-area-inset-top))]"
-        style={{
-          background: `linear-gradient(135deg, rgba(15,30,61,0.88) 0%, ${hexToRgba(themeColor, 0.85)} 65%, ${hexToRgba(themeColor, 0.72)} 100%)`,
-        }}
-      >
-        {shop.coverKey ? (
-          <>
-            <Image
-              src={getImageUrl(shop.coverKey)!}
-              alt={`Couverture de ${shop.name}`}
-              fill
-              priority
-              sizes="100vw"
-              className="object-cover"
-              unoptimized
-            />
-            <div
-              aria-hidden="true"
-              className="absolute inset-0"
-              style={{
-                background: `linear-gradient(180deg, rgba(15,30,61,0.42) 0%, ${hexToRgba(themeColor, 0.35)} 100%)`,
-              }}
-            />
-          </>
-        ) : (
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-            <span className="absolute -left-10 -top-10 h-44 w-44 rounded-full bg-white/10" />
-            <span className="absolute right-4 top-2 h-36 w-36 rounded-full bg-white/10 md:right-24 md:h-52 md:w-52" />
-            <span
-              className="absolute -bottom-16 left-1/3 h-40 w-40 rounded-full opacity-25"
-              style={{ backgroundColor: themeColor }}
-            />
-          </div>
-        )}
+      {/* ─── BANNIÈRE, IDENTITÉ BOUTIQUE & INFOS LIVRAISON ─── */}
+      <section className="mx-auto w-full max-w-xl px-4 pt-[calc(0.6rem+env(safe-area-inset-top))] md:max-w-[1280px] md:px-12 md:pt-5">
+        <div
+          className="relative -mx-1 aspect-[5/2] overflow-hidden rounded-[22px] shadow-sm md:mx-0 md:aspect-auto md:h-[210px] md:rounded-[28px]"
+          style={{
+            background: `linear-gradient(135deg, rgba(15,30,61,0.88) 0%, ${hexToRgba(themeColor, 0.85)} 65%, ${hexToRgba(themeColor, 0.72)} 100%)`,
+          }}
+        >
+          {shop.coverKey ? (
+            <>
+              <Image
+                src={getImageUrl(shop.coverKey)!}
+                alt={`Couverture de ${shop.name}`}
+                fill
+                priority
+                sizes="(min-width: 768px) 1184px, 100vw"
+                className="object-cover"
+                unoptimized
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0"
+                style={{
+                  background: `linear-gradient(180deg, rgba(15,30,61,0.26) 0%, ${hexToRgba(themeColor, 0.14)} 100%)`,
+                }}
+              />
+            </>
+          ) : (
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+              <span className="absolute -left-10 -top-10 h-44 w-44 rounded-full bg-white/10" />
+              <span className="absolute right-4 top-2 h-36 w-36 rounded-full bg-white/10 md:right-24 md:h-52 md:w-52" />
+              <span
+                className="absolute -bottom-16 left-1/3 h-40 w-40 rounded-full opacity-25"
+                style={{ backgroundColor: themeColor }}
+              />
+            </div>
+          )}
 
-        <div className="relative z-10 mx-auto flex max-w-xl items-center justify-between px-4 pt-[calc(0.85rem+env(safe-area-inset-top))] md:max-w-[1280px] md:px-12 md:pt-[calc(1.5rem+env(safe-area-inset-top))]">
-          <ShopBackButton returnToSeller={from === "seller"} fallbackHref={shopBackHref} />
+          <div className="relative z-10 flex items-center justify-between px-3 pt-3 md:px-5 md:pt-5">
+            <ShopBackButton returnToSeller={from === "seller"} fallbackHref={shopBackHref} />
+            {whatsappHref && (
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noreferrer"
+                data-ga-event="generate_lead"
+                data-ga-method="whatsapp"
+                data-ga-shop={shop.slug}
+                aria-label="Contacter sur WhatsApp"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#0F1E3D]/12 bg-white/95 text-[#0F1E3D] shadow-sm backdrop-blur transition-all hover:bg-white active:scale-90 md:hidden"
+              >
+                <MessageCircle size={18} strokeWidth={2.2} />
+              </a>
+            )}
+          </div>
+        </div>
+
+        <div className="relative z-10 flex flex-col md:flex-row md:items-start md:justify-between md:gap-6">
+          <div className="flex min-w-0 flex-1 flex-col items-center md:flex-row md:items-start md:gap-4">
+            <div className="-mt-9 mb-3 inline-block shrink-0 md:-mt-16 md:mb-0 md:ml-5">
+              <div className="relative h-[76px] w-[76px] overflow-visible rounded-full border-[3.5px] border-[#FFFBF2] bg-[#0F1E3D] shadow-md md:h-28 md:w-28 md:border-[5px]">
+                <div className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-full bg-[#0F1E3D]">
+                  {shop.logoKey ? (
+                    <Image
+                      src={getImageUrl(shop.logoKey)!}
+                      alt={`Logo de ${shop.name}`}
+                      fill
+                      sizes="112px"
+                      className="bg-white object-contain p-1"
+                      unoptimized
+                    />
+                  ) : (
+                    <span className="font-bricolage text-xl font-black tracking-tight text-[#FFC83D] md:text-2xl">
+                      {shopInitials}
+                    </span>
+                  )}
+                </div>
+                <ShopVerificationBadge plan={effectivePlan} size={24} />
+              </div>
+            </div>
+
+            <div className="w-full min-w-0 flex-1 text-center md:w-auto md:pt-2 md:text-left">
+              <h1 className="font-bricolage text-[22px] font-black leading-tight tracking-tight text-[#0F1E3D] sm:text-2xl md:text-3xl [overflow-wrap:anywhere]">
+                {shop.name}
+              </h1>
+
+              {(shop.headline || shop.tagline) && (
+                <p className="mt-0.5 text-sm font-medium text-[#5B6785] md:text-base">
+                  {shop.headline || shop.tagline}
+                </p>
+              )}
+            </div>
+          </div>
+
           {whatsappHref && (
             <a
               href={whatsappHref}
@@ -222,121 +278,87 @@ export default async function ShopPage({ params, searchParams }: {
               data-ga-event="generate_lead"
               data-ga-method="whatsapp"
               data-ga-shop={shop.slug}
-              aria-label="Contacter sur WhatsApp"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#0F1E3D]/12 bg-white/95 text-[#0F1E3D] shadow-sm backdrop-blur transition-all hover:bg-white active:scale-90"
+              className="hidden shrink-0 items-center gap-2 rounded-full bg-[#0E7C66] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#0B6654] md:mt-3 md:inline-flex"
             >
-              <MessageCircle size={18} strokeWidth={2.2} />
+              <MessageCircle size={16} strokeWidth={2.2} />
+              <span>Écrire à la boutique</span>
             </a>
           )}
         </div>
-      </div>
 
-      {/* ─── IDENTITÉ BOUTIQUE & INFOS LIVRAISON ─── */}
-      <section className="mx-auto max-w-xl px-4 md:max-w-[1280px] md:px-12">
-        <div className="relative z-10 -mt-10 mb-3 inline-block md:-mt-12">
-          <div className="relative h-[76px] w-[76px] overflow-visible rounded-full border-[3.5px] border-[#FFFBF2] bg-[#0F1E3D] shadow-md md:h-24 md:w-24 md:border-4">
-            <div className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-full bg-[#0F1E3D]">
-              {shop.logoKey ? (
-                <Image
-                  src={getImageUrl(shop.logoKey)!}
-                  alt={`Logo de ${shop.name}`}
-                  fill
-                  sizes="96px"
-                  className="bg-white object-contain p-1"
-                  unoptimized
-                />
-              ) : (
-                <span className="font-bricolage text-xl font-black tracking-tight text-[#FFC83D] md:text-2xl">
-                  {shopInitials}
-                </span>
-              )}
-            </div>
-            <ShopVerificationBadge plan={effectivePlan} size={22} />
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
-          <div className="min-w-0 flex-1">
-            <h1 className="font-bricolage text-[22px] font-black leading-tight tracking-tight text-[#0F1E3D] sm:text-2xl md:text-3xl [overflow-wrap:anywhere]">
-              {shop.name}
-            </h1>
-
-            {(shop.headline || shop.tagline) && (
-              <p className="mt-0.5 text-sm font-medium text-[#5B6785] md:text-base">
-                {shop.headline || shop.tagline}
-              </p>
+        {(shop.area || shop.quartier || shop.category || (typeof shop.rating === "number" && Number.isFinite(shop.rating) && shop.rating > 0)) && (
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-[#5B6785] md:mt-4 md:justify-start">
+            {(shop.area || shop.quartier) && (
+              <span className="inline-flex items-center gap-1">
+                <MapPin size={14} className="shrink-0 text-[#5B6785]" />
+                <span>{shop.area || shop.quartier}</span>
+              </span>
             )}
-
-            {(shop.area || shop.quartier || shop.category || (typeof shop.rating === "number" && Number.isFinite(shop.rating) && shop.rating > 0)) && (
-              <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs font-semibold text-[#5B6785]">
-                {(shop.area || shop.quartier) && (
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin size={14} className="shrink-0 text-[#5B6785]" />
-                    <span>{shop.area || shop.quartier}</span>
-                  </span>
-                )}
-                {shop.category && (
-                  <span
-                    className="rounded-full px-3 py-0.5 text-[11px] font-extrabold text-[#0F1E3D]"
-                    style={{ backgroundColor: hexToRgba(themeColor, 0.16) }}
-                  >
-                    {shop.category}
-                  </span>
-                )}
-                {typeof shop.rating === "number" && Number.isFinite(shop.rating) && shop.rating > 0 && (
-                  <span className="rounded-full bg-[#FFC83D]/35 px-2.5 py-0.5 text-[11px] font-black text-[#0F1E3D]">
-                    ★ {new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(shop.rating)}
-                  </span>
-                )}
-              </div>
-            )}
-
-            {shop.description && <ShopDescription text={shop.description} />}
-          </div>
-
-          <div className={`grid gap-2.5 lg:shrink-0 ${shop.deliveryNote ? "grid-cols-2 lg:min-w-[380px]" : "grid-cols-1 lg:min-w-[200px]"}`}>
-            <div className="flex items-center gap-2.5 rounded-2xl border border-[#0F1E3D]/10 bg-white p-3 shadow-[0_1px_4px_rgba(15,30,61,0.03)]">
+            {shop.category && (
               <span
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#0F1E3D]"
+                className="rounded-full px-3 py-0.5 text-[11px] font-extrabold text-[#0F1E3D]"
                 style={{ backgroundColor: hexToRgba(themeColor, 0.16) }}
               >
-                <Truck size={16} strokeWidth={2.2} />
+                {shop.category}
+              </span>
+            )}
+            {typeof shop.rating === "number" && Number.isFinite(shop.rating) && shop.rating > 0 && (
+              <span className="rounded-full bg-[#FFC83D]/35 px-2.5 py-0.5 text-[11px] font-black text-[#0F1E3D]">
+                ★ {new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(shop.rating)}
+              </span>
+            )}
+          </div>
+        )}
+
+        {shop.description && (
+          <ShopDescription
+            text={shop.description}
+            className="mx-auto text-center md:mx-0 md:text-left"
+          />
+        )}
+
+        <div className={`mt-4 grid gap-2.5 ${shop.deliveryNote ? "grid-cols-2 md:max-w-[460px]" : "grid-cols-1 md:max-w-[230px]"}`}>
+          <div className="flex items-center gap-2.5 rounded-2xl border border-[#0F1E3D]/10 bg-white p-3 shadow-[0_1px_4px_rgba(15,30,61,0.03)]">
+            <span
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#0F1E3D]"
+              style={{ backgroundColor: hexToRgba(themeColor, 0.16) }}
+            >
+              <Truck size={16} strokeWidth={2.2} />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-[13px] font-black leading-tight text-[#0F1E3D]">
+                {deliveryFeeBadgeText}
+              </p>
+              <p className="mt-0.5 truncate text-[11px] font-medium text-[#5B6785]">
+                Frais de livraison
+              </p>
+            </div>
+          </div>
+
+          {shop.deliveryNote && (
+            <div className="flex items-center gap-2.5 rounded-2xl border border-[#0F1E3D]/10 bg-white p-3 shadow-[0_1px_4px_rgba(15,30,61,0.03)]">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0E7C66]/12 text-[#0E7C66]">
+                <Clock size={16} strokeWidth={2.2} />
               </span>
               <div className="min-w-0">
                 <p className="truncate text-[13px] font-black leading-tight text-[#0F1E3D]">
-                  {deliveryFeeBadgeText}
+                  {shop.deliveryNote}
                 </p>
                 <p className="mt-0.5 truncate text-[11px] font-medium text-[#5B6785]">
-                  Frais de livraison
+                  Livraison
                 </p>
               </div>
             </div>
-
-            {shop.deliveryNote && (
-              <div className="flex items-center gap-2.5 rounded-2xl border border-[#0F1E3D]/10 bg-white p-3 shadow-[0_1px_4px_rgba(15,30,61,0.03)]">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0E7C66]/12 text-[#0E7C66]">
-                  <Clock size={16} strokeWidth={2.2} />
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-[13px] font-black leading-tight text-[#0F1E3D]">
-                    {shop.deliveryNote}
-                  </p>
-                  <p className="mt-0.5 truncate text-[11px] font-medium text-[#5B6785]">
-                    Livraison
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
+          )}
         </div>
 
         <div aria-hidden="true" className="my-5 border-t border-[#0F1E3D]/10 md:my-6" />
       </section>
 
       {/* Catalogue interactif (mobile & desktop) */}
-      <div className="mx-auto max-w-xl px-4 pt-1 pb-0 md:max-w-[1280px] md:px-12 md:pb-16">
+      <div className="mx-auto w-full max-w-xl flex-1 px-4 pt-1 pb-0 md:max-w-[1280px] md:px-12 md:pb-2">
         {activeProducts.length === 0 ? (
-          <div className="mx-auto max-w-xl rounded-2xl border border-[#0F1E3D]/12 bg-white py-16 text-center shadow-sm">
+          <div className="mx-auto mb-4 max-w-xl rounded-2xl border border-[#0F1E3D]/12 bg-white py-16 text-center shadow-sm">
             <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FFC83D]/20">
               <ShoppingBag size={28} className="text-[#0F1E3D]" />
             </div>
@@ -360,6 +382,8 @@ export default async function ShopPage({ params, searchParams }: {
           />
         )}
       </div>
+
+      <ShopReportForm shopId={shop.id} shopName={shop.name} whatsappHref={whatsappHref} />
 
       {/* ─── Barre panier flottante (mobile uniquement) ─── */}
       <CartButton shopId={shop.id} shopRouteBase={shopRouteBase} themeColor={themeColor} />

@@ -168,7 +168,7 @@ export default function OrdersListClient({
         </div>
       ) : (
         <>
-          {/* ─── MOBILE LIST (Tickets plats en haut, dents de scie en bas) ─── */}
+          {/* ─── MOBILE LIST ─── */}
           <div className="space-y-4 md:hidden">
             {filteredOrders.map((order) => {
               const badge = getStatusBadge(order.status);
@@ -186,7 +186,7 @@ export default function OrdersListClient({
                   prefetch={true}
                   className="block active:scale-[0.99] transition-transform"
                 >
-                  <div className="bg-[#FFFBF2] px-4 pt-4 pb-2 flex items-center justify-between gap-3">
+                  <div className="rounded-2xl bg-[#FFFBF2] p-4 shadow-sm flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-10 h-10 rounded-full bg-[#FFE3A3] flex items-center justify-center shrink-0">
                         <span className="font-bricolage font-black text-[#0F1E3D] text-xs">
@@ -218,19 +218,6 @@ export default function OrdersListClient({
                       </span>
                     </div>
                   </div>
-
-                  {/* Dents bas */}
-                  <svg
-                    viewBox="0 0 344 12"
-                    preserveAspectRatio="none"
-                    className="w-full h-[12px] block"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M0 0H344V12L334.6 3L325.1 12L315.7 3L306.3 12L296.9 3L287.4 12L278.0 3L268.6 12L259.1 3L249.7 12L240.3 3L230.9 12L221.4 3L212.0 12L202.6 3L193.1 12L183.7 3L174.3 12L164.9 3L155.4 12L146.0 3L136.6 12L127.1 3L117.7 12L108.3 3L98.9 12L89.4 3L80.0 12L70.6 3L61.1 12L51.7 3L42.3 12L32.9 3L23.4 12L14.0 3L4.6 12L0 6Z"
-                      fill="#FFFBF2"
-                    />
-                  </svg>
                 </Link>
               );
             })}

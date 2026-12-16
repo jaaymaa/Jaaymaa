@@ -5,6 +5,7 @@ import {
   calculateOrderTotals,
   generateOrderNumber,
   buildOrderTimeline,
+  formatRelativeOrderTime,
 } from "../orders";
 
 describe("orders business rules", () => {
@@ -149,6 +150,41 @@ describe("orders business rules", () => {
       const timeline = buildOrderTimeline({ status: "CONFIRMED", createdAt: created, updatedAt: updated });
       expect(timeline).toHaveLength(2);
       expect(timeline.map((e) => e.value)).toEqual(["new", "preparing"]);
+    });
+  });
+
+  describe("formatRelativeOrderTime", () => {
+    const now = new Date("2026-12-15T12:00:00.000Z");
+
+    it("formats just now, minutes, and hours", () => {
+      expect(formatRelativeOrderTime("2026-12-15T11:59:30.000Z", now)).toBe("À l’instant");
+      expect(formatRelativeOrderTime("2026-12-15T11:59:00.000Z", now)).toBe("Il y a 1 minute");
+      expect(formatRelativeOrderTime("2026-12-15T11:45:00.000Z", now)).toBe("Il y a 15 minutes");
+      expect(formatRelativeOrderTime("2026-12-15T09:00:00.000Z", now)).toBe("Il y a 3 heures");
+    });
+
+    it("formats days under a week with remaining hours", () => {
+      expect(formatRelativeOrderTime("2026-12-13T09:00:00.000Z", now)).toBe("Il y a 2 jours et 3 heures");
+      expect(formatRelativeOrderTime("2026-12-10T12:00:00.000Z", now)).toBe("Il y a 5 jours");
+    });
+
+    it("formats weeks under a month", () => {
+      expect(formatRelativeOrderTime("2026-12-08T12:00:00.000Z", now)).toBe("Il y a 1 semaine");
+      expect(formatRelativeOrderTime("2026-11-28T12:00:00.000Z", now)).toBe("Il y a 2 semaines et 3 jours");
+    });
+
+    it("formats months and remaining days instead of large day counts", () => {
+      expect(formatRelativeOrderTime("2026-10-31T12:00:00.000Z", now)).toBe("Il y a 1 mois et 15 jours");
+      expect(formatRelativeOrderTime("2026-09-15T12:00:00.000Z", now)).toBe("Il y a 3 mois");
+    });
+
+    it("formats years and remaining months", () => {
+      expect(formatRelativeOrderTime("2025-12-15T12:00:00.000Z", now)).toBe("Il y a 1 an");
+      expect(formatRelativeOrderTime("2024-09-15T12:00:00.000Z", now)).toBe("Il y a 2 ans et 3 mois");
+    });
+
+    it("handles invalid dates safely", () => {
+      expect(formatRelativeOrderTime("invalid-date", now)).toBe("Date indisponible");
     });
   });
 });

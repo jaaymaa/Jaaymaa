@@ -159,10 +159,14 @@ export async function registerSeller(
   const otpCode = (formData.get("otpCode") as string)?.trim() || "";
   const shopName = (formData.get("shopName") as string)?.trim() || "";
   const rawSlug = (formData.get("slug") as string)?.trim() || "";
-  const name = (formData.get("name") as string)?.trim() || shopName || "Vendeur";
+  const name = (formData.get("name") as string)?.trim() || shopName || "";
 
-  if (!rawPhone || !password) {
+  if (!name || !rawPhone || !password) {
     return { error: "Tous les champs sont obligatoires." };
+  }
+
+  if (name.length < 2 || name.length > 80) {
+    return { error: "Le nom doit contenir entre 2 et 80 caractères." };
   }
 
   if (password.length < 6) {

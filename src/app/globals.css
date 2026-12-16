@@ -189,4 +189,11 @@
   }
   .scrollbar-none { scrollbar-width: none; }
   .scrollbar-none::-webkit-scrollbar { display: none; }
+
+  /* The seller mobile UI uses paper-colored surfaces instead of pure white. */
+  @media (max-width: 767px) {
+    #seller-space-main .bg-white {
+      background-color: var(--papier) !important;
+    }
+  }
 }

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Pagination from "@/components/Pagination";
 
 export function AdminPageTitle({
   eyebrow,
@@ -41,12 +41,14 @@ export function AdminPagination({
 }) {
   return (
     <div className="flex flex-col gap-3 border-t border-ink/10 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-      <p className="text-xs text-muted">{total === 0 ? "Aucun résultat" : `${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} sur ${total}`} {noun}</p>
-      <div className="flex items-center gap-2">
-        <Link aria-disabled={page <= 1} href={hrefForPage(Math.max(1, page - 1))} className={`rounded-lg border border-ink/15 px-3 py-2 text-xs font-bold ${page <= 1 ? "pointer-events-none opacity-40" : "hover:bg-ink/5"}`}>Précédent</Link>
-        <span className="px-2 text-xs font-bold text-muted">Page {page} / {totalPages}</span>
-        <Link aria-disabled={page >= totalPages} href={hrefForPage(Math.min(totalPages, page + 1))} className={`rounded-lg border border-ink/15 px-3 py-2 text-xs font-bold ${page >= totalPages ? "pointer-events-none opacity-40" : "hover:bg-ink/5"}`}>Suivant</Link>
-      </div>
+      <p className="text-xs font-medium text-muted">{total === 0 ? "Aucun résultat" : `${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} sur ${total}`} {noun}</p>
+      <Pagination
+        currentPage={page}
+        totalPages={Math.max(1, totalPages)}
+        ariaLabel={`Pages ${noun}`}
+        hrefForPage={hrefForPage}
+        variant="compact"
+      />
     </div>
   );
 }

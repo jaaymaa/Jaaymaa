@@ -43,11 +43,14 @@ export default function ShopBackButton({
       onFocus={() => { if (canPrefetch) void router.prefetch(fallbackPath); }}
       onTouchStart={() => { if (canPrefetch) void router.prefetch(fallbackPath); }}
       aria-label={returnToSeller ? "Retour à l’espace vendeur" : "Retour au Market"}
-      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#0F1E3D]/12 bg-white/95 text-[#0F1E3D] shadow-sm backdrop-blur transition-all hover:bg-white active:scale-90"
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#0F1E3D]/12 bg-white/95 text-[#0F1E3D] shadow-sm backdrop-blur transition-all hover:bg-white active:scale-90 md:w-auto md:gap-1.5 md:px-4"
     >
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0F1E3D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M15 5l-7 7 7 7" />
       </svg>
+      <span className="hidden text-xs font-bold text-[#0F1E3D] md:inline">
+        {returnToSeller ? "Espace vendeur" : "Market"}
+      </span>
     </button>
   );
 }

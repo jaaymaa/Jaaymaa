@@ -302,7 +302,7 @@ export async function listPublicShopSlugs(
 export async function exploreShops(
   params?: { q?: string; category?: string; page?: number; limit?: number },
   customDb?: AppDb
-): Promise<{ items: Shop[]; hasNextPage: boolean }> {
+): Promise<{ items: Shop[]; hasNextPage: boolean; totalCount: number; totalPages: number }> {
   const db = customDb || (await getDb());
   const page = Math.max(1, params?.page || 1);
   const limit = Math.max(1, Math.min(50, params?.limit || 12));
@@ -325,39 +325,48 @@ export async function exploreShops(
     conditions.push(eq(shops.category, params.category));
   }
 
-  const records = await db
-    .select({
-      id: shops.id,
-      slug: shops.slug,
-      name: shops.name,
-      headline: shops.headline,
-      area: shops.area,
-      description: shops.description,
-      category: shops.category,
-      themeColor: shops.themeColor,
-      acceptsCash: shops.acceptsCash,
-      deliveryFee: shops.deliveryFee,
-      deliveryZones: shops.deliveryZones,
-      deliveryNote: shops.deliveryNote,
-      logoUrl: shops.logoUrl,
-      coverUrl: shops.coverUrl,
-      rating: shops.rating,
-      featured: shops.featured,
-      plan: shops.plan,
-      planExpiresAt: shops.planExpiresAt,
-      status: shops.status,
-      createdAt: shops.createdAt,
-      updatedAt: shops.updatedAt,
-    })
-    .from(shops)
-    .where(and(...conditions))
-    .orderBy(desc(activeProPlusPriority()), desc(shops.featured), desc(shops.createdAt))
-    .limit(limit + 1)
-    .offset(offset)
-    .all();
+  const [records, countRow] = await Promise.all([
+    db
+      .select({
+        id: shops.id,
+        slug: shops.slug,
+        name: shops.name,
+        headline: shops.headline,
+        area: shops.area,
+        description: shops.description,
+        category: shops.category,
+        themeColor: shops.themeColor,
+        acceptsCash: shops.acceptsCash,
+        deliveryFee: shops.deliveryFee,
+        deliveryZones: shops.deliveryZones,
+        deliveryNote: shops.deliveryNote,
+        logoUrl: shops.logoUrl,
+        coverUrl: shops.coverUrl,
+        rating: shops.rating,
+        featured: shops.featured,
+        plan: shops.plan,
+        planExpiresAt: shops.planExpiresAt,
+        status: shops.status,
+        createdAt: shops.createdAt,
+        updatedAt: shops.updatedAt,
+      })
+      .from(shops)
+      .where(and(...conditions))
+      .orderBy(desc(activeProPlusPriority()), desc(shops.featured), desc(shops.createdAt))
+      .limit(limit)
+      .offset(offset)
+      .all(),
+    db
+      .select({ total: sql<number>`count(*)` })
+      .from(shops)
+      .where(and(...conditions))
+      .get(),
+  ]);
 
-  const hasNextPage = records.length > limit;
-  const items: Shop[] = records.slice(0, limit).map((s) => ({
+  const totalCount = Number(countRow?.total ?? records.length);
+  const totalPages = Math.max(1, Math.ceil(totalCount / limit));
+  const hasNextPage = page < totalPages;
+  const items: Shop[] = records.map((s) => ({
     id: s.id,
     slug: s.slug,
     name: s.name,
@@ -387,7 +396,7 @@ export async function exploreShops(
     updatedAt: s.updatedAt,
   }));
 
-  return { items, hasNextPage };
+  return { items, hasNextPage, totalCount, totalPages };
 }
 
 export async function createShop(

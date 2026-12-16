@@ -253,7 +253,7 @@ export default function ImageUploader({
       )}
 
       <label
-        className={`relative block ${isWide ? "w-full aspect-[3/1]" : "w-full max-w-xs aspect-square"} rounded-[22px] overflow-hidden cursor-pointer transition-all duration-200 group border-[2.5px] border-ink md:rounded-2xl md:border ${
+        className={`relative block ${isWide ? "w-full aspect-[5/2]" : "w-full max-w-xs aspect-square"} rounded-[22px] overflow-hidden cursor-pointer transition-all duration-200 group border-[2.5px] border-ink md:rounded-2xl md:border ${
           previewUrl
             ? "bg-white shadow-[3px_3px_0_#0F1E3D] md:border-[#E2E8F0] md:shadow-sm"
             : tone === "dark"

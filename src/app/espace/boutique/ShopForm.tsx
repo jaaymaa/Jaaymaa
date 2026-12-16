@@ -170,7 +170,7 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools, sho
   }
 
   return (
-    <div className="mx-auto min-h-screen max-w-xl bg-[#0F1E3D] p-5 pb-24 md:min-h-0 md:max-w-6xl md:bg-transparent md:px-8 md:pt-7 md:pb-32 xl:max-w-[1400px]">
+    <div className="mx-auto min-h-screen max-w-xl bg-[#0F1E3D] p-5 pb-24 md:min-h-0 md:max-w-6xl md:bg-transparent md:px-8 md:pt-7 md:pb-10 xl:max-w-[1400px]">
       {shop?.deletedAt && (
         <ShopDeletionCard shopName={shop.name} deletedAt={shop.deletedAt} />
       )}
@@ -399,167 +399,168 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools, sho
             />
           </div>
 
-        {/* Thème de la boutique (toujours visible sur mobile et desktop) */}
-        <div className={`rounded-2xl border border-white/10 bg-[#16264D]/45 p-4 md:border-[#E2E8F0] md:bg-[#F8FAFC] ${activeTab === "appearance" ? "" : "md:hidden"}`}>
-          <input type="hidden" name="themeColor" value={selectedTheme} />
-          <div className="mb-3 flex items-end justify-between gap-3">
-            <div>
-              <label className="block text-xs font-bold text-[#C3CCE6] md:text-[#334155]">Couleur de ta boutique</label>
-              <p className="mt-1 text-[11px] text-[#8D98AF] md:text-[#64748B]">Personnalise la bannière et les accents de ta vitrine.</p>
-            </div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white md:text-[#0F1E3D]">
-              <span
-                aria-hidden="true"
-                className="h-3 w-3 shrink-0 rounded-full border border-white/40 md:border-[#0F1E3D]/20"
-                style={{ backgroundColor: selectedTheme }}
-              />
-              <span>
-                {selectedThemePreset?.name ?? "Personnalisée"}
-                <span className="mt-0.5 block text-right text-[10px] font-medium opacity-70">{selectedTheme.toUpperCase()}</span>
-              </span>
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-3" role="group" aria-label="Choisir la couleur de la boutique">
-            {SHOP_THEMES.map((theme) => {
-              const isSelected = selectedTheme === theme.value;
-              return (
-                <button
-                  key={theme.value}
-                  type="button"
-                  onClick={() => {
-                    setSelectedTheme(theme.value);
-                    setIsDirty(true);
-                  }}
-                  aria-label={`Choisir le thème ${theme.name}`}
-                  aria-pressed={isSelected}
-                  title={theme.name}
-                  className={`flex h-11 w-11 items-center justify-center rounded-full border-[2.5px] transition-transform active:scale-90 ${isSelected ? "border-white ring-2 ring-[#FFC83D] ring-offset-2 ring-offset-[#0F1E3D] md:border-[#0F1E3D] md:ring-offset-white" : "border-white/25 hover:border-white/70 md:border-[#CBD5E1] md:hover:border-[#0F1E3D]/50"}`}
-                  style={{ backgroundColor: theme.value, color: getShopThemeForeground(theme.value) }}
-                >
-                  {isSelected && <Check className="h-5 w-5" strokeWidth={3} />}
-                </button>
-              );
-            })}
-            <label
-              className={`relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 px-3 text-xs font-bold transition-colors focus-within:ring-2 focus-within:ring-[#FFC83D] focus-within:ring-offset-2 focus-within:ring-offset-[#0F1E3D] md:focus-within:ring-offset-white ${!isCustomTheme ? "border-white/25 text-[#C3CCE6] hover:border-white/70 md:border-[#CBD5E1] md:text-[#475569] md:hover:border-[#0F1E3D]/50" : "border-white text-white ring-2 ring-[#FFC83D] md:border-[#0F1E3D] md:text-[#0F1E3D]"}`}
-              title="Choisir une couleur personnalisée"
-            >
-              <input
-                type="color"
-                value={selectedTheme}
-                onChange={(event) => {
-                  setSelectedTheme(event.target.value.toUpperCase());
-                  setIsDirty(true);
-                }}
-                aria-label="Choisir une couleur personnalisée"
-                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-              />
-              <span
-                aria-hidden="true"
-                className="pointer-events-none flex h-6 w-6 items-center justify-center rounded-full border border-white/50 md:border-[#0F1E3D]/30"
-                style={{ background: !isCustomTheme ? "conic-gradient(#f43f5e, #f59e0b, #22c55e, #3b82f6, #a855f7, #f43f5e)" : selectedTheme }}
-              >
-                {isCustomTheme && <Check className="h-4 w-4" color={getShopThemeForeground(selectedTheme)} strokeWidth={3} />}
-              </span>
-              <span className="pointer-events-none">Personnalisée</span>
-            </label>
-          </div>
-          <div className="mt-4 overflow-hidden rounded-2xl border border-[#0F1E3D]/12 bg-[#FFFBF2] shadow-sm">
-            <div
-              className="relative h-14 overflow-hidden"
-              style={{
-                background: `linear-gradient(135deg, rgba(15,30,61,0.88) 0%, ${hexToRgba(selectedTheme, 0.85)} 65%, ${hexToRgba(selectedTheme, 0.72)} 100%)`,
-              }}
-            >
-              <span className="absolute -left-3 -top-4 h-14 w-14 rounded-full bg-white/15" />
-              <span className="absolute right-3 top-1 h-12 w-12 rounded-full bg-white/15" />
-            </div>
-            <div className="px-3.5 pb-3">
-              <div className="relative z-10 -mt-5 mb-1.5 flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#FFFBF2] bg-[#0F1E3D] font-bricolage text-xs font-black text-[#FFC83D] shadow-sm">
-                {(name.trim().slice(0, 2) || "MB").toUpperCase()}
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="truncate font-bricolage text-sm font-black text-[#0F1E3D]">
-                  {name || "Ma boutique"}
-                </span>
-                {selectedCategory && (
-                  <span
-                    className="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-[#0F1E3D]"
-                    style={{ backgroundColor: hexToRgba(selectedTheme, 0.16) }}
-                  >
-                    {selectedCategory}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
         </div>
 
-        </div>
-
-        <details id="storefront-settings" open={isDesktop || undefined} className={`group rounded-2xl border border-white/10 bg-[#16264D]/45 md:border-[#E2E8F0] md:bg-[#F8FAFC] ${activeTab === "appearance" ? "" : "md:hidden"}`}>
+        <details id="storefront-settings" open={isDesktop || undefined} className={`group rounded-2xl border border-white/10 bg-[#16264D]/45 md:border-0 md:bg-transparent ${activeTab === "appearance" ? "" : "md:hidden"}`}>
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 text-sm font-bold text-white md:hidden">
             <span>Personnaliser la vitrine</span>
             <span className="flex items-center gap-2 text-[11px] font-semibold text-[#C3CCE6] md:text-[#64748B]">
               Facultatif <ChevronDown size={16} className="transition-transform group-open:rotate-180" />
             </span>
           </summary>
-          <div className="space-y-4 border-t border-white/10 p-4 md:border-[#E2E8F0] md:bg-white md:rounded-b-2xl">
+          <div className="space-y-4 border-t border-white/10 p-4 md:grid md:grid-cols-[minmax(0,1.25fr)_minmax(0,0.95fr)] md:items-start md:gap-6 md:space-y-0 md:border-0 md:bg-transparent md:p-0">
+            <div className="space-y-4">
+              {/*  ACCROCHE / SLOGAN  */}
+              <div>
+                <label className="block text-xs font-bold mb-1.5 text-[#C3CCE6] md:text-[#334155]">
+                  Slogan / Accroche courte
+                </label>
+                <input
+                  name="tagline"
+                  type="text"
+                  defaultValue={shop?.headline || shop?.tagline || ""}
+                  placeholder="Ex: Créations sur mesure & prêt-à-porter sénégalais"
+                  className="w-full px-4 py-3.5 rounded-2xl text-sm font-bold outline-none border-[2.5px] border-ink bg-[#FFFBF2] text-[#0F1E3D] focus:border-sun placeholder:text-[#8D98AF] placeholder:font-normal md:rounded-xl md:border md:border-[#CBD5E1] md:bg-white md:focus:border-[#0F1E3D]"
+                />
+              </div>
 
-          {/*  ACCROCHE / SLOGAN  */}
-          <div>
-            <label className="block text-xs font-bold mb-1.5 text-[#C3CCE6] md:text-[#334155]">
-              Slogan / Accroche courte
-            </label>
-            <input
-              name="tagline"
-              type="text"
-              defaultValue={shop?.headline || shop?.tagline || ""}
-              placeholder="Ex: Créations sur mesure & prêt-à-porter sénégalais"
-              className="w-full px-4 py-3.5 rounded-2xl text-sm font-bold outline-none border-[2.5px] border-ink bg-[#FFFBF2] text-[#0F1E3D] focus:border-sun placeholder:text-[#8D98AF] placeholder:font-normal md:rounded-xl md:border md:border-[#CBD5E1] md:bg-white md:focus:border-[#0F1E3D]"
-            />
-          </div>
+              {/*  QUARTIER / VILLE  */}
+              <div>
+                <label className="block text-xs font-bold mb-1.5 text-[#C3CCE6] md:text-[#334155]">
+                  Quartier / Ville
+                </label>
+                <input
+                  name="quartier"
+                  type="text"
+                  defaultValue={shop?.area || shop?.quartier || ""}
+                  placeholder="Ex: Mermoz, Dakar"
+                  className="w-full px-4 py-3.5 rounded-2xl text-sm font-bold outline-none border-[2.5px] border-ink bg-[#FFFBF2] text-[#0F1E3D] focus:border-sun placeholder:text-[#8D98AF] placeholder:font-normal md:rounded-xl md:border md:border-[#CBD5E1] md:bg-white md:focus:border-[#0F1E3D]"
+                />
+              </div>
 
-          {/*  QUARTIER / VILLE  */}
-          <div>
-            <label className="block text-xs font-bold mb-1.5 text-[#C3CCE6] md:text-[#334155]">
-              Quartier / Ville
-            </label>
-            <input
-              name="quartier"
-              type="text"
-              defaultValue={shop?.area || shop?.quartier || ""}
-              placeholder="Ex: Mermoz, Dakar"
-              className="w-full px-4 py-3.5 rounded-2xl text-sm font-bold outline-none border-[2.5px] border-ink bg-[#FFFBF2] text-[#0F1E3D] focus:border-sun placeholder:text-[#8D98AF] placeholder:font-normal md:rounded-xl md:border md:border-[#CBD5E1] md:bg-white md:focus:border-[#0F1E3D]"
-            />
-          </div>
+              {/*  DESCRIPTION  */}
+              <div>
+                <label className="block text-xs font-bold mb-1.5 text-[#C3CCE6] md:text-[#334155]">
+                  Description détaillée
+                </label>
+                <textarea
+                  name="description"
+                  rows={3}
+                  defaultValue={shop?.description || ""}
+                  placeholder="Présente ton univers, ton savoir-faire et tes produits..."
+                  className="w-full px-4 py-3.5 rounded-2xl text-sm font-bold outline-none border-[2.5px] border-ink bg-[#FFFBF2] text-[#0F1E3D] focus:border-sun resize-none placeholder:text-[#8D98AF] placeholder:font-normal md:rounded-xl md:border md:border-[#CBD5E1] md:bg-white md:focus:border-[#0F1E3D]"
+                />
+              </div>
 
-          {/*  DESCRIPTION  */}
-          <div>
-            <label className="block text-xs font-bold mb-1.5 text-[#C3CCE6] md:text-[#334155]">
-              Description détaillée
-            </label>
-            <textarea
-              name="description"
-              rows={3}
-              defaultValue={shop?.description || ""}
-              placeholder="Présente ton univers, ton savoir-faire et tes produits..."
-              className="w-full px-4 py-3.5 rounded-2xl text-sm font-bold outline-none border-[2.5px] border-ink bg-[#FFFBF2] text-[#0F1E3D] focus:border-sun resize-none placeholder:text-[#8D98AF] placeholder:font-normal md:rounded-xl md:border md:border-[#CBD5E1] md:bg-white md:focus:border-[#0F1E3D]"
-            />
-          </div>
+              <ImageUploader
+                key={`cover-${imageUploadResetKey}`}
+                currentKey={shop?.coverKey ?? null}
+                shopId={shop?.id}
+                inputName="coverKey"
+                folder="covers"
+                label="Photo de couverture"
+                aspectRatio="wide"
+                tone="dark"
+                onUploadingChange={setIsUploadingCover}
+                onValueChange={() => setIsDirty(true)}
+              />
+            </div>
 
-        <ImageUploader
-          key={`cover-${imageUploadResetKey}`}
-          currentKey={shop?.coverKey ?? null}
-          shopId={shop?.id}
-          inputName="coverKey"
-          folder="covers"
-          label="Photo de couverture"
-          aspectRatio="wide"
-          tone="dark"
-          onUploadingChange={setIsUploadingCover}
-          onValueChange={() => setIsDirty(true)}
-        />
+            {/* Thème de la boutique */}
+            <div className="rounded-2xl border border-white/10 bg-[#0F1E3D]/50 p-4 md:border-[#E2E8F0] md:bg-[#F8FAFC] md:p-5">
+              <input type="hidden" name="themeColor" value={selectedTheme} />
+              <div className="mb-3 flex items-end justify-between gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#C3CCE6] md:text-[#334155]">Couleur de ta boutique</label>
+                  <p className="mt-1 text-[11px] text-[#8D98AF] md:text-[#64748B]">Personnalise la bannière et les accents de ta vitrine.</p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white md:text-[#0F1E3D]">
+                  <span
+                    aria-hidden="true"
+                    className="h-3 w-3 shrink-0 rounded-full border border-white/40 md:border-[#0F1E3D]/20"
+                    style={{ backgroundColor: selectedTheme }}
+                  />
+                  <span>
+                    {selectedThemePreset?.name ?? "Personnalisée"}
+                    <span className="mt-0.5 block text-right text-[10px] font-medium opacity-70">{selectedTheme.toUpperCase()}</span>
+                  </span>
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-3" role="group" aria-label="Choisir la couleur de la boutique">
+                {SHOP_THEMES.map((theme) => {
+                  const isSelected = selectedTheme === theme.value;
+                  return (
+                    <button
+                      key={theme.value}
+                      type="button"
+                      onClick={() => {
+                        setSelectedTheme(theme.value);
+                        setIsDirty(true);
+                      }}
+                      aria-label={`Choisir le thème ${theme.name}`}
+                      aria-pressed={isSelected}
+                      title={theme.name}
+                      className={`flex h-11 w-11 items-center justify-center rounded-full border-[2.5px] transition-transform active:scale-90 ${isSelected ? "border-white ring-2 ring-[#FFC83D] ring-offset-2 ring-offset-[#0F1E3D] md:border-[#0F1E3D] md:ring-offset-white" : "border-white/25 hover:border-white/70 md:border-[#CBD5E1] md:hover:border-[#0F1E3D]/50"}`}
+                      style={{ backgroundColor: theme.value, color: getShopThemeForeground(theme.value) }}
+                    >
+                      {isSelected && <Check className="h-5 w-5" strokeWidth={3} />}
+                    </button>
+                  );
+                })}
+                <label
+                  className={`relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 px-3 text-xs font-bold transition-colors focus-within:ring-2 focus-within:ring-[#FFC83D] focus-within:ring-offset-2 focus-within:ring-offset-[#0F1E3D] md:focus-within:ring-offset-white ${!isCustomTheme ? "border-white/25 text-[#C3CCE6] hover:border-white/70 md:border-[#CBD5E1] md:text-[#475569] md:hover:border-[#0F1E3D]/50" : "border-white text-white ring-2 ring-[#FFC83D] md:border-[#0F1E3D] md:text-[#0F1E3D]"}`}
+                  title="Choisir une couleur personnalisée"
+                >
+                  <input
+                    type="color"
+                    value={selectedTheme}
+                    onChange={(event) => {
+                      setSelectedTheme(event.target.value.toUpperCase());
+                      setIsDirty(true);
+                    }}
+                    aria-label="Choisir une couleur personnalisée"
+                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none flex h-6 w-6 items-center justify-center rounded-full border border-white/50 md:border-[#0F1E3D]/30"
+                    style={{ background: !isCustomTheme ? "conic-gradient(#f43f5e, #f59e0b, #22c55e, #3b82f6, #a855f7, #f43f5e)" : selectedTheme }}
+                  >
+                    {isCustomTheme && <Check className="h-4 w-4" color={getShopThemeForeground(selectedTheme)} strokeWidth={3} />}
+                  </span>
+                  <span className="pointer-events-none">Personnalisée</span>
+                </label>
+              </div>
+              <div className="mt-4 overflow-hidden rounded-2xl border border-[#0F1E3D]/12 bg-[#FFFBF2] shadow-sm">
+                <div
+                  className="relative h-14 overflow-hidden"
+                  style={{
+                    background: `linear-gradient(135deg, rgba(15,30,61,0.88) 0%, ${hexToRgba(selectedTheme, 0.85)} 65%, ${hexToRgba(selectedTheme, 0.72)} 100%)`,
+                  }}
+                >
+                  <span className="absolute -left-3 -top-4 h-14 w-14 rounded-full bg-white/15" />
+                  <span className="absolute right-3 top-1 h-12 w-12 rounded-full bg-white/15" />
+                </div>
+                <div className="px-3.5 pb-3">
+                  <div className="relative z-10 -mt-5 mb-1.5 flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#FFFBF2] bg-[#0F1E3D] font-bricolage text-xs font-black text-[#FFC83D] shadow-sm">
+                    {(name.trim().slice(0, 2) || "MB").toUpperCase()}
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate font-bricolage text-sm font-black text-[#0F1E3D]">
+                      {name || "Ma boutique"}
+                    </span>
+                    {selectedCategory && (
+                      <span
+                        className="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-[#0F1E3D]"
+                        style={{ backgroundColor: hexToRgba(selectedTheme, 0.16) }}
+                      >
+                        {selectedCategory}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </details>
       </div>
@@ -956,8 +957,11 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools, sho
           </button>
         </div>
       </form>
-      <div className="hidden md:fixed md:inset-x-0 md:bottom-3 md:z-[60] md:flex md:items-center md:border-t md:border-[#E2E8F0] md:bg-white/95 md:px-8 md:py-2 md:shadow-[0_-8px_24px_rgba(15,30,61,0.08)] md:backdrop-blur lg:left-64">
-        <div className="mx-auto flex w-full max-w-[1400px] items-center gap-5">
+      {shop && !shop.deletedAt && (
+        <ShopDeletionCard shopName={shop.name} deletedAt={null} />
+      )}
+      <div className="mt-6 hidden md:block">
+        <div className="flex w-full items-center gap-5 rounded-2xl border border-[#E2E8F0] bg-white px-6 py-3.5 shadow-sm">
           <div className="flex items-center gap-2.5 text-sm font-bold text-ink">
             <span className={`h-2.5 w-2.5 rounded-full ${isDirty ? "bg-[#C8265A]" : "bg-[#0E7C66]"}`} />
             {isDirty ? "Modifications non enregistrées" : "Modifications enregistrées"}
@@ -988,9 +992,6 @@ export default function ShopForm({ shop, publicOrigin, canUseMarketingTools, sho
           </div>
         </div>
       </div>
-      {shop && !shop.deletedAt && (
-        <ShopDeletionCard shopName={shop.name} deletedAt={null} />
-      )}
     </div>
   );
 }

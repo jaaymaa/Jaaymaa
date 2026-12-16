@@ -1,6 +1,7 @@
 import { getCurrentSellerContext } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import Pagination from "@/components/Pagination";
 import { listOrdersByShop } from "@/services/order.service";
 import type { Order } from "@/types/schema";
 import OrderNotifications from "./OrderNotifications";
@@ -64,7 +65,7 @@ export default async function CommandesPage({
 
   const offset = (currentPage - 1) * ORDERS_PER_PAGE;
   const pageOrders = ordersList.slice(offset, offset + ORDERS_PER_PAGE);
-  const hasNextPage = ordersList.length > offset + ORDERS_PER_PAGE;
+  const totalPages = Math.max(1, Math.ceil(ordersList.length / ORDERS_PER_PAGE));
 
   const serializedOrders: OrderListItem[] = pageOrders.map((order) => {
     const firstItem = order.items?.[0];
@@ -149,29 +150,14 @@ export default async function CommandesPage({
       ) : (
         <OrdersListClient orders={serializedOrders} counts={orderCounts} />
       )}
-      {(currentPage > 1 || hasNextPage) && (
-        <nav aria-label="Pages de commandes" className="flex items-center justify-center gap-3 mt-8">
-          {currentPage > 1 && (
-            <Link
-              href={`/espace/commandes?page=${currentPage - 1}`}
-              prefetch={true}
-              className="px-4 py-2 rounded-full border-[2px] border-ink text-sm font-bold bg-[#FFC83D] text-[#0F1E3D] md:rounded-xl md:border md:border-[#CBD5E1] md:bg-white"
-            >
-              Précédent
-            </Link>
-          )}
-          <span className="text-sm font-semibold text-white md:text-[#475569]">Page {currentPage}</span>
-          {hasNextPage && (
-            <Link
-              href={`/espace/commandes?page=${currentPage + 1}`}
-              prefetch={true}
-              className="px-4 py-2 rounded-full border-[2px] border-ink text-sm font-bold bg-[#FFC83D] text-[#0F1E3D] md:rounded-xl md:border-0"
-            >
-              Suivant
-            </Link>
-          )}
-        </nav>
-      )}
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        ariaLabel="Pages de commandes"
+        hrefForPage={(targetPage) => `/espace/commandes?page=${targetPage}`}
+        prefetchLinks
+        className="mt-8"
+      />
     </div>
   );
 }

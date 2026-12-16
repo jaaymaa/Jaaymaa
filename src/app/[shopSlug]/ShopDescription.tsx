@@ -2,12 +2,18 @@
 
 import { useState } from "react";
 
-export default function ShopDescription({ text }: { text: string }) {
+export default function ShopDescription({
+  text,
+  className = "",
+}: {
+  text: string;
+  className?: string;
+}) {
   const [expanded, setExpanded] = useState(false);
   const needsToggle = text.length > 105 || text.includes("\n");
 
   return (
-    <div className="mt-2.5 max-w-2xl text-[13px] leading-relaxed text-[#5B6785] sm:text-sm">
+    <div className={`mt-2.5 max-w-2xl text-[13px] leading-relaxed text-[#5B6785] sm:text-sm ${className}`.trim()}>
       <p className={expanded ? "whitespace-pre-line" : "line-clamp-2"}>
         {text}
       </p>

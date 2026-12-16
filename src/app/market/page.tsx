@@ -34,10 +34,10 @@ export default async function MarketPage({
     getCurrentSellerId(),
     initialView === "products"
       ? exploreProducts({ q: query, category: selectedCategory, page: currentPage, limit: EXPLORE_PRODUCTS_PER_PAGE })
-      : Promise.resolve({ items: [], hasNextPage: false }),
+      : Promise.resolve({ items: [], hasNextPage: false, totalCount: 0, totalPages: 1 }),
     initialView === "shops"
       ? exploreShops({ q: query, category: selectedCategory, page: currentPage, limit: EXPLORE_SHOPS_PER_PAGE })
-      : Promise.resolve({ items: [], hasNextPage: false }),
+      : Promise.resolve({ items: [], hasNextPage: false, totalCount: 0, totalPages: 1 }),
   ]);
 
   return (
@@ -47,6 +47,7 @@ export default async function MarketPage({
       initialQuery={query}
       initialPage={currentPage}
       initialHasNextPage={initialView === "products" ? productResults.hasNextPage : shopResults.hasNextPage}
+      initialTotalPages={initialView === "products" ? productResults.totalPages : shopResults.totalPages}
       initialShops={shopResults.items}
       initialView={initialView}
       isSellerLoggedIn={Boolean(sellerId)}
