@@ -1,0 +1,1 @@
+ALTER TABLE `shops` DROP COLUMN `free_plan_product_ids`;

@@ -8,6 +8,7 @@ import { normalizeShopRecord } from "./shop.service";
 import { parseDeliveryZones } from "@/lib/delivery-zones";
 import { formatProductSelections, getProductVariantPrice, parseProductOptionsJson, validateProductSelections } from "@/lib/product-variants";
 import { fetchProductImagesInChunks, fetchProductsByIdsInChunks } from "@/lib/db-helpers";
+import { enforceShopProductLimit } from "@/services/product-limit.service";
 
 function generatePublicToken(): string {
   return Buffer.from(randomBytes(16))
@@ -50,6 +51,7 @@ export async function createOrder(
   if (!shop || shop.status !== "ACTIVE") {
     throw new Error("Cette boutique n'est pas disponible pour passer commande.");
   }
+  await enforceShopProductLimit(db, shop, { skipCacheInvalidation: Boolean(customDb) });
 
   // 2. Validation du client
   const customerName = data.customerName.trim();
@@ -88,7 +90,11 @@ export async function createOrder(
 
   for (const item of data.items) {
     const product = productMap.get(item.productId);
-    if (!product || product.status !== "ACTIVE") {
+    if (
+      !product ||
+      product.status !== "ACTIVE" ||
+      product.moderationStatus !== "NONE"
+    ) {
       throw new Error(`Le produit sélectionné n'est plus disponible.`);
     }
 

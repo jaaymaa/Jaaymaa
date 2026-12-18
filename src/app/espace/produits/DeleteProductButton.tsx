@@ -345,14 +345,27 @@ export function ProductsMobile({
     <section className="relative -mt-2 min-h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] bg-[#0F1E3D] px-4 pb-0 pt-5 text-white md:hidden">
       <div className="mx-auto w-full max-w-[430px]">
         <header className="mb-3">
-          <h1 className="font-bricolage text-[25px] font-black leading-tight tracking-[-0.02em]">
-            Mes produits
-          </h1>
-          <p className="mt-0.5 text-[11px] font-medium text-[#C3CCE6]">
-            {counts.active} produits sur {limit} · plan {planLabel}
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <h1 className="font-bricolage text-[24px] font-black leading-tight tracking-[-0.02em]">
+                Mes produits
+              </h1>
+              <p className="mt-0.5 text-[11px] font-medium text-[#C3CCE6]">
+                {counts.active} produits sur {limit} · plan {planLabel}
+              </p>
+            </div>
+            <Link
+              href="/espace/produits/nouveau"
+              prefetch={true}
+              aria-label="Ajouter un produit"
+              className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#FFC83D] px-3 text-[11px] font-black text-[#0F1E3D] shadow-sm transition-colors hover:bg-[#FFD25D] active:scale-95"
+            >
+              <Plus size={14} strokeWidth={2.8} />
+              Ajouter un produit
+            </Link>
+          </div>
           <div
-            className="mt-1.5 h-[5px] overflow-hidden rounded-full bg-[#2A3B66]"
+            className="mt-2 h-[5px] overflow-hidden rounded-full bg-[#2A3B66]"
             role="progressbar"
             aria-label="Produits actifs utilisés"
             aria-valuemin={0}
@@ -464,16 +477,6 @@ export function ProductsMobile({
           </details>
         )}
       </div>
-
-      <Link
-        href="/espace/produits/nouveau"
-        prefetch={true}
-        aria-label="Ajouter un produit"
-        className="fixed right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full border-2 border-[#0F1E3D] bg-[#FFC83D] text-[#0F1E3D] shadow-[0_5px_14px_rgba(15,30,61,0.20)] transition-transform active:scale-95 md:hidden"
-        style={{ bottom: "calc(4rem + 0.75rem + max(0.5rem, calc(env(safe-area-inset-bottom) - 1rem)))" }}
-      >
-        <Plus size={27} strokeWidth={3} />
-      </Link>
     </section>
   );
 }

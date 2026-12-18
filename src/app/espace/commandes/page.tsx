@@ -100,9 +100,9 @@ export default async function CommandesPage({
   });
 
   return (
-    <div className="mx-auto max-w-xl p-5 md:max-w-6xl md:px-8 md:py-7 xl:max-w-[1400px]">
+    <div className="mx-auto max-w-xl p-5 md:max-w-[1400px] md:px-8 md:py-7">
       {/*  HEADER  */}
-      <div className="mb-3 md:mb-6">
+      <div className="mb-3 md:mb-7">
         <div className="md:hidden">
           <h1 className="font-bricolage text-[25px] font-black leading-tight tracking-[-0.02em] text-white">
             Mes commandes
@@ -112,14 +112,19 @@ export default async function CommandesPage({
           </p>
         </div>
         <div className="hidden md:block">
-        <p className="text-sm font-medium mb-1 text-[#64748B]">
-          {todayCount > 0
-            ? `Aujourd'hui, ${todayCount} ${todayCount === 1 ? "commande" : "commandes"}`
-            : "Aucune commande aujourd'hui"}
-        </p>
-        <h1 className="font-bricolage font-black leading-none text-[#0F1E3D]" style={{ fontSize: "clamp(2rem, 8vw, 2.5rem)", letterSpacing: "-0.02em" }}>
-          Commandes
-        </h1>
+          <p className="mb-1 text-sm font-medium text-[#7A849C]">
+            {todayCount > 0
+              ? `Aujourd’hui, ${todayCount} ${todayCount === 1 ? "commande" : "commandes"}`
+              : "Ma boutique"}
+          </p>
+          <h1 className="font-bricolage text-4xl font-black leading-none tracking-[-0.025em] text-ink">
+            Commandes
+          </h1>
+          <p className="mt-2 text-sm font-semibold text-[#7A849C]">
+            {ordersList.length} {ordersList.length > 1 ? "commandes" : "commande"} · {orderCounts.new}{" "}
+            {orderCounts.new > 1 ? "nouvelles" : "nouvelle"} · {orderCounts.paid}{" "}
+            {orderCounts.paid > 1 ? "payées" : "payée"}
+          </p>
         </div>
       </div>
 

@@ -38,8 +38,8 @@ export default function ShopProductCard({
   const startingPrice = getProductStartingPrice(product.price, options);
   const hasVariablePrice = options.some((option) => option.priceByValue !== undefined);
   const imageContent = (
-    <>
-      <div className="h-[190px] md:h-[270px]">
+    <div className="md:p-3 md:pb-0">
+      <div className="relative h-[190px] overflow-hidden md:h-[235px] md:rounded-[14px] md:border md:border-[#0F1E3D]/[0.06]">
         <ProductImageFrame
           imageUrl={imageUrl === undefined ? product.imageUrl : imageUrl}
           alt={product.name}
@@ -53,12 +53,12 @@ export default function ShopProductCard({
           desktopContain
           thinFrame
         />
+        <span
+          aria-hidden="true"
+          className="absolute right-2.5 top-2.5 z-20 h-2.5 w-2.5 rounded-full border border-[#0F1E3D]/40 bg-[#C8265A]"
+        />
       </div>
-      <span
-        aria-hidden="true"
-        className="absolute right-2.5 top-2.5 z-20 h-2.5 w-2.5 rounded-full border border-[#0F1E3D]/40 bg-[#C8265A]"
-      />
-    </>
+    </div>
   );
   const details = (
     <>
@@ -83,7 +83,7 @@ export default function ShopProductCard({
       onPointerEnter={onPrefetch}
       onFocus={onPrefetch}
       onTouchStart={onPrefetch}
-      className={`group flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-[#0F1E3D]/15 bg-[#FFFBF2] text-left shadow-[0_2px_8px_rgba(15,30,61,0.05)] transition-all hover:-translate-y-0.5 hover:border-[#0F1E3D]/35 hover:shadow-[0_6px_18px_rgba(15,30,61,0.08)] ${className}`}
+      className={`group flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-[#0F1E3D]/15 bg-[#FFFBF2] text-left shadow-[0_2px_8px_rgba(15,30,61,0.05)] transition-all hover:-translate-y-0.5 hover:border-[#0F1E3D]/35 hover:shadow-[0_6px_18px_rgba(15,30,61,0.08)] md:rounded-[20px] md:border-[#0F1E3D]/10 md:bg-white ${className}`}
     >
       {href ? (
         <Link href={href} prefetch={prefetch} className="relative isolate block cursor-pointer active:scale-[0.99]">

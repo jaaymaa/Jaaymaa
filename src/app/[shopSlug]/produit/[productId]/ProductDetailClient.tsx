@@ -939,7 +939,7 @@ export default function ProductDetailClient({
             className="mt-14 border-t border-[#0F1E3D]/12 pt-10"
             aria-label="Autres produits de la boutique"
           >
-            <div className="mb-6 flex items-center justify-between gap-4">
+            <div className="mb-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
               <div>
                 <p className="text-[11px] font-black uppercase tracking-[0.14em] text-[#0E7C66]">
                   Continuer la visite
@@ -950,7 +950,7 @@ export default function ProductDetailClient({
               </div>
               <Link
                 href={shopHomeHref}
-                className="rounded-full bg-[#0F1E3D] px-4 py-2 text-xs font-black text-[#FFC83D] transition-opacity hover:opacity-90 sm:text-sm"
+                className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-[#0F1E3D] px-4 py-2 text-xs font-black text-[#FFC83D] transition-opacity hover:opacity-90 sm:text-sm"
               >
                 Voir tout le catalogue →
               </Link>

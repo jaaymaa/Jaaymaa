@@ -14,9 +14,8 @@ import { getImageUrl } from "@/lib/images";
 import { acquireBodyScrollLock } from "@/lib/body-scroll-lock";
 import { getShopThemeForeground } from "@/lib/shop-theme";
 import { DEFAULT_PRODUCT_IMAGE_KEY, getInitialProductOptionSelections, getProductImageIndex, getProductVariantPrice, getSelectedProductImageKey, parseProductOptionsJson } from "@/lib/product-variants";
-import { Video, Play, ShoppingBag, MessageCircle, Search } from "lucide-react";
+import { Video, Play, MessageCircle, Search } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ShopBackButton from "./ShopBackButton";
 import ShopVerificationBadge from "@/components/ShopVerificationBadge";
@@ -563,7 +562,6 @@ export default function ProductList({
   whatsappHref = null,
   returnToSeller = false,
   themeColor,
-  lowestDeliveryFee,
 }: {
   products: ProductCard[];
   shopId: string;
@@ -576,10 +574,9 @@ export default function ProductList({
   whatsappHref?: string | null;
   returnToSeller?: boolean;
   themeColor: string;
-  lowestDeliveryFee: string;
 }) {
   const router = useRouter();
-  const { addItem, items, shopId: cartShopId, clearCart, removeItem, updateQuantity } = useCartStore();
+  const { addItem, items, shopId: cartShopId, clearCart } = useCartStore();
   const [modalProduct, setModalProduct] = useState<ProductCard | null>(null);
   const skipNextModalScrollRef = useRef(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -915,151 +912,21 @@ export default function ProductList({
           </div>
         ) : (
           <>
-            {/* ─── DESKTOP VIEW (Grille + Panier latéral) ─── */}
-            <div className="hidden md:grid md:grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_340px] gap-8 items-start">
-              {/* Colonne gauche : Produits desktop */}
-              <div className="min-w-0">
-                <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">
-                  {visibleProducts.map((product, i) => renderProductCard(product, i, "product-desktop", false))}
-                </div>
-
-                <Pagination
-                  currentPage={currentPage}
-                  totalPages={pageCount}
-                  ariaLabel="Pages de produits desktop"
-                  onPageChange={handleShopPageChange}
-                  accentColor={themeColor}
-                  accentForeground={themeForeground}
-                  className="mt-8"
-                />
+            {/* ─── DESKTOP VIEW (Grille pleine largeur) ─── */}
+            <div className="hidden md:block">
+              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+                {visibleProducts.map((product, i) => renderProductCard(product, i, "product-desktop", false))}
               </div>
 
-              {/* Colonne droite : Panier Desktop */}
-              <div className="w-full shrink-0 sticky top-8 lg:w-[340px]">
-                <div className="rounded-[26px] border-[2.5px] border-[#0F1E3D] bg-[#FFFBF2] p-6 shadow-[5px_5px_0_#0F1E3D]">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="font-bricolage text-[24px] font-black text-[#0F1E3D]">Ton panier</h3>
-                    <div className="flex items-center gap-2">
-                      {cartShopId === shopId && items.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={clearCart}
-                          className="rounded-full border border-[#0F1E3D]/15 bg-white px-2.5 py-1 text-[11px] font-bold text-[#C8265A] transition-colors hover:border-[#C8265A]"
-                        >
-                          Vider
-                        </button>
-                      )}
-                      <span className="rounded-full border border-[#0F1E3D]/20 bg-[#FFC83D]/40 px-3 py-1 text-xs font-bold text-[#0F1E3D]">
-                        {cartShopId === shopId ? `${items.reduce((sum, it) => sum + it.quantity, 0)} article${items.reduce((sum, it) => sum + it.quantity, 0) > 1 ? "s" : ""}` : "0 article"}
-                      </span>
-                    </div>
-                  </div>
-
-                  {cartShopId !== shopId || items.length === 0 ? (
-                    <div className="py-12 text-center text-[#5B6785]">
-                      <div className="w-12 h-12 rounded-full border-2 border-[#0F1E3D] bg-[#FFC83D]/30 flex items-center justify-center mx-auto mb-2 text-[#0F1E3D]">
-                        <ShoppingBag size={22} />
-                      </div>
-                      <p className="font-bricolage font-bold text-base text-[#0F1E3D]">Panier vide</p>
-                      <p className="text-xs mt-1">Ajoute un article avec le bouton +</p>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1 mb-4">
-                        {items.map((item, idx) => {
-                          const thumb = item.product.imageUrl ?? item.product.images?.[0]?.url;
-                          return (
-                            <div key={`${item.product.id}-${idx}`} className="flex items-center gap-3">
-                              <div className="relative h-12 w-12 shrink-0 rounded-xl border-[2px] border-[#0F1E3D] overflow-hidden bg-white">
-                                {thumb ? (
-                                  <Image src={getImageUrl(thumb)!} alt="" fill className="object-cover" unoptimized />
-                                ) : (
-                                  <div className="w-full h-full wax-losange" />
-                                )}
-                              </div>
-                              <div className="min-w-0 flex-1">
-                                <p className="line-clamp-2 text-sm font-bold leading-tight text-[#0F1E3D]">{item.product.name}</p>
-                                {item.selectedOptions && (
-                                  <p className="text-[11px] text-[#5B6785] mt-0.5 truncate">
-                                    {Object.values(item.selectedOptions).join(", ")}
-                                  </p>
-                                )}
-                                <div className="mt-1.5 flex items-center gap-1.5">
-                                  <button
-                                    type="button"
-                                    aria-label={`Diminuer ${item.product.name}`}
-                                    onClick={() => updateQuantity(item.product.id, item.quantity - 1, item.optionsString)}
-                                    className="flex h-6 w-6 items-center justify-center rounded-full border border-[#0F1E3D]/20 bg-white text-xs font-black text-[#0F1E3D] hover:border-[#0F1E3D]"
-                                  >
-                                    -
-                                  </button>
-                                  <span className="min-w-[1.25rem] text-center text-xs font-black text-[#0F1E3D]">
-                                    {item.quantity}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    aria-label={`Augmenter ${item.product.name}`}
-                                    onClick={() => updateQuantity(item.product.id, item.quantity + 1, item.optionsString)}
-                                    className="flex h-6 w-6 items-center justify-center rounded-full border border-[#0F1E3D]/20 bg-white text-xs font-black text-[#0F1E3D] hover:border-[#0F1E3D]"
-                                  >
-                                    +
-                                  </button>
-                                </div>
-                              </div>
-                              <div className="flex flex-col items-end gap-1 shrink-0">
-                                <p className="text-sm font-black text-[#0F1E3D]">
-                                  {formatFcfa(item.product.price * item.quantity)}
-                                </p>
-                                <button
-                                  type="button"
-                                  aria-label={`Supprimer ${item.product.name}`}
-                                  onClick={() => removeItem(item.product.id, item.optionsString)}
-                                  className="text-[11px] font-bold text-[#C8265A] hover:underline"
-                                >
-                                  Supprimer
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      <div className="border-t-2 border-dashed border-[#0F1E3D]/15 my-4" />
-
-                      <div className="flex items-center justify-between text-sm mb-2">
-                        <span className="font-medium text-[#5B6785]">Livraison</span>
-                        <span className="font-bold text-[#0F1E3D]">{lowestDeliveryFee}</span>
-                      </div>
-
-                      <div className="flex items-baseline justify-between mb-4">
-                        <span className="font-bold text-[#0F1E3D]">Total</span>
-                        <span className="font-bricolage text-[28px] font-black text-[#0F1E3D]">
-                          {formatFcfa(items.reduce((sum, it) => sum + it.product.price * it.quantity, 0))}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-2 mb-5">
-                        <span className="rounded-full border-[2px] border-[#0F1E3D] bg-[#FFC83D] px-3 py-0.5 text-[11px] font-bold text-[#0F1E3D]">
-                          Wave
-                        </span>
-                        <span className="rounded-full border-[2px] border-[#0F1E3D] bg-[#FFFBF2] px-3 py-0.5 text-[11px] font-bold text-[#0F1E3D]">
-                          Orange Money
-                        </span>
-                        <span className="rounded-full border-[2px] border-[#0F1E3D] bg-[#FFFBF2] px-3 py-0.5 text-[11px] font-bold text-[#0F1E3D]">
-                          Espèces
-                        </span>
-                      </div>
-
-                      <Link
-                        href={`${shopRouteBase}/checkout`}
-                        className="flex items-center justify-center w-full py-3.5 rounded-full border-[2.5px] border-[#0F1E3D] bg-[#FFC83D] text-[#0F1E3D] font-bricolage font-black text-base shadow-[3.5px_3.5px_0_#0F1E3D] hover:-translate-y-0.5 active:translate-y-0 transition-all text-center"
-                      >
-                        Commander {formatFcfa(items.reduce((sum, it) => sum + it.product.price * it.quantity, 0))}
-                      </Link>
-                    </>
-                  )}
-                </div>
-              </div>
+              <Pagination
+                currentPage={currentPage}
+                totalPages={pageCount}
+                ariaLabel="Pages de produits desktop"
+                onPageChange={handleShopPageChange}
+                accentColor={themeColor}
+                accentForeground={themeForeground}
+                className="mt-8"
+              />
             </div>
 
       {/* ─── MOBILE PRODUCT CARDS ─── */}

@@ -11,6 +11,7 @@ import {
 } from "@/services/shop.service";
 import { invalidateExplorerProductCache } from "@/lib/explorer-cache";
 import { deleteR2KeysSafely, filterUnreferencedMediaKeys } from "@/lib/r2-cleanup";
+import { enforceShopProductLimit } from "@/services/product-limit.service";
 import { getGoogleAnalyticsDashboard, getGoogleAnalyticsRealtime } from "@/services/google-analytics.service";
 import { isPushConfigured } from "@/services/notification.service";
 import { platformSettingsCache } from "@/lib/settings-cache";
@@ -732,7 +733,18 @@ async function updateShopPlanExpiry(
     })
     .where(eq(shops.id, shopId));
 
-  if (!customDb) await invalidateShopKvCache(currentShop.slug);
+  await enforceShopProductLimit(
+    db,
+    { id: shopId, slug: currentShop.slug, plan, planExpiresAt: expiresAt },
+    { skipCacheInvalidation: true }
+  );
+
+  if (!customDb) {
+    await Promise.all([
+      invalidateShopKvCache(currentShop.slug),
+      invalidateExplorerProductCache(),
+    ]);
+  }
 
   return { success: true };
 }

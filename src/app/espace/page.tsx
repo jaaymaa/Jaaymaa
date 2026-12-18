@@ -415,7 +415,7 @@ export default async function DashboardPage() {
           <div className="grid grid-cols-3 gap-2 sm:gap-3">{[{ label: "Commandes reçues", value: last30DaysOrders.length, tone: "bg-[#F1F5F9]" }, { label: "Livrées", value: deliveredLast30Days, tone: "bg-[#E8F5EF]" }, { label: "Annulées", value: cancelledLast30Days, tone: "bg-[#FFF2F4]" }].map((metric) => <div key={metric.label} className={`rounded-xl p-3 ${metric.tone}`}><p className="font-bricolage text-xl font-black leading-none sm:text-2xl">{metric.value}</p><p className="mt-1.5 text-[10px] font-bold leading-4 text-[#64748B] sm:text-xs">{metric.label}</p></div>)}</div>
         </section>
 
-        <section className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(360px,0.85fr)]" aria-label="Ventes et commandes à traiter">
+        <section className="grid items-stretch gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(360px,0.85fr)]" aria-label="Ventes et commandes à traiter">
           <SalesActivityChart orders={ordersData} appearance="desktop" />
           <article className={`${CARD_CLASS} p-5 lg:p-6`}>
             <div className="flex items-start justify-between gap-3"><div><p className="text-[11px] font-black uppercase tracking-[0.12em] text-[#C8265A]">Priorité</p><h2 className="mt-1 font-bricolage text-xl font-black">Commandes à traiter</h2></div><span className="flex h-9 min-w-9 items-center justify-center rounded-full bg-[#FEF3D6] px-2 text-sm font-black text-[#8A5A00]">{pendingOrders.length}</span></div>
@@ -426,7 +426,7 @@ export default async function DashboardPage() {
           </article>
         </section>
 
-        <section className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]" aria-label="Boutique et actions rapides">
+        <section className="grid items-stretch gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]" aria-label="Boutique et actions rapides">
           <article className={`${CARD_CLASS} grid min-w-0 gap-5 p-5 lg:grid-cols-[148px_minmax(0,1fr)] lg:items-center lg:p-6 xl:grid-cols-[200px_minmax(0,1fr)]`}>
             <ShopQrCode shopName={shop.name} shopUrl={fullUrl} themeColor={shop.themeColor} shopLogoUrl={getImageUrl(shop.logoKey ?? shop.logoUrl)} appearance="desktop" />
             <div className="min-w-0"><p className="text-[11px] font-black uppercase tracking-[0.12em] text-[#C8265A]">À partager</p><h2 className="mt-1 font-bricolage text-xl font-black">Le lien de ta boutique</h2><div className="mt-3 flex min-w-0 items-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5" title={shopUrl}><span className="block min-w-0 flex-1 truncate text-sm font-semibold text-[#475569]">{shopUrl}</span></div><div className="mt-3 flex flex-wrap items-center gap-2"><ShareShopButton shopName={shop.name} shopUrl={fullUrl} variant="desktop" /><a href={`${fullUrl}?from=seller`} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-xs font-bold text-[#0F1E3D] transition-colors hover:bg-[#F8FAFC]">Ouvrir <ExternalLink size={14} /></a></div></div>

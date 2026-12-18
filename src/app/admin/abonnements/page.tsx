@@ -103,7 +103,7 @@ export default async function AdminSubscriptionsPage({ searchParams }: { searchP
         <section id="paiements" className={`${adminPanelClass()} mt-6 overflow-hidden`}>
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 p-4 sm:p-5">
             <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.14em] text-[#9A6500]">Transactions U-NITech Pay</p>
+              <p className="text-[10px] font-black uppercase tracking-[0.14em] text-[#9A6500]">Transactions 221 Pay</p>
               <h2 className="mt-1 font-bricolage text-lg font-black">Paiements d’abonnements</h2>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -188,7 +188,7 @@ export default async function AdminSubscriptionsPage({ searchParams }: { searchP
           />
         </section>
 
-        <p className="mt-4 text-xs leading-5 text-muted/65">Les changements manuels dans le tableau ci-dessus appliquent la durée choisie (7j à 1 an). En bas, vous pouvez confirmer ou rejeter un paiement U-NITech Pay en attente.</p>
+        <p className="mt-4 text-xs leading-5 text-muted/65">Les changements manuels dans le tableau ci-dessus appliquent la durée choisie (7j à 1 an). En bas, vous pouvez confirmer ou rejeter un paiement 221 Pay en attente.</p>
       </>
     );
   } catch (error) {

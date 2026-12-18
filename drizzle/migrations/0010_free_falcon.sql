@@ -1,0 +1,1 @@
+ALTER TABLE `shops` ADD `free_plan_product_ids` text DEFAULT '[]' NOT NULL;

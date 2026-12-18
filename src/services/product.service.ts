@@ -8,6 +8,10 @@ import { canActivateProduct, getEffectivePlan, getPhotoLimit, getVideoLimit } fr
 import { deleteR2KeysSafely, filterUnreferencedMediaKeys } from "@/lib/r2-cleanup";
 import { fetchProductImagesInChunks } from "@/lib/db-helpers";
 import { invalidateExplorerProductCache } from "@/lib/explorer-cache";
+import {
+  enforceShopProductLimit,
+  planVisibleProductCondition,
+} from "@/services/product-limit.service";
 
 function activeProPlusPriority() {
   return sql<number>`CASE WHEN ${and(
@@ -22,7 +26,13 @@ async function invalidateShopCacheByShopId(shopId: string, customDb?: AppDb) {
     const shop = await db.select({ slug: shops.slug }).from(shops).where(eq(shops.id, shopId)).get();
     if (shop?.slug) {
       const kv = await getRoutingKV();
-      if (kv) await kv.delete(`shop:${shop.slug.toLowerCase()}`);
+      if (kv) {
+        const normalizedSlug = shop.slug.toLowerCase();
+        await Promise.all([
+          kv.delete(`shop:${normalizedSlug}`),
+          kv.delete(`shop:v2:${normalizedSlug}`),
+        ]);
+      }
     }
     if (!customDb) {
       await invalidateExplorerProductCache();
@@ -37,6 +47,20 @@ export async function listProductsByShop(
   customDb?: AppDb
 ): Promise<Product[]> {
   const db = customDb || (await getDb());
+
+  const shop = await db
+    .select({
+      id: shops.id,
+      slug: shops.slug,
+      plan: shops.plan,
+      planExpiresAt: shops.planExpiresAt,
+    })
+    .from(shops)
+    .where(eq(shops.id, shopId))
+    .get();
+  if (shop) {
+    await enforceShopProductLimit(db, shop, { skipCacheInvalidation: Boolean(customDb) });
+  }
 
   const productList = await db
     .select()
@@ -149,11 +173,17 @@ export async function getPublicProductByShopSlug(
   const db = customDb || (await getDb());
 
   const shop = await db
-    .select({ id: shops.id, plan: shops.plan, planExpiresAt: shops.planExpiresAt })
+    .select({
+      id: shops.id,
+      slug: shops.slug,
+      plan: shops.plan,
+      planExpiresAt: shops.planExpiresAt,
+    })
     .from(shops)
     .where(eq(shops.slug, shopSlug))
     .get();
   if (!shop) return null;
+  await enforceShopProductLimit(db, shop, { skipCacheInvalidation: Boolean(customDb) });
 
   const p = await db
     .select()
@@ -225,7 +255,7 @@ export async function exploreProducts(
   const limit = Math.max(1, Math.min(50, params?.limit || 12));
   const normalizedCat = params?.category && params.category !== "Tous" ? params.category : "";
   const isCacheableExplore = !customDb && !params?.q?.trim() && page <= 3 && (limit === 12 || limit === 6);
-  const cacheKey = isCacheableExplore ? `explore:v1:${normalizedCat || "all"}:p${page}:l${limit}` : null;
+  const cacheKey = isCacheableExplore ? `explore:v2:${normalizedCat || "all"}:p${page}:l${limit}` : null;
   let kv: Awaited<ReturnType<typeof getRoutingKV>> = null;
 
   if (cacheKey) {
@@ -239,12 +269,19 @@ export async function exploreProducts(
           totalPages?: number;
         } | null;
         if (cached && Array.isArray(cached.items) && typeof cached.totalPages === "number") {
-          return {
-            items: cached.items,
-            hasNextPage: Boolean(cached.hasNextPage),
-            totalCount: Number(cached.totalCount ?? cached.items.length),
-            totalPages: Math.max(1, cached.totalPages),
-          };
+          const hasExpiredCachedPlan = cached.items.some(
+            ({ shop }) =>
+              (shop.plan === "pro" || shop.plan === "pro_plus") &&
+              getEffectivePlan(shop.plan, shop.planExpiresAt) === "free"
+          );
+          if (!hasExpiredCachedPlan) {
+            return {
+              items: cached.items,
+              hasNextPage: Boolean(cached.hasNextPage),
+              totalCount: Number(cached.totalCount ?? cached.items.length),
+              totalPages: Math.max(1, cached.totalPages),
+            };
+          }
         }
       }
     } catch {
@@ -260,6 +297,7 @@ export async function exploreProducts(
     eq(products.moderationStatus, "NONE"),
     eq(shops.status, "ACTIVE"),
     isNull(shops.deletedAt),
+    planVisibleProductCondition(),
   ];
 
   if (params?.q) {
@@ -432,7 +470,14 @@ export async function exploreProducts(
   const result = { items, hasNextPage, totalCount, totalPages };
   if (cacheKey && kv) {
     try {
-      await kv.put(cacheKey, JSON.stringify(result), { expirationTtl: 45 });
+      const now = Date.now();
+      const nextPlanExpiry = pageRows
+        .map(({ shop }) => shop.planExpiresAt ? new Date(shop.planExpiresAt).getTime() : null)
+        .filter((expiry): expiry is number => expiry !== null && expiry > now);
+      const expiryLimitedTtl = nextPlanExpiry.length
+        ? Math.max(1, Math.floor((Math.min(...nextPlanExpiry) - now) / 1000))
+        : 45;
+      await kv.put(cacheKey, JSON.stringify(result), { expirationTtl: Math.min(45, expiryLimitedTtl) });
     } catch {
       // Ignorer si écriture KV échoue
     }
@@ -473,6 +518,7 @@ export async function createProduct(
   }
 
   const effectivePlan = getEffectivePlan(shop.plan, shop.planExpiresAt);
+  await enforceShopProductLimit(db, shop, { skipCacheInvalidation: Boolean(customDb) });
   const photoLimit = getPhotoLimit(effectivePlan);
   if ((data.images?.length ?? 0) > photoLimit) {
     throw new Error(`Votre forfait autorise au maximum ${photoLimit} photo${photoLimit > 1 ? "s" : ""} par produit.`);
@@ -591,6 +637,7 @@ export async function updateProduct(
     existingProduct.shop.plan,
     existingProduct.shop.planExpiresAt
   );
+  await enforceShopProductLimit(db, existingProduct.shop, { skipCacheInvalidation: Boolean(customDb) });
   let previousImageUrls: string[] = [];
   if (data.images !== undefined) {
     const existingImages = await db
@@ -606,7 +653,7 @@ export async function updateProduct(
   }
 
   // Vérifier la limite vidéo
-  if (data.videoKey) {
+  if (data.videoKey && data.videoKey !== existingProduct.product.videoKey) {
     const videoLimit = getVideoLimit(effectivePlan);
     if (videoLimit < 1) {
       throw new Error("Votre forfait ne permet pas d'ajouter une vidéo par produit. Passez au forfait Pro+.");
@@ -614,13 +661,14 @@ export async function updateProduct(
   }
 
   const nextStatus = data.status ?? existingProduct.product.status;
-  if (existingProduct.product.status !== "ACTIVE" && nextStatus === "ACTIVE") {
+  if (nextStatus === "ACTIVE") {
     const activeProducts = await db
       .select({ id: products.id })
       .from(products)
       .where(and(eq(products.shopId, existingProduct.product.shopId), eq(products.status, "ACTIVE")))
       .all();
-    if (!canActivateProduct(effectivePlan, activeProducts.length)) {
+    const isAlreadyCounted = activeProducts.some(({ id }) => id === productId);
+    if (!isAlreadyCounted && !canActivateProduct(effectivePlan, activeProducts.length)) {
       throw new Error("Limite de produits actifs atteinte pour votre plan actuel.");
     }
   }

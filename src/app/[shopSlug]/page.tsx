@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Image from "next/image";
 import ProductList from "./ProductList";
 import CartButton from "./CartButton";
+import DesktopCartButton from "./DesktopCartButton";
 import ShopBackButton from "./ShopBackButton";
 import ShopDescription from "./ShopDescription";
 import { formatFcfa } from "@/lib/money";
@@ -102,7 +103,7 @@ export default async function ShopPage({ params, searchParams }: {
 
   const fees = shop.deliveryZones?.map((zone) => zone.fee) ?? [];
   const lowestFee = fees.length ? Math.min(...fees) : shop.deliveryFee;
-  const lowestDeliveryFee = lowestFee === 0 ? "gratuite" : `à partir de ${formatFcfa(lowestFee)}`;
+  const lowestDeliveryFee = lowestFee === 0 ? "gratuite" : `dès ${formatFcfa(lowestFee)}`;
   const deliveryFeeBadgeText = lowestFee === 0 ? "Gratuite" : `Dès ${formatFcfa(lowestFee)}`;
 
   const origin = await getRequestOrigin();
@@ -216,21 +217,28 @@ export default async function ShopPage({ params, searchParams }: {
 
           <div className="relative z-10 flex items-center justify-between px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] md:px-5 md:pt-5">
             <ShopBackButton returnToSeller={from === "seller"} fallbackHref={shopBackHref} />
-            {whatsappHref && (
-              <a
-                href={whatsappHref}
-                target="_blank"
-                rel="noreferrer"
-                data-ga-event="generate_lead"
-                data-ga-method="whatsapp"
-                data-ga-shop={shop.slug}
-                aria-label="Contacter sur WhatsApp"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#0F1E3D]/12 bg-white/95 text-[#0F1E3D] shadow-sm backdrop-blur transition-all hover:bg-white active:scale-90 md:w-auto md:gap-2 md:border-transparent md:bg-[#0E7C66] md:px-4 md:text-sm md:font-bold md:text-white md:hover:bg-[#0B6654]"
-              >
-                <MessageCircle size={18} strokeWidth={2.2} className="md:h-4 md:w-4" />
-                <span className="hidden md:inline">Écrire à la boutique</span>
-              </a>
-            )}
+            <div className="flex items-center gap-2.5">
+              <DesktopCartButton
+                shopId={shop.id}
+                shopRouteBase={shopRouteBase}
+                lowestDeliveryFee={lowestDeliveryFee}
+              />
+              {whatsappHref && (
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-ga-event="generate_lead"
+                  data-ga-method="whatsapp"
+                  data-ga-shop={shop.slug}
+                  aria-label="Contacter sur WhatsApp"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#0F1E3D]/12 bg-white/95 text-[#0F1E3D] shadow-sm backdrop-blur transition-all hover:bg-white active:scale-90 md:w-auto md:gap-2 md:border-transparent md:bg-[#0E7C66] md:px-4 md:text-sm md:font-bold md:text-white md:hover:bg-[#0B6654]"
+                >
+                  <MessageCircle size={18} strokeWidth={2.2} className="md:h-4 md:w-4" />
+                  <span className="hidden md:inline">Écrire à la boutique</span>
+                </a>
+              )}
+            </div>
           </div>
         </div>
 
@@ -365,7 +373,6 @@ export default async function ShopPage({ params, searchParams }: {
             whatsappHref={whatsappHref}
             returnToSeller={from === "seller"}
             themeColor={themeColor}
-            lowestDeliveryFee={lowestDeliveryFee}
           />
         )}
       </div>

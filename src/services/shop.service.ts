@@ -9,6 +9,7 @@ import { deleteR2KeysSafely, filterUnreferencedMediaKeys } from "@/lib/r2-cleanu
 import { fetchProductImagesInChunks } from "@/lib/db-helpers";
 import { invalidateExplorerProductCache } from "@/lib/explorer-cache";
 import { logSystemEvent } from "@/services/logger.service";
+import { enforceShopProductLimit } from "@/services/product-limit.service";
 
 export const SHOP_DELETION_GRACE_DAYS = 30;
 const SHOP_DELETION_GRACE_MS = SHOP_DELETION_GRACE_DAYS * 24 * 60 * 60 * 1000;
@@ -24,7 +25,11 @@ export async function invalidateShopKvCache(slugOrId: string) {
   try {
     const kv = await getRoutingKV();
     if (!kv) return;
-    await kv.delete(`shop:${slugOrId.toLowerCase()}`);
+    const normalized = slugOrId.toLowerCase();
+    await Promise.all([
+      kv.delete(`shop:${normalized}`),
+      kv.delete(`shop:v2:${normalized}`),
+    ]);
   } catch {
     // Ignorer si indisponible
   }
@@ -81,7 +86,7 @@ export async function getShopBySlug(
 ): Promise<Shop | null> {
   const normalizedSlug = slug.trim().toLowerCase();
   if (!normalizedSlug) return null;
-  const cacheKey = `shop:${normalizedSlug}`;
+  const cacheKey = `shop:v2:${normalizedSlug}`;
   let kv = null;
 
   if (!customDb) {
@@ -89,7 +94,10 @@ export async function getShopBySlug(
       kv = await getRoutingKV();
       if (kv) {
         const cached = (await kv.get(cacheKey, "json")) as Shop | null;
-        if (cached && cached.status === "ACTIVE" && !cached.deletedAt) {
+        const isCachedPlanExpired =
+          (cached?.plan === "pro" || cached?.plan === "pro_plus") &&
+          getEffectivePlan(cached.plan, cached.planExpiresAt) === "free";
+        if (cached && cached.status === "ACTIVE" && !cached.deletedAt && !isCachedPlanExpired) {
           return cached;
         }
       }
@@ -106,6 +114,8 @@ export async function getShopBySlug(
     .get();
 
   if (!shopRecord) return null;
+
+  await enforceShopProductLimit(db, shopRecord, { skipCacheInvalidation: Boolean(customDb) });
 
   // Récupérer les produits actifs
   const activeProducts = await db
@@ -173,7 +183,11 @@ export async function getShopBySlug(
 
   if (kv && !customDb && shopRecord.status === "ACTIVE") {
     try {
-      await kv.put(cacheKey, JSON.stringify(shopResult), { expirationTtl: 120 });
+      const expiry = shopRecord.planExpiresAt?.getTime();
+      const expiryTtl = expiry && expiry > Date.now()
+        ? Math.max(1, Math.floor((expiry - Date.now()) / 1000))
+        : 120;
+      await kv.put(cacheKey, JSON.stringify(shopResult), { expirationTtl: Math.min(120, expiryTtl) });
     } catch {
       // Ignorer si échec d'écriture KV
     }
