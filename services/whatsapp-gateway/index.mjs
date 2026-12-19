@@ -6,8 +6,9 @@ import pino from "pino";
 import QRCode from "qrcode";
 import qrcodeTerminal from "qrcode-terminal";
 import makeWASocket, {
+  Browsers,
   DisconnectReason,
-  fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
   useMultiFileAuthState,
 } from "@whiskeysockets/baileys";
 
@@ -24,6 +25,24 @@ let latestQr = null;
 let reconnectTimer = null;
 let pairingRequested = false;
 let lastSentAt = 0;
+let isStarting = false;
+
+function isSocketReady() {
+  return Boolean(isConnected && sock?.user);
+}
+
+function scheduleReconnect(delayMs) {
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+  }
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null;
+    startWhatsApp().catch((err) => {
+      logger.error({ err }, "Erreur de reconnexion Baileys");
+      scheduleReconnect(5000);
+    });
+  }, delayMs);
+}
 
 function isAuthorized(req, url) {
   if (!GATEWAY_SECRET) {
@@ -82,91 +101,123 @@ function normalizeWhatsAppJid(rawPhone) {
 }
 
 async function startWhatsApp() {
+  if (isStarting) return;
+  isStarting = true;
+
   if (reconnectTimer) {
     clearTimeout(reconnectTimer);
     reconnectTimer = null;
   }
 
-  const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
-  const { version } = await fetchLatestBaileysVersion();
-
-  sock = makeWASocket({
-    version,
-    auth: state,
-    logger: pino({ level: "silent" }),
-    printQRInTerminal: false,
-    browser: ["Jaaymaa Prototype", "Chrome", "1.0.0"],
-  });
-
-  sock.ev.on("creds.update", saveCreds);
-
-  sock.ev.on("connection.update", async (update) => {
-    const { connection, lastDisconnect, qr } = update;
-
-    if (qr) {
-      latestQr = qr;
+  try {
+    if (sock) {
+      const previousSock = sock;
+      sock = null;
       isConnected = false;
-      logger.info("Nouveau QR code généré. Scanne-le dans WhatsApp > Appareils connectés.");
-      qrcodeTerminal.generate(qr, { small: true });
+      try {
+        previousSock.ev.removeAllListeners();
+        previousSock.end(undefined);
+      } catch {
+        // Ignore cleanup errors on previous socket
+      }
+    }
 
-      if (PAIRING_PHONE && !state.creds.registered && !pairingRequested) {
-        pairingRequested = true;
-        try {
-          const code = await sock.requestPairingCode(PAIRING_PHONE);
-          logger.info({ code }, "Code de jumelage WhatsApp (Pairing Code) à saisir sur le téléphone");
-        } catch (err) {
-          logger.error({ err }, "Échec de génération du Pairing Code");
+    const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
+    const { version, isLatest, error: versionError } = await fetchLatestWaWebVersion();
+    logger.info(
+      {
+        version,
+        isLatest,
+        ...(versionError ? { fallbackReason: String(versionError?.message || versionError) } : {}),
+      },
+      "Version WhatsApp Web sélectionnée"
+    );
+
+    const currentSock = makeWASocket({
+      version,
+      auth: state,
+      logger: pino({ level: process.env.BAILEYS_LOG_LEVEL || "warn" }),
+      browser: Browsers.ubuntu("Chrome"),
+      defaultQueryTimeoutMs: 60000,
+      syncFullHistory: false,
+    });
+    sock = currentSock;
+
+    currentSock.ev.on("creds.update", () => {
+      if (sock !== currentSock) return;
+      saveCreds().catch((err) => logger.error({ err }, "Erreur sauvegarde credentials Baileys"));
+    });
+
+    currentSock.ev.on("connection.update", async (update) => {
+      if (sock !== currentSock) return;
+      const { connection, lastDisconnect, qr } = update;
+
+      if (qr) {
+        latestQr = qr;
+        isConnected = false;
+        logger.info("Nouveau QR code généré. Scanne-le dans WhatsApp > Appareils connectés.");
+        qrcodeTerminal.generate(qr, { small: true });
+
+        if (PAIRING_PHONE && !state.creds.registered && !pairingRequested) {
+          pairingRequested = true;
+          try {
+            const code = await currentSock.requestPairingCode(PAIRING_PHONE);
+            logger.info({ code }, "Code de jumelage WhatsApp (Pairing Code) à saisir sur le téléphone");
+          } catch (err) {
+            pairingRequested = false;
+            logger.error({ err }, "Échec de génération du Pairing Code");
+          }
         }
       }
-    }
 
-    if (connection === "open") {
-      isConnected = true;
-      latestQr = null;
-      pairingRequested = false;
-      logger.info("WhatsApp connecté via Baileys.");
-    }
-
-    if (connection === "close") {
-      isConnected = false;
-      const statusCode = lastDisconnect?.error?.output?.statusCode;
-      const isLoggedOut = statusCode === DisconnectReason.loggedOut;
-
-      if (isLoggedOut) {
-        logger.warn("Session WhatsApp déconnectée (loggedOut). Nettoyage de auth_info et régénération du QR...");
+      if (connection === "open") {
+        isConnected = true;
         latestQr = null;
         pairingRequested = false;
-        await fs.rm(AUTH_DIR, { recursive: true, force: true }).catch((err) => {
-          logger.error({ err }, "Impossible de supprimer auth_info");
-        });
-        reconnectTimer = setTimeout(() => {
-          startWhatsApp().catch((err) => logger.error({ err }, "Erreur de reconnexion Baileys"));
-        }, 2000);
-        return;
+        logger.info("WhatsApp connecté via Baileys.");
       }
 
-      logger.warn({ statusCode }, "Connexion WhatsApp fermée, reconnexion dans 4s...");
-      reconnectTimer = setTimeout(() => {
-        startWhatsApp().catch((err) => logger.error({ err }, "Erreur de reconnexion Baileys"));
-      }, 4000);
-    }
-  });
+      if (connection === "close") {
+        isConnected = false;
+        const statusCode = lastDisconnect?.error?.output?.statusCode;
+        const isLoggedOut = statusCode === DisconnectReason.loggedOut;
+
+        if (isLoggedOut) {
+          logger.warn("Session WhatsApp déconnectée (loggedOut). Nettoyage de auth_info et régénération du QR...");
+          latestQr = null;
+          pairingRequested = false;
+          await fs.rm(AUTH_DIR, { recursive: true, force: true }).catch((err) => {
+            logger.error({ err }, "Impossible de supprimer auth_info");
+          });
+          scheduleReconnect(2000);
+          return;
+        }
+
+        const delayMs = statusCode === DisconnectReason.restartRequired ? 1000 : 4000;
+        logger.warn({ statusCode, delayMs }, "Connexion WhatsApp fermée, reconnexion planifiée...");
+        scheduleReconnect(delayMs);
+      }
+    });
+  } finally {
+    isStarting = false;
+  }
 }
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
 
   if (req.method === "GET" && url.pathname === "/health") {
-    return sendJson(res, 200, { ok: true, connected: isConnected });
+    return sendJson(res, 200, { ok: true, connected: isSocketReady() });
   }
 
   if (req.method === "GET" && url.pathname === "/qr") {
     if (!isAuthorized(req, url)) {
       return sendJson(res, 401, { error: "Unauthorized" });
     }
+    const connected = isSocketReady();
     if (url.searchParams.get("format") === "html") {
       res.setHeader("Referrer-Policy", "no-referrer");
-      if (isConnected) {
+      if (connected) {
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
         return res.end("<html><body style='font-family:sans-serif;padding:24px;text-align:center'><h2>WhatsApp connecté ✅</h2><p>Tu peux fermer cette page.</p></body></html>");
       }
@@ -182,7 +233,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     return sendJson(res, 200, {
-      connected: isConnected,
+      connected,
       hasQr: Boolean(latestQr),
       qr: latestQr,
     });
@@ -192,7 +243,7 @@ const server = http.createServer(async (req, res) => {
     if (!isAuthorized(req, url)) {
       return sendJson(res, 401, { error: "Unauthorized" });
     }
-    if (!isConnected || !sock) {
+    if (!isSocketReady()) {
       return sendJson(res, 503, { error: "WhatsApp non connecté" });
     }
 
@@ -218,13 +269,25 @@ const server = http.createServer(async (req, res) => {
       await new Promise((r) => setTimeout(r, 1000 - elapsed));
     }
 
+    const activeSock = sock;
+    if (!isSocketReady() || !activeSock) {
+      return sendJson(res, 503, { error: "WhatsApp non connecté" });
+    }
+
     try {
       lastSentAt = Date.now();
-      const result = await sock.sendMessage(jid, { text });
+      const result = await activeSock.sendMessage(jid, { text });
       return sendJson(res, 200, { ok: true, id: result?.key?.id || null });
     } catch (err) {
-      logger.error({ err, jid }, "Erreur envoi message WhatsApp");
-      return sendJson(res, 502, { error: "Échec envoi WhatsApp" });
+      const statusCode = err?.output?.statusCode ?? null;
+      const dataCode = typeof err?.data === "number" ? err.data : null;
+      const detail = String(err?.message || "Erreur inconnue").slice(0, 200);
+      logger.error({ err, jid, statusCode, dataCode, detail }, "Erreur envoi message WhatsApp");
+      return sendJson(res, 502, {
+        error: "Échec envoi WhatsApp",
+        code: dataCode ?? statusCode,
+        detail,
+      });
     }
   }
 
@@ -233,5 +296,8 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, () => {
   logger.info({ port: PORT }, "Jaaymaa WhatsApp Gateway prêt");
-  startWhatsApp().catch((err) => logger.error({ err }, "Échec démarrage Baileys"));
+  startWhatsApp().catch((err) => {
+    logger.error({ err }, "Échec démarrage Baileys");
+    scheduleReconnect(5000);
+  });
 });

@@ -148,12 +148,22 @@ export async function sendWhatsAppText(
     });
 
     if (!response.ok) {
+      const payload = (await response.json().catch(() => null)) as {
+        error?: string;
+        code?: number | string | null;
+        detail?: string;
+      } | null;
       await logSystemEvent({
         level: "error",
         category: "whatsapp",
         message: `Passerelle WhatsApp HTTP ${response.status}`,
         phone: normalized,
-        details: { status: response.status },
+        details: {
+          status: response.status,
+          ...(payload?.error ? { error: payload.error } : {}),
+          ...(payload?.code !== undefined && payload?.code !== null ? { code: payload.code } : {}),
+          ...(payload?.detail ? { detail: payload.detail } : {}),
+        },
       });
       return { sent: false, error: "Le service WhatsApp est momentanément indisponible." };
     }
