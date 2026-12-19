@@ -356,6 +356,26 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     }
 
     if (section === "settings") {
+      if (typeof body.action === "string" && body.action === "send_whatsapp_test") {
+        const stamp = new Date().toISOString().slice(0, 16).replace("T", " ");
+        const sent = await sendWhatsAppText(
+          auth.identity.phone,
+          `Jaaymaa : message test de la passerelle WhatsApp (${stamp} UTC).`
+        );
+        if (!sent.sent) {
+          return nativeAdminJson({ error: sent.error || "Échec de l'envoi du message test WhatsApp." }, 502);
+        }
+        await logSystemEvent({
+          level: "info",
+          category: "whatsapp",
+          message: "Message test WhatsApp envoyé depuis l'app iOS admin",
+          phone: auth.identity.phone,
+        });
+        revalidatePath("/admin/reglages");
+        revalidatePath("/admin/logs");
+        return nativeAdminJson({ success: true, phone: auth.identity.phone });
+      }
+
       let changed = false;
       const pathsToRevalidate = new Set<string>();
       if (typeof body.explorerEnabled === "boolean") {

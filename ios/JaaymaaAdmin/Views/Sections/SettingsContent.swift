@@ -16,15 +16,18 @@ struct SettingsContent: View {
     @State private var saving = false
     @State private var checkingGateway = false
     @State private var saveSuccessCount = 0
+    @State private var sendingTest = false
 
     init(
         value: AdminSettings,
         onChange: @escaping ([String: Any]) async throws -> Void,
-        onRefresh: @escaping () async -> Void
+        onRefresh: @escaping () async -> Void,
+        onSendTest: @escaping () async throws -> Bool
     ) {
         self.value = value
         self.onChange = onChange
         self.onRefresh = onRefresh
+        self.onSendTest = onSendTest
         _explorerEnabled = State(initialValue: value.explorerEnabled)
         _maintenanceEnabled = State(initialValue: value.maintenanceEnabled)
         _proPriceText = State(initialValue: String(value.proPriceXof))

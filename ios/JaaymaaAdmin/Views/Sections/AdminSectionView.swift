@@ -346,7 +346,7 @@ struct AdminSectionView: View {
         case .notifications(let value):
             NotificationContent(value: value, onSend: sendNotification)
         case .settings(let value):
-            SettingsContent(value: value, onChange: updateSetting, onRefresh: { await load(force: true) })
+            SettingsContent(value: value, onChange: updateSetting, onRefresh: { await load(force: true) }, onSendTest: sendWhatsAppTest)
         }
     }
 
@@ -525,6 +525,11 @@ struct AdminSectionView: View {
         guard let token = session.token else { throw AdminAPIError.unauthorized }
         try await AdminAPI.shared.sendNotification(token: token, values: values)
         await invalidateAndReload()
+    }
+
+    private func sendWhatsAppTest() async throws -> Bool {
+        guard let token = session.token else { throw AdminAPIError.unauthorized }
+        return try await AdminAPI.shared.sendWhatsAppTest(token: token)
     }
 
     private func invalidateAndReload() async {

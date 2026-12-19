@@ -377,6 +377,11 @@ struct AdminWhatsAppGateway: Decodable {
     let error: String?
 }
 
+struct AdminTestResult: Decodable {
+    let success: Bool
+    let phone: String?
+}
+
 // MARK: - Section Data Wrapper
 enum AdminSectionData {
     case overview(AdminOverview)
