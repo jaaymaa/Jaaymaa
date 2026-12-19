@@ -16,7 +16,7 @@ import {
   resetLoginRateLimitDistributed,
   extractClientIpFromHeaders,
 } from "@/lib/rate-limit";
-import { createOtpCode, verifyOtpCode } from "@/services/otp.service";
+import { clearOtpCode, createOtpCode, verifyOtpCode } from "@/services/otp.service";
 import { isWhatsAppGatewayConfigured, sendWhatsAppOtp } from "@/services/whatsapp-gateway.service";
 import { logSystemEvent } from "@/services/logger.service";
 
@@ -79,6 +79,7 @@ export async function requestRegistrationOtp(rawPhone: string): Promise<AuthResu
 
   const sent = await sendWhatsAppOtp(phone, otp.code, "register");
   if (!sent.sent) {
+    await clearOtpCode({ phone, purpose: "register" });
     return { error: sent.error || "Impossible d'envoyer le code sur WhatsApp." };
   }
 
@@ -113,6 +114,7 @@ export async function requestPasswordResetOtp(rawPhone: string): Promise<AuthRes
 
   const sent = await sendWhatsAppOtp(phone, otp.code, "reset_password");
   if (!sent.sent) {
+    await clearOtpCode({ phone, purpose: "reset_password" });
     return { error: sent.error || "Impossible d'envoyer le code sur WhatsApp." };
   }
 

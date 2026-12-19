@@ -19,6 +19,8 @@ async function getEdgeImageCache(request: NextRequest) {
   }
 }
 
+const ALLOWED_PUBLIC_MEDIA_PREFIXES = new Set(["logos", "covers", "products", "shops", "misc"]);
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ key: string[] }> }
@@ -26,28 +28,32 @@ export async function GET(
   try {
     const { key: keyParts } = await params;
     const key = keyParts.join("/");
-    if (!key || keyParts.some((part) => part === "." || part === "..")) {
+    const rootPrefix = keyParts[0]?.toLowerCase() ?? "";
+    if (
+      !key ||
+      keyParts.length < 2 ||
+      !ALLOWED_PUBLIC_MEDIA_PREFIXES.has(rootPrefix) ||
+      keyParts.some((part) => !part || part === "." || part === "..")
+    ) {
       return new NextResponse("Image introuvable", { status: 404 });
     }
 
     const rangeHeader = request.headers.get("range");
+    const edgeCache = !rangeHeader ? await getEdgeImageCache(request) : null;
 
     // Only use edge cache for non-range requests
-    if (!rangeHeader) {
-      const edgeCache = await getEdgeImageCache(request);
-      if (edgeCache) {
-        try {
-          const cached = await edgeCache.cache.match(edgeCache.cacheKey);
-          if (cached) {
-            return new NextResponse(cached.body, {
-              status: cached.status,
-              statusText: cached.statusText,
-              headers: cached.headers,
-            });
-          }
-        } catch {
-          // Cache miss
+    if (edgeCache) {
+      try {
+        const cached = await edgeCache.cache.match(edgeCache.cacheKey);
+        if (cached) {
+          return new NextResponse(cached.body, {
+            status: cached.status,
+            statusText: cached.statusText,
+            headers: cached.headers,
+          });
         }
+      } catch {
+        // Cache miss
       }
     }
 
@@ -106,16 +112,13 @@ export async function GET(
       headers,
     });
 
-    if (!rangeHeader) {
-      const edgeCache = await getEdgeImageCache(request);
-      if (edgeCache) {
-        try {
-          edgeCache.ctx.waitUntil(
-            edgeCache.cache.put(edgeCache.cacheKey, response.clone()).catch(() => undefined)
-          );
-        } catch {
-          // Ignorer si cache put échoue
-        }
+    if (edgeCache) {
+      try {
+        edgeCache.ctx.waitUntil(
+          edgeCache.cache.put(edgeCache.cacheKey, response.clone()).catch(() => undefined)
+        );
+      } catch {
+        // Ignorer si cache put échoue
       }
     }
 

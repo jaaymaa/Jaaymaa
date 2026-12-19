@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, MessageSquare, QrCode, RefreshCw, WifiOff, X } from "lucide-react";
+import { CheckCircle2, CircleAlert, MessageSquare, QrCode, RefreshCw, Send, WifiOff, X } from "lucide-react";
 import { JaaymaLoader } from "@/components/JaaymaLoader";
-import { checkWhatsAppGatewayStatusAction } from "@/app/actions/admin";
+import { checkWhatsAppGatewayStatusAction, sendWhatsAppTestAction } from "@/app/actions/admin";
 import { adminPanelClass } from "../AdminUI";
 
 type GatewayStatus = {
@@ -14,21 +14,76 @@ type GatewayStatus = {
   error?: string;
 };
 
+type LatestWhatsappLog = {
+  level: "info" | "warn" | "error";
+  message: string;
+  detailsJson: string | null;
+  createdAt: string;
+};
+
 type QrPayload = {
   configured: boolean;
   connected: boolean;
   hasQr: boolean;
-  qrSvg: string | null;
+  qrDataUrl: string | null;
   error: string | null;
 };
 
-export default function WhatsAppGatewayControl({ initialStatus }: { initialStatus: GatewayStatus }) {
+function formatShortTimestamp(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleString("fr-FR", {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Africa/Dakar",
+  });
+}
+
+function summarizeLogDetail(detailsJson: string | null): string | null {
+  if (!detailsJson) return null;
+  try {
+    const parsed = JSON.parse(detailsJson) as { code?: number | string; detail?: string; error?: string };
+    const parts = [
+      parsed.code !== undefined ? `code ${parsed.code}` : null,
+      parsed.detail || parsed.error || null,
+    ].filter(Boolean);
+    return parts.length ? parts.join(" · ") : null;
+  } catch {
+    return null;
+  }
+}
+
+export default function WhatsAppGatewayControl({
+  initialStatus,
+  latestLog = null,
+}: {
+  initialStatus: GatewayStatus;
+  latestLog?: LatestWhatsappLog | null;
+}) {
   const [status, setStatus] = useState<GatewayStatus>(initialStatus);
   const [checking, setChecking] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [testNotice, setTestNotice] = useState<string | null>(null);
   const [qrOpen, setQrOpen] = useState(false);
   const [qrLoading, setQrLoading] = useState(false);
   const [qrData, setQrData] = useState<QrPayload | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+
+  async function handleSendTest() {
+    if (testing) return;
+    setTesting(true);
+    setActionError(null);
+    setTestNotice(null);
+    const res = await sendWhatsAppTestAction();
+    if ("error" in res && res.error) {
+      setActionError(res.error);
+    } else if ("success" in res && res.success) {
+      setTestNotice(`Message test envoyé au ${res.phone}.`);
+    }
+    setTesting(false);
+  }
 
   async function handleRefreshStatus() {
     if (checking) return;
@@ -108,6 +163,24 @@ export default function WhatsAppGatewayControl({ initialStatus }: { initialStatu
                     ? "La passerelle répond mais aucune session WhatsApp n’est connectée. Scannez le QR code ci-contre sans exposer le secret."
                     : `Passerelle injoignable${status.error ? ` (${status.error})` : ""}. Si le serveur Render était en veille, réessayez dans quelques secondes.`}
             </p>
+            {latestLog && (
+              <p
+                className={`mt-2 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold ${
+                  latestLog.level === "error"
+                    ? "text-[#8C1C41]"
+                    : latestLog.level === "warn"
+                      ? "text-[#8A5A00]"
+                      : "text-baobab"
+                }`}
+              >
+                {latestLog.level === "error" && <CircleAlert size={13} className="shrink-0" />}
+                <span>
+                  Dernier événement ({formatShortTimestamp(latestLog.createdAt)}) : {latestLog.message}
+                  {summarizeLogDetail(latestLog.detailsJson) ? ` — ${summarizeLogDetail(latestLog.detailsJson)}` : ""}
+                </span>
+              </p>
+            )}
+            {testNotice && <p role="status" className="mt-2 text-xs font-bold text-baobab">{testNotice}</p>}
             {actionError && <p role="alert" className="mt-2 text-xs font-bold text-hibiscus">{actionError}</p>}
           </div>
         </div>
@@ -122,6 +195,17 @@ export default function WhatsAppGatewayControl({ initialStatus }: { initialStatu
             {checking ? <JaaymaLoader variant="mini-ink" size={22} /> : <RefreshCw size={14} />}
             Vérifier l’état
           </button>
+          {status.configured && status.connected && (
+            <button
+              type="button"
+              onClick={handleSendTest}
+              disabled={testing}
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl border-2 border-ink bg-sun px-3.5 py-2 text-xs font-black text-ink shadow-[2px_2px_0_#0F1E3D] transition-transform hover:-translate-y-0.5 disabled:opacity-60"
+            >
+              {testing ? <JaaymaLoader variant="mini-ink" size={22} /> : <Send size={14} />}
+              Tester l’envoi
+            </button>
+          )}
           {status.configured && !status.connected && (
             <button
               type="button"
@@ -168,12 +252,18 @@ export default function WhatsAppGatewayControl({ initialStatus }: { initialStatu
             <div className="py-6 text-center text-sm font-bold text-baobab">
               WhatsApp est maintenant connecté ✅
             </div>
-          ) : qrData?.qrSvg ? (
+          ) : qrData?.qrDataUrl ? (
             <div className="mt-3 flex flex-col items-center text-center">
-              <div
-                className="overflow-hidden rounded-2xl border-2 border-ink bg-white p-2 shadow-[3px_3px_0_#0F1E3D]"
-                dangerouslySetInnerHTML={{ __html: qrData.qrSvg }}
-              />
+              <div className="overflow-hidden rounded-2xl border-2 border-ink bg-white p-2 shadow-[3px_3px_0_#0F1E3D]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={qrData.qrDataUrl}
+                  alt="QR code de jumelage WhatsApp"
+                  width={260}
+                  height={260}
+                  className="block h-[260px] w-[260px]"
+                />
+              </div>
               <p className="mt-3 text-xs font-semibold text-muted">
                 Ouvrez WhatsApp &gt; Appareils connectés &gt; Connecter un appareil, puis scannez ce code.
               </p>

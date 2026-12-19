@@ -11,7 +11,7 @@ async function isMaintenanceEnabled(request: NextRequest) {
     const { env } = await getCloudflareContext({ async: true });
     const kv = (env as { JAAYMA_ROUTING?: KVNamespace }).JAAYMA_ROUTING;
     if (kv) {
-      const flag = await kv.get("platform:maintenance");
+      const flag = await kv.get("platform:maintenance", { cacheTtl: 60 });
       if (flag === "1") return true;
       if (flag === "0") return false;
     }

@@ -21,7 +21,7 @@ import {
   confirmSubscriptionPayment,
   rejectSubscriptionPayment,
 } from "@/services/subscription.service";
-import { getWhatsAppGatewayHealth } from "@/services/whatsapp-gateway.service";
+import { getWhatsAppGatewayHealth, sendWhatsAppText } from "@/services/whatsapp-gateway.service";
 import { sendAdminPushAnnouncement, sendSellerModerationPushNotification } from "@/services/notification.service";
 import { logSystemEvent } from "@/services/logger.service";
 
@@ -167,6 +167,31 @@ export async function checkWhatsAppGatewayStatusAction() {
     return { success: true as const, status };
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Impossible de vérifier la passerelle WhatsApp." };
+  }
+}
+
+export async function sendWhatsAppTestAction() {
+  try {
+    const admin = await requireAdmin();
+    const stamp = new Date().toISOString().slice(0, 16).replace("T", " ");
+    const sent = await sendWhatsAppText(
+      admin.phone,
+      `Jaaymaa : message test de la passerelle WhatsApp (${stamp} UTC).`
+    );
+    if (!sent.sent) {
+      return { error: sent.error || "Échec de l’envoi du message test." };
+    }
+    await logSystemEvent({
+      level: "info",
+      category: "whatsapp",
+      message: "Message test WhatsApp envoyé depuis les réglages admin",
+      phone: admin.phone,
+    });
+    revalidatePath("/admin/reglages");
+    revalidatePath("/admin/logs");
+    return { success: true as const, phone: admin.phone };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Impossible d’envoyer le message test." };
   }
 }
 

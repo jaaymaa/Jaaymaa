@@ -21,17 +21,16 @@ export async function GET() {
   }
 
   const result = await getWhatsAppGatewayQr();
-  let qrSvg: string | null = null;
+  let qrDataUrl: string | null = null;
   if (result.qr) {
     try {
-      qrSvg = await QRCode.toString(result.qr, {
-        type: "svg",
+      qrDataUrl = await QRCode.toDataURL(result.qr, {
         width: 260,
         margin: 2,
         color: { dark: "#0F1E3D", light: "#FFFFFF" },
       });
     } catch {
-      qrSvg = null;
+      qrDataUrl = null;
     }
   }
 
@@ -40,7 +39,7 @@ export async function GET() {
       configured: result.configured,
       connected: result.connected,
       hasQr: result.hasQr,
-      qrSvg,
+      qrDataUrl,
       error: result.error || null,
     },
     { headers: privateHeaders }

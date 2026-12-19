@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   hashPassword,
   verifyPassword,
+  needsPasswordRehash,
   hashSessionToken,
   generateSessionToken,
 } from "@/services/auth.service";
@@ -28,6 +29,13 @@ describe("Auth Service — Password Hashing & Verification", () => {
     const raw = "Passer123!";
     const hashed = hashPassword(raw);
     expect(verifyPassword("MauvaisMotDePasse", hashed)).toBe(false);
+  });
+
+  it("detects legacy hashes needing rehash", () => {
+    expect(needsPasswordRehash("salt:hash")).toBe(true);
+    expect(needsPasswordRehash("salt:hash:10000")).toBe(true);
+    expect(needsPasswordRehash("salt:hash:100000")).toBe(false);
+    expect(needsPasswordRehash(hashPassword("Passer123!"))).toBe(false);
   });
 
   it("handles malformed hash string gracefully", () => {

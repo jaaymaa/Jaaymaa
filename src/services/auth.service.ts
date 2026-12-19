@@ -9,6 +9,7 @@ import { parseDeliveryZones } from "@/lib/delivery-zones";
 const CURRENT_PBKDF2_ITERATIONS = 100_000;
 const LEGACY_PBKDF2_ITERATIONS = 10_000;
 const SESSION_DURATION_MS = 30 * 24 * 60 * 60 * 1000; // 30 jours
+const LAST_SEEN_UPDATE_INTERVAL_MS = 30 * 60 * 1000; // 30 minutes
 
 // ─── HASHAGE DU MOT DE PASSE ───
 
@@ -45,6 +46,13 @@ export function verifyPassword(password: string, storedHash: string): boolean {
   } catch {
     return false;
   }
+}
+
+export function needsPasswordRehash(storedHash: string): boolean {
+  if (!storedHash) return false;
+  const parts = storedHash.split(":");
+  if (parts.length < 3 || !/^\d+$/.test(parts[2])) return true;
+  return Number(parts[2]) < CURRENT_PBKDF2_ITERATIONS;
 }
 
 // ─── HASHAGE DU TOKEN DE SESSION ───
@@ -92,14 +100,19 @@ export async function validateSession(
   const tokenHash = hashSessionToken(rawToken);
   const now = new Date();
 
-  // Chercher session active valide
-  const sessionRecord = await db
+  // Une seule requête JOIN (session + utilisateur + boutique) au lieu de 3 allers-retours D1.
+  const row = await db
     .select({
       sessionId: sessions.id,
-      userId: sessions.userId,
-      expiresAt: sessions.expiresAt,
+      lastSeenAt: sessions.lastSeenAt,
+      userId: users.id,
+      userPhone: users.phone,
+      userName: users.name,
+      shop: shops,
     })
     .from(sessions)
+    .innerJoin(users, eq(sessions.userId, users.id))
+    .leftJoin(shops, eq(shops.ownerId, users.id))
     .where(
       and(
         eq(sessions.tokenHash, tokenHash),
@@ -109,44 +122,31 @@ export async function validateSession(
     )
     .get();
 
-  if (!sessionRecord) {
+  if (!row) {
     return null;
   }
 
   // Cette date sert au suivi d’activité, pas à autoriser la session.
-  // Une panne sur cette écriture facultative ne doit pas déconnecter le vendeur.
-  try {
-    await db
-      .update(sessions)
-      .set({ lastSeenAt: now })
-      .where(eq(sessions.id, sessionRecord.sessionId));
-  } catch {
-    // La session a déjà été trouvée et vérifiée ci-dessus.
+  // On limite les écritures D1 à 1 fois toutes les 30 minutes par session.
+  const lastSeenMs = row.lastSeenAt ? new Date(row.lastSeenAt).getTime() : 0;
+  if (!Number.isFinite(lastSeenMs) || now.getTime() - lastSeenMs >= LAST_SEEN_UPDATE_INTERVAL_MS) {
+    try {
+      await db
+        .update(sessions)
+        .set({ lastSeenAt: now })
+        .where(eq(sessions.id, row.sessionId));
+    } catch {
+      // La session a déjà été trouvée et vérifiée ci-dessus.
+    }
   }
-
-  // Récupérer l'utilisateur
-  const userRecord = await db
-    .select()
-    .from(users)
-    .where(eq(users.id, sessionRecord.userId))
-    .get();
-
-  if (!userRecord) {
-    return null;
-  }
-
-  // Récupérer la boutique associée si présente
-  const shopRecord = await db
-    .select()
-    .from(shops)
-    .where(eq(shops.ownerId, userRecord.id))
-    .get();
 
   const user: User = {
-    id: userRecord.id,
-    phone: userRecord.phone,
-    name: userRecord.name,
+    id: row.userId,
+    phone: row.userPhone,
+    name: row.userName,
   };
+
+  const shopRecord = row.shop && row.shop.id ? row.shop : null;
 
   const shop: Shop | null = shopRecord
     ? {
@@ -347,6 +347,18 @@ export async function loginUser(
   const isValid = verifyPassword(data.password, userRecord.passwordHash);
   if (!isValid) {
     throw new Error("Identifiants incorrects.");
+  }
+
+  // Migration transparente des anciens hashes (10 000 itérations) vers 100 000 itérations.
+  if (needsPasswordRehash(userRecord.passwordHash)) {
+    try {
+      await db
+        .update(users)
+        .set({ passwordHash: hashPassword(data.password), updatedAt: new Date() })
+        .where(eq(users.id, userRecord.id));
+    } catch {
+      // Ne jamais bloquer une connexion valide si la mise à niveau échoue.
+    }
   }
 
   // Récupérer la boutique

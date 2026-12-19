@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { createOtpCode, verifyOtpCode, clearMemoryOtpStore } from "@/services/otp.service";
+import { clearOtpCode, createOtpCode, verifyOtpCode, clearMemoryOtpStore } from "@/services/otp.service";
 
 describe("OTP service", () => {
   beforeEach(() => {
@@ -35,5 +35,17 @@ describe("OTP service", () => {
 
     const lockedOut = await verifyOtpCode({ phone, purpose: "reset_password", code: created.code!, now: 1_040_000, kv: null });
     expect(lockedOut.valid).toBe(false);
+  });
+
+  it("clears stored OTP so resend cooldown does not block after a send failure", async () => {
+    const phone = "221771234567";
+    const first = await createOtpCode({ phone, purpose: "reset_password", now: 1_000_000, kv: null });
+    expect(first.code).toMatch(/^\d{6}$/);
+
+    await clearOtpCode({ phone, purpose: "reset_password", kv: null });
+
+    const retry = await createOtpCode({ phone, purpose: "reset_password", now: 1_005_000, kv: null });
+    expect(retry.error).toBeUndefined();
+    expect(retry.code).toMatch(/^\d{6}$/);
   });
 });

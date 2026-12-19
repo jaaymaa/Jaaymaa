@@ -2,6 +2,7 @@ import { CheckCircle2, CircleAlert, Database, KeyRound, Mail, Smartphone, Users 
 import { getSessionToken } from "@/lib/auth";
 import { getAdminSettings } from "@/services/admin.service";
 import { getWhatsAppGatewayHealth } from "@/services/whatsapp-gateway.service";
+import { getSystemLogs } from "@/services/logger.service";
 import { AdminError, AdminPageTitle, adminPanelClass } from "../AdminUI";
 import ExplorerVisibilityControl from "./ExplorerVisibilityControl";
 import MaintenanceModeControl from "./MaintenanceModeControl";
@@ -14,10 +15,19 @@ export default async function AdminSettingsPage() {
   const token = await getSessionToken();
   if (!token) return <AdminError message="Votre session a expiré. Reconnectez-vous." />;
   try {
-    const [settings, gatewayHealth] = await Promise.all([
+    const [settings, gatewayHealth, whatsappLogs] = await Promise.all([
       getAdminSettings(),
       getWhatsAppGatewayHealth(),
+      getSystemLogs({ category: "whatsapp", pageSize: 1 }).catch(() => null),
     ]);
+    const latestWhatsappLog = whatsappLogs?.logs?.[0]
+      ? {
+          level: whatsappLogs.logs[0].level,
+          message: whatsappLogs.logs[0].message,
+          detailsJson: whatsappLogs.logs[0].detailsJson,
+          createdAt: whatsappLogs.logs[0].createdAt.toISOString(),
+        }
+      : null;
     const checks = [
       { title: "Base de données Cloudflare D1", detail: "La base de données du Worker a répondu avec succès.", ready: settings.databaseConnected, icon: <Database size={18} /> },
       { title: "Web Push / VAPID", detail: settings.push.configured ? `Clés présentes · ${settings.push.subject || "Sujet non défini"}` : "Clés VAPID absentes sur le Worker Cloudflare.", ready: settings.push.configured, icon: <Smartphone size={18} /> },
@@ -27,7 +37,7 @@ export default async function AdminSettingsPage() {
       <>
         <AdminPageTitle eyebrow="Configuration de la plateforme" title="Réglages" description="Vérifiez l’état des services essentiels et les comptes autorisés. Les clés secrètes restent protégées et ne sont jamais affichées dans le navigateur." />
 
-        <WhatsAppGatewayControl initialStatus={gatewayHealth} />
+        <WhatsAppGatewayControl initialStatus={gatewayHealth} latestLog={latestWhatsappLog} />
         <ExplorerVisibilityControl initialEnabled={settings.explorerEnabled} />
         <MaintenanceModeControl initialEnabled={settings.maintenanceEnabled} />
         <ProPriceControl

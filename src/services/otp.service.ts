@@ -152,6 +152,16 @@ export async function verifyOtpCode(params: {
   return { valid: true };
 }
 
+export async function clearOtpCode(params: {
+  phone: string;
+  purpose: OtpPurpose;
+  kv?: RateLimitKvNamespace | null;
+}): Promise<void> {
+  const key = getStorageKey(params.purpose, params.phone);
+  const kv = await resolveOtpKv(params.kv);
+  await deleteOtpRecord(key, kv);
+}
+
 export function clearMemoryOtpStore(): void {
   memoryOtpStore.clear();
 }
