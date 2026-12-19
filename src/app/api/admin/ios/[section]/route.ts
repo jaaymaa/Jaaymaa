@@ -29,7 +29,7 @@ import {
 } from "@/services/subscription.service";
 import { getSystemLogs, logSystemEvent, purgeSystemLogs } from "@/services/logger.service";
 import { sendAdminPushAnnouncement } from "@/services/notification.service";
-import { getWhatsAppGatewayHealth } from "@/services/whatsapp-gateway.service";
+import { getWhatsAppGatewayHealth, sendWhatsAppText } from "@/services/whatsapp-gateway.service";
 
 type RouteContext = { params: Promise<{ section: string }> };
 
