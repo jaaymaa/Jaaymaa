@@ -4,6 +4,7 @@ struct SettingsContent: View {
     let value: AdminSettings
     let onChange: ([String: Any]) async throws -> Void
     let onRefresh: () async -> Void
+    let onSendTest: () async throws -> Bool
     @State private var explorerEnabled: Bool
     @State private var maintenanceEnabled: Bool
     @State private var proPriceText: String
@@ -84,6 +85,34 @@ struct SettingsContent: View {
             }
             .buttonStyle(.plain)
             .disabled(checkingGateway)
+
+            Button {
+                Task {
+                    sendingTest = true
+                    defer { sendingTest = false }
+                    do {
+                        let ok = try await onSendTest()
+                        message = ok ? "Message test envoyé." : "L'envoi du message test a échoué."
+                    } catch {
+                        message = error.localizedDescription
+                    }
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    if sendingTest {
+                        ProgressView().tint(JaaymaStyle.ink)
+                    } else {
+                        Image(systemName: "paperplane.fill")
+                    }
+                    Text(sendingTest ? "Envoi…" : "Envoyer un message test")
+                }
+                .font(.subheadline.weight(.bold))
+                .frame(maxWidth: .infinity, minHeight: 42)
+                .foregroundStyle(JaaymaStyle.ink)
+                .background(JaaymaStyle.green.opacity(0.55), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .disabled(sendingTest || gateway == nil || !gateway!.connected)
         }
 
         SectionCard(
