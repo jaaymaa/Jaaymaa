@@ -33,7 +33,7 @@ Merci pour ta commande chez *${opts.shopName}* !
 
 On va te recontacter très bientôt pour les détails de la livraison. 🛵
 
-_Jaaymaa — jaayma.sn_`;
+_Jaaymaa — jaaymaa.com_`;
 }
 
 /**

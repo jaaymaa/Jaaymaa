@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.SHOP_SUBDOMAINS_ENABLED === "true"
       ? `https://${SHOP_ROOT_DOMAIN}`
-      : process.env.NEXT_PUBLIC_BASE_URL || "https://jaayma.sn"
+      : process.env.NEXT_PUBLIC_BASE_URL || "https://jaaymaa.com"
   ),
   openGraph: {
     title: "Jaaymaa — Ta boutique en ligne, en un lien",

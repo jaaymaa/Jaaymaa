@@ -10,10 +10,17 @@ import { Check } from "lucide-react";
 
 function JaaymaLogoDark() {
   return (
-    <div className="inline-flex items-center gap-2.5">
-      <div className="w-9 h-9 rounded-xl bg-[#0F1E3D] flex items-center justify-center border-2 border-[#0F1E3D]">
-        <span className="font-bricolage text-2xl font-black text-[#FFC83D] leading-none">j</span>
-      </div>
+    <div className="inline-flex items-center gap-3">
+      <svg width="36" height="36" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+        <path
+          d="M38 4H82A34 34 0 0 1 116 38V82A34 34 0 0 1 82 116H10A6 6 0 0 1 4 110V38A34 34 0 0 1 38 4Z"
+          fill="#FFC83D"
+          stroke="#0F1E3D"
+          strokeWidth="7"
+        />
+        <path d="M64 46V76C64 90 57 97 44 97" stroke="#0F1E3D" strokeWidth="12" strokeLinecap="round" fill="none" />
+        <circle cx="64" cy="28" r="7.5" fill="#C8265A" />
+      </svg>
       <span className="font-bricolage text-2xl font-black tracking-tight text-[#0F1E3D]">jaaymaa</span>
     </div>
   );
@@ -120,35 +127,43 @@ export default function InscriptionPage() {
       {/* ═════════════════════════════════════════════════════════════════
           VUE MOBILE ULTRA-FIDÈLE (Écran 08 Maquette - Plein écran Jaune)
           ═════════════════════════════════════════════════════════════════ */}
-      <div className="lg:hidden min-h-screen bg-[#FFC83D] flex flex-col justify-between px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-8 min-[400px]:px-6">
-        <div className="w-full max-w-[344px] min-[400px]:max-w-[380px] sm:max-w-[420px] mx-auto flex-1 flex flex-col justify-between">
-          {/* Header Mobile avec bouton retour circulaire blanc */}
-          <div className="flex items-center justify-between mb-6">
+      <div className="lg:hidden min-h-screen bg-[#FFC83D] flex flex-col px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-8 sm:px-10 md:px-14">
+        {/* Header Mobile aligné sur la page Connexion */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="w-9 h-9 rounded-full bg-white border-2 border-[#0F1E3D] flex items-center justify-center shadow-[2px_2px_0_#0F1E3D] active:scale-90 transition-transform"
+              className="md:hidden w-9 h-9 rounded-full bg-white border-[2px] border-[#0F1E3D] flex items-center justify-center active:scale-90 transition-transform"
               aria-label="Retour à l'accueil"
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0F1E3D" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0F1E3D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M15 5l-7 7 7 7" />
               </svg>
             </Link>
-            <Link href="/" className="active:scale-95 transition-transform">
+            <Link href="/" className="inline-flex items-center active:scale-95 transition-transform">
               <JaaymaLogoDark />
             </Link>
           </div>
+          <Link
+            href="/"
+            className="hidden md:inline-block text-xs font-bold uppercase tracking-wider text-[#0F1E3D]/75 hover:text-[#0F1E3D] transition-colors"
+          >
+            ← Accueil
+          </Link>
+        </div>
 
+        <div className="my-auto py-6 sm:py-8 w-full max-w-[344px] min-[400px]:max-w-[380px] sm:max-w-[420px] mx-auto flex flex-col">
           {/* Titre & Sous-titre Écran 08 */}
           <div>
             <h1 className="font-bricolage font-black text-[#0F1E3D] text-[34px] min-[360px]:text-[38px] leading-[1.02] tracking-tight">
               Crée ton espace vendeur
             </h1>
-            <p className="text-[15px] font-medium text-[#0F1E3D] mt-1.5 mb-6">
+            <p className="text-[15px] font-medium text-[#0F1E3D] mt-1.5 mb-4">
               2 minutes, sans carte bancaire.
             </p>
 
             {/* Formulaire Écran 08 posé directement sur fond jaune */}
-            <form onSubmit={handleSubmit} className="space-y-3.5">
+            <form onSubmit={handleSubmit} className="space-y-3">
               {!otpStep ? (
                 <>
                   {/* Nom du vendeur */}
@@ -284,20 +299,21 @@ export default function InscriptionPage() {
                   )}
                 </button>
               </div>
-              <p className="mt-3 text-center text-xs leading-5 text-[#5B6785]">
+              {/* Lien connexion mis au premier plan */}
+              <p className="pt-1 text-center text-[13.5px] font-bold text-[#0F1E3D]">
+                Déjà inscrit ?{" "}
+                <Link
+                  href="/connexion"
+                  className="underline underline-offset-4 hover:opacity-80 transition-opacity"
+                >
+                  Connecte-toi
+                </Link>
+              </p>
+
+              <p className="text-center text-[11px] leading-4 text-[#5B6785]">
                 Consulte la <Link href="/confidentialite" className="font-bold underline underline-offset-2">politique de confidentialité</Link> pour savoir comment tes données sont utilisées.
               </p>
             </form>
-          </div>
-
-          {/* Lien connexion mobile */}
-          <div className="mt-6 text-center">
-            <Link
-              href="/connexion"
-              className="text-[13.5px] font-bold text-[#0F1E3D] hover:underline underline-offset-4 transition-colors"
-            >
-              Déjà inscrit ? Connecte-toi
-            </Link>
           </div>
         </div>
       </div>
@@ -339,7 +355,7 @@ export default function InscriptionPage() {
                   <Check className="w-4 h-4 text-[#FFC83D] stroke-[3]" />
                 </span>
                 <span className="text-lg xl:text-[19px] font-bold text-[#0F1E3D]">
-                  Ton lien jaayma.sn à partager
+                  Ton lien jaaymaa.com à partager
                 </span>
               </div>
 
@@ -510,17 +526,16 @@ export default function InscriptionPage() {
                   )}
                 </button>
               </div>
-              <p className="mt-3 text-center text-xs leading-5 text-white/70">
+              <p className="pt-1 text-center text-sm sm:text-base font-bold text-white">
+                Déjà inscrit ?{" "}
+                <Link href="/connexion" className="text-[#FFC83D] underline underline-offset-4 hover:text-white transition-colors">
+                  Connecte-toi
+                </Link>
+              </p>
+              <p className="text-center text-xs leading-5 text-white/70">
                 Consulte la <Link href="/confidentialite" className="font-bold underline underline-offset-2 hover:text-[#FFC83D]">politique de confidentialité</Link> pour savoir comment tes données sont utilisées.
               </p>
             </form>
-
-            <p className="text-center text-sm sm:text-base font-bold text-white mt-6">
-              Déjà inscrit ?{" "}
-              <Link href="/connexion" className="underline underline-offset-4 hover:text-[#FFC83D] transition-colors">
-                Connecte-toi
-              </Link>
-            </p>
           </div>
         </div>
       </div>

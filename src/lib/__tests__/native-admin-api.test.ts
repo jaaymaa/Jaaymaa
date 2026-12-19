@@ -25,7 +25,7 @@ describe("Native Admin API — Helpers", () => {
   });
 
   it("extracts client IP prioritizing Cloudflare header", () => {
-    const req1 = new Request("https://jaayma.sn", {
+    const req1 = new Request("https://jaaymaa.com", {
       headers: {
         "cf-connecting-ip": "41.82.128.5",
         "x-real-ip": "10.0.0.1",
@@ -33,21 +33,21 @@ describe("Native Admin API — Helpers", () => {
     });
     expect(extractClientIp(req1)).toBe("41.82.128.5");
 
-    const req2 = new Request("https://jaayma.sn", {
+    const req2 = new Request("https://jaaymaa.com", {
       headers: {
         "x-real-ip": "10.0.0.2",
       },
     });
     expect(extractClientIp(req2)).toBe("10.0.0.2");
 
-    const req3 = new Request("https://jaayma.sn", {
+    const req3 = new Request("https://jaaymaa.com", {
       headers: {
         "x-forwarded-for": "197.149.12.1, 10.0.0.1",
       },
     });
     expect(extractClientIp(req3)).toBe("197.149.12.1");
 
-    const req4 = new Request("https://jaayma.sn");
+    const req4 = new Request("https://jaaymaa.com");
     expect(extractClientIp(req4)).toBe("unknown");
   });
 
@@ -60,14 +60,14 @@ describe("Native Admin API — Helpers", () => {
   });
 
   it("rejects missing or malformed Bearer authorization in requireNativeAdmin", async () => {
-    const noHeaderReq = new Request("https://jaayma.sn/api/admin/ios/overview");
+    const noHeaderReq = new Request("https://jaaymaa.com/api/admin/ios/overview");
     const res1 = await requireNativeAdmin(noHeaderReq);
     expect(res1.ok).toBe(false);
     if (!res1.ok) {
       expect(res1.response.status).toBe(401);
     }
 
-    const badBearerReq = new Request("https://jaayma.sn/api/admin/ios/overview", {
+    const badBearerReq = new Request("https://jaaymaa.com/api/admin/ios/overview", {
       headers: { authorization: "Bearer trop_court" },
     });
     const res2 = await requireNativeAdmin(badBearerReq);

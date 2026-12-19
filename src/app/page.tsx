@@ -192,7 +192,7 @@ async function LandingContent() {
                 fontWeight="700"
                 fill="#0E7C66"
               >
-                jaayma.sn/awa-couture
+                jaaymaa.com/awa-couture
               </text>
               <rect x="56" y="354" width="64" height="64" rx="14" fill="url(#hero-awa-p1)" stroke="#0F1E3D" strokeWidth="2" />
               <rect x="130" y="354" width="64" height="64" rx="14" fill="url(#hero-awa-p2)" stroke="#0F1E3D" strokeWidth="2" />

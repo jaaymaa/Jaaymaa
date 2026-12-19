@@ -221,7 +221,7 @@ function SetupGuide({ status, measurementConfigured }: { status: Exclude<AdminAn
 
       <div className="grid gap-0 lg:grid-cols-2">
         <div className="space-y-5 p-5 sm:p-7">
-          <SetupStep number="01" title="Créer ou choisir la propriété GA4" description="Dans Google Analytics, créez une propriété Google Analytics 4, choisissez le franc CFA (XOF) comme devise, puis ajoutez un flux Web pour jaayma.sn. Copiez l’ID de mesure G-… et l’ID numérique de la propriété." />
+          <SetupStep number="01" title="Créer ou choisir la propriété GA4" description="Dans Google Analytics, créez une propriété Google Analytics 4, choisissez le franc CFA (XOF) comme devise, puis ajoutez un flux Web pour jaaymaa.com. Copiez l’ID de mesure G-… et l’ID numérique de la propriété." />
           <SetupStep number="02" title="Activer la mesure du site" description="Ajoutez la variable GA_MEASUREMENT_ID dans les variables Cloudflare de Jaaymaa avec l’ID de mesure G-… Les parcours produit, panier et achat seront ensuite envoyés automatiquement." />
           <SetupStep number="03" title="Autoriser les rapports" description="Dans Google Cloud, activez Google Analytics Data API v1 et créez un compte de service. Dans l’accès à la propriété GA4, ajoutez son adresse e-mail avec le rôle Lecteur." />
           <SetupStep number="04" title="Brancher les identifiants serveur" description="Dans Cloudflare, ajoutez GA_PROPERTY_ID comme variable et GA_SERVICE_ACCOUNT_JSON comme secret du Worker jaayma-sn. Le secret est lu uniquement côté serveur." />

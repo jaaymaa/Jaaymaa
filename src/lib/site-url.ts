@@ -3,7 +3,7 @@ import { SHOP_ROOT_DOMAIN } from "@/lib/shop-domain";
 
 const FALLBACK_ORIGIN = process.env.SHOP_SUBDOMAINS_ENABLED === "true"
   ? `https://${SHOP_ROOT_DOMAIN}`
-  : process.env.NEXT_PUBLIC_BASE_URL || "https://jaayma.sn";
+  : process.env.NEXT_PUBLIC_BASE_URL || "https://jaaymaa.com";
 
 /** Build public URLs from the domain that actually served this request. */
 export async function getRequestOrigin(): Promise<string> {
@@ -27,6 +27,6 @@ export async function getRequestOrigin(): Promise<string> {
   try {
     return new URL(FALLBACK_ORIGIN).origin;
   } catch {
-    return "https://jaayma.sn";
+    return "https://jaaymaa.com";
   }
 }

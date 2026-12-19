@@ -16,7 +16,7 @@ export default function ShareShopButton({
   whatsapp?: string | null;
 }) {
   const [copied, setCopied] = useState(false);
-  const [origin, setOrigin] = useState("https://jaayma.sn");
+  const [origin, setOrigin] = useState("https://jaaymaa.com");
 
   useEffect(() => {
     setOrigin(window.location.origin);

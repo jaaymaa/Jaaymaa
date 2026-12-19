@@ -191,7 +191,7 @@ export default function ProductOptionsEditor({
   // jsonValue and hasPendingValues computed above
 
   return (
-    <div className="pt-6 border-t border-white/10 md:border-[#E2E8F0] space-y-4">
+    <div className="pt-6 border-t border-white/10 md:border-t-0 md:pt-0 space-y-4">
       {/* Hidden input for server action — always includes pending (unconfirmed) input values */}
       <input type="hidden" name="optionsJson" value={jsonValue} />
 

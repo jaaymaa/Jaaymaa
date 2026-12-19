@@ -58,7 +58,7 @@ export default function DeleteProductButton({
           type="button"
           onClick={() => setIsModalOpen(true)}
           disabled={isDeleting}
-          className="w-full py-3.5 rounded-full font-bold text-sm border-[2px] border-[#C8265A]/40 text-[#C8265A] bg-[#C8265A]/10 hover:bg-[#C8265A]/20 transition-all flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50"
+          className="w-full py-3.5 rounded-full font-bold text-sm border-[2px] border-[#C8265A]/40 text-[#C8265A] bg-[#C8265A]/10 hover:bg-[#C8265A]/20 transition-all flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 md:rounded-2xl md:border md:border-[#F5C2D0] md:bg-white md:shadow-sm md:hover:bg-[#FFF5F7]"
         >
           {isDeleting ? (
             <JaaymaLoader size={28} />

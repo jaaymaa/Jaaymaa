@@ -19,8 +19,8 @@ function readEnvField(value: string | undefined, fallback: string): { value: str
  */
 export const LEGAL_CONFIG = {
   serviceName: "Jaaymaa",
-  domain: "jaayma.sn",
-  siteUrl: "https://jaayma.sn",
+  domain: "jaaymaa.com",
+  siteUrl: "https://jaaymaa.com",
   lastUpdated: "1 décembre 2026",
   territory: "République du Sénégal",
   legalEntityName: readEnvField(process.env.NEXT_PUBLIC_LEGAL_ENTITY_NAME, "À renseigner (nom ou raison sociale)"),

@@ -4,7 +4,7 @@ import { users, shops, products, platformSettings } from "../../src/db";
 import { eq } from "drizzle-orm";
 
 /**
- * Seed de démonstration pour développement local Jaayma.sn
+ * Seed de démonstration pour développement local jaaymaa.com
  * Idempotent : vérifie la présence avant insertion.
  */
 export async function seedDemo(db: AppDb) {
