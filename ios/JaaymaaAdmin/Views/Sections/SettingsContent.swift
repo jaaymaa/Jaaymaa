@@ -112,7 +112,7 @@ struct SettingsContent: View {
                 .background(JaaymaStyle.green.opacity(0.55), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
             .buttonStyle(.plain)
-            .disabled(sendingTest || gateway == nil || !gateway!.connected)
+            .disabled(sendingTest || value.whatsappGateway?.connected != true)
         }
 
         SectionCard(
