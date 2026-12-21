@@ -46,7 +46,7 @@ final class JaaymaaAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificat
         AdminNativePushManager.shared.didFailToRegister(error: error)
     }
 
-    func userNotificationCenter(
+    nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
@@ -54,7 +54,7 @@ final class JaaymaaAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificat
         completionHandler([.banner, .sound])
     }
 
-    func userNotificationCenter(
+    nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void

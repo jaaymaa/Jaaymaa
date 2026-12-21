@@ -83,13 +83,10 @@ enum NativePushAPI {
         return data
     }
 
+    @MainActor
     private static func sellerCookieHeader() async throws -> String {
-        let cookieStore = await WKWebsiteDataStore.default().httpCookieStore
-        let cookies: [HTTPCookie] = await withCheckedContinuation { continuation in
-            cookieStore.getAllCookies { cookies in
-                continuation.resume(returning: cookies)
-            }
-        }
+        let cookieStore = WKWebsiteDataStore.default().httpCookieStore
+        let cookies = await cookieStore.allCookies()
         guard let session = cookies.first(where: {
             let domain = $0.domain.lowercased()
             let cookieHost = domain.trimmingCharacters(in: CharacterSet(charactersIn: "."))

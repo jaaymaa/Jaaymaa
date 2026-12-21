@@ -78,6 +78,15 @@ struct AdminAPI {
         let _: EmptyResponse = try await send(request)
     }
 
+    func sendWhatsAppTest(token: String) async throws -> Bool {
+        let result: AdminTestResult = try await patchResult(
+            "settings",
+            token: token,
+            values: ["action": "send_whatsapp_test"]
+        )
+        return result.success
+    }
+
     func load(
         _ section: AdminSection,
         token: String,
